@@ -1,0 +1,126 @@
+像素大乱斗 — 开发约定与变更日志
+================================================================================
+给所有开发者（含 AI）: 改代码前先读 docs/INDEX.txt 与本文；
+每次改动完成后必须在文末「变更日志」顶部追加一条。不更新日志视为未完成。
+
+--------------------------------------------------------------------------------
+1. 必守约定
+--------------------------------------------------------------------------------
+1) 权威在服务端；客户端只做预测与表现
+2) 协议两端同步: messages.rs ↔ types/index.ts（camelCase）
+3) assets/config/*.json 是 JSONC，禁止删注释；改配置保留并补充中文注释
+4) 沿用现有模块划分（systems/、配置驱动），不做无关重构
+5) 默认值在 settings.rs / DEFAULT_GAME_CONFIG 有兜底
+6) 改完更新本文变更日志（日期、作者如 AI、做了什么、涉及路径）
+7) 玩法以 docs/REQUIREMENTS.txt + 需求方当次说明为准；不确定先问，禁止擅自改玩法
+
+--------------------------------------------------------------------------------
+2. 检查清单（提交或结束任务前）
+--------------------------------------------------------------------------------
+[ ] 是否沿用现有目录与命名，未引入平行架构？
+[ ] 是否符合 REQUIREMENTS / 当次玩法说明（未擅自改行为）？
+[ ] 协议两端是否同步？
+[ ] assets/config 注释是否保留？
+[ ] 默认值是否有兜底？
+[ ] 是否已更新下方变更日志？
+
+--------------------------------------------------------------------------------
+3. 命名与风格
+--------------------------------------------------------------------------------
+Rust: snake_case；对外 JSON camelCase
+TS: camelCase；import type 分离类型
+配置失败可 fallback + tracing::warn!
+新功能优先配置驱动，避免魔法数
+
+--------------------------------------------------------------------------------
+4. 变更日志（新条目写在最上面）
+--------------------------------------------------------------------------------
+
+### 2026-07-11 — AI
+- 修复: 击毁可破坏格后地面掉落不显示——DropSnapshot 用 dropType；mapCellDestroyed 带 dropId 并画出掉落（与 dropSpawned 去重）；掉落放大+描边；玩法仍为地面生成+走近拾取
+- 涉及: messages.rs, combat.rs, room/mod.rs, DropManager.ts, GameScene.ts, types, game.json, gameConfig.ts, map_grid.rs(测试), CONFIG-AND-API, DEV-CONVENTIONS
+
+### 2026-07-11 — AI
+- 修复: 从 git 索引移除误提交的 server/target 构建产物；完善 .gitignore（server/target、ui/dist、*.tsbuildinfo）
+- 涉及: .gitignore、docs/DEV-CONVENTIONS.txt
+
+### 2026-07-11 — AI
+- 纠正: 击毁掉落恢复为地面生成+走近拾取；取消默认直接入账；保留 sourceId / grant_loot_to_player 作后期预留
+- 文档: 新增 docs/REQUIREMENTS.txt（玩法禁改与不确定先问）；INDEX / GAMEPLAY / 本文同步
+- 涉及: room/mod.rs, economy.rs, messages.rs, docs/REQUIREMENTS.txt, INDEX, GAMEPLAY, DEV-CONVENTIONS
+
+### 2026-07-11 — AI
+- 修复: 击毁木箱等可破坏格时，掉落直接记入击毁者并立即推 playerState；claimed 掉落仅表现、宽限后消失，避免 HUD 金币不涨
+- 涉及: combat.rs, economy.rs, room/mod.rs, messages.rs, types, game.json/gameConfig, docs
+
+### 2026-07-11 — AI
+- 修复: 缩放后空格定位——镜头按 Phaser scroll=左上角正确居中；滚轮/贴边同步用视口中心
+- 修复: 击毁掉落——静态格取 drop；拾取宽限 500ms，避免贴身瞬间吸走看不见；先结算掉落再拾取
+- 涉及: CameraController.ts, DropManager.ts, map_grid.rs, economy.rs, room/mod.rs, settings.rs, server.json
+
+### 2026-07-11 — AI
+- 调整: 空格定位改为 clampCenterTo 尽量居中；贴边不强行外扩，保证角色在视野内即可
+- 涉及: CameraController.ts, GameScene.ts, docs/GAMEPLAY.txt
+
+### 2026-07-11 — AI
+- 修复: 还原贴边/缩放镜头逻辑；空格仅用 snapCenterOn 瞬移居中；地图外扩 bounds 仅服务角落居中
+- 涉及: CameraController.ts, GameScene.ts, game.json, gameConfig/types
+
+### 2026-07-11 — AI
+- 调整: 贴边移速恢复 720 世界像素/秒，且不随缩放变化
+- 涉及: game.json, gameConfig.ts
+
+### 2026-07-11 — AI
+- 修复: 镜头贴边不再滚进超大虚空；中心钳制在地图内；贴边移速降至 280 且不随缩小加速
+- 涉及: CameraController.ts, game.json, gameConfig.ts
+
+### 2026-07-11 — AI
+- 功能: 空格镜头居中到角色；地图外按 zoomMin 半屏自动外扩边框，角落亦可居中
+- 涉及: CameraController.ts, GameScene.ts, game.json, gameConfig/types, docs/GAMEPLAY.txt
+
+### 2026-07-11 — AI
+- 修复: 近战可击毁可破坏格（木箱等，扇形内一击拆掉）
+- 修复: 商店四门避开不可摧毁遮挡（优先边中心，其次同边最近合法，兜底四门）
+- 涉及: server/src/room/systems/{combat,shop}.rs, map_grid.rs, docs/SHOP.txt
+
+### 2026-07-11 — AI
+- 构建: image 仅启用 png（去掉 avif/rav1e）；release 用 opt-level=2，规避 Windows rustc 崩溃
+- 涉及: server/Cargo.toml
+
+### 2026-07-11 — AI
+- 功能/修复: 战斗·商店·背包改造（见 docs/CHANGESET-2026-07-11.txt）
+  - P1 瞄准线深色+描边；P2 静置仅位移、引导冻结+ChannelRing；P3 掉落可配+Tab用食物；P4 无敌光晕闪烁；P5 商店地图坐落清格+四门
+  - F1 默认刀近战必杀；手枪/步枪/狙击+弹匣/R换弹；F2 静置P与近门F双路径进店
+- 配置: server.json（consumables/shop双引导）、weapons.json、shop.json、game.json
+- 协议: reload / useItem / shopDoorEnter / meleeSwing；PlayerSnapshot 弹药/buff；shops.worldX/Y/doors
+- 服务端: shop 坐落清格、combat 近战/弹药、movement 冻结与加速
+- 客户端: ChannelRing / WorldShopMarkers / MeleeFx；Hud 弹药与背包
+- 文档: CHANGESET、INDEX、SHOP、GAMEPLAY、OVERVIEW、CONFIG-AND-API
+- 涉及: docs/*、assets/config/*、server/src/{protocol,settings,room}/**、ui/src/game/**、ui/src/components/Hud.tsx
+
+### 2026-07-11 — AI
+- 文档: 全部现行说明迁入 docs/*.txt；历史 M1/M2 入 docs/archive/；根 README 精简；删除分散 MD（DEV.md、shop-system.md、ui/server README）
+- 涉及: docs/*, README.md, .cursor/rules/dev-conventions.mdc
+
+### 2026-07-11 — AI
+- 功能: 口袋商店（见 docs/SHOP.txt）。静置→P→引导进店；分区 F 购买；P 出店；店内不可互攻
+- 色板: 水 #2196F3、木箱 #8D6E63
+- 配置: server.json shop；shop.json zones；game.json shop
+- 协议: shopToggle / shopBuy / shopPhase；roomState.shops；PlayerSnapshot.shopId
+- 涉及: server room/shop、protocol、ui GameScene/ShopRenderer/Hud 等
+
+### 2026-07-11 — AI
+- 配置: colors 空地白、墙黑、砖灰、草保持、树深绿；砖草拆色
+- 涉及: assets/config/colors.json
+
+### 2026-07-11 — AI
+- 功能: 地图选择 + 地图编辑器；roomId=mapId；maps.json 初始空
+- 配置: maps.json、editor.json、mapsCatalog、mapSelect
+- API: GET/POST /api/maps；map/info?mapId=；config/editor
+- 涉及: server map/catalog、ui pages/editor、App 三态路由等
+
+### 2026-07-11 — AI
+- 修复: config JSONC IDE 关联；保留注释
+- 功能: 选点出生→倒计时→无敌与伤害倍率
+- 协议: selectSpawn / spawnPhase；invincibleUntil
+- 规范: 初版 DEV 约定与 cursor rules

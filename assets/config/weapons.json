@@ -1,0 +1,56 @@
+[
+  {
+    // 默认近战武器：固定攻击长度，一击必杀（伤害=目标当前 HP）
+    "id": "knife",
+    "name": "刀",
+    "type": "melee",
+    "damage": 1,
+    // 近战命中距离（格）；优先用 meleeRange，缺省回退 range
+    "range": 1.5,
+    "meleeRange": 1.5,
+    "fireRate": 4,
+    "supportsHold": false
+  },
+  {
+    "id": "pistol",
+    "name": "手枪",
+    "type": "ranged",
+    "damage": 10,
+    "range": 16,
+    "fireRate": 6,
+    "bulletSpeed": 14,
+    "supportsHold": false,
+    // 弹匣容量
+    "magazineSize": 12,
+    // 换弹秒数
+    "reloadSec": 2,
+    // 商店购买时赠送的备弹（弹匣初始为 0，须 R 换弹）
+    "ammoGrant": 90
+  },
+  {
+    "id": "rifle",
+    "name": "步枪",
+    "type": "ranged",
+    "damage": 14,
+    "range": 22,
+    "fireRate": 8,
+    "bulletSpeed": 18,
+    "supportsHold": true,
+    "magazineSize": 30,
+    "reloadSec": 2.5,
+    "ammoGrant": 120
+  },
+  {
+    "id": "sniper",
+    "name": "狙击枪",
+    "type": "ranged",
+    "damage": 40,
+    "range": 40,
+    "fireRate": 1.2,
+    "bulletSpeed": 28,
+    "supportsHold": false,
+    "magazineSize": 5,
+    "reloadSec": 3,
+    "ammoGrant": 30
+  }
+]

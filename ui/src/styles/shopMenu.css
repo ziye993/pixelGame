@@ -1,0 +1,89 @@
+.shop-menu {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 280px;
+  max-height: 70vh;
+  overflow: auto;
+  z-index: 20;
+  background: rgba(18, 18, 28, 0.94);
+  border: 1px solid #3a3a55;
+  border-radius: 8px;
+  padding: 14px;
+  color: #e8e8f0;
+  pointer-events: auto;
+}
+
+.shop-menu-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.shop-menu-header h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.shop-menu-close {
+  border: 1px solid #555;
+  background: transparent;
+  color: #ccc;
+  padding: 4px 10px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.shop-menu-gold {
+  margin: 0 0 12px;
+  font-size: 0.85rem;
+  color: #ffd54f;
+}
+
+.shop-menu-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.shop-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px;
+  background: #1e1e32;
+  border-radius: 6px;
+}
+
+.shop-menu-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.shop-menu-desc {
+  font-size: 0.75rem;
+  color: #999;
+  margin-top: 2px;
+}
+
+.shop-menu-buy {
+  flex-shrink: 0;
+  border: none;
+  background: #3d5afe;
+  color: #fff;
+  padding: 8px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.shop-menu-buy:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

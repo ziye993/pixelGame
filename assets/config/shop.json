@@ -1,0 +1,89 @@
+{
+  // ========== 商店分区与商品 ==========
+  // 由 /api/shop/catalog 提供；zone.regionIndex 对应对角线四区（0上/1左/2右/3下）
+  // effectType: heal | heal_food | weapon | accessory（weapon 须带 weaponId）
+
+  "zones": [
+    {
+      "id": "heal",
+      "regionIndex": 0,
+      "label": "回复药剂",
+      "items": [
+        {
+          "id": "medkit",
+          "name": "急救包",
+          "description": "恢复 30 点生命值",
+          "priceGold": 50,
+          "effectType": "heal",
+          "effectValue": 30
+        },
+        {
+          "id": "bread",
+          "name": "面包",
+          "description": "恢复 20 点生命值，并增加 1 食物",
+          "priceGold": 30,
+          "effectType": "heal_food",
+          "effectValue": 20
+        }
+      ]
+    },
+    {
+      "id": "weapons",
+      "regionIndex": 1,
+      "label": "武器",
+      "items": [
+        {
+          "id": "buy_knife",
+          "name": "刀",
+          "description": "近战刀，一击必杀",
+          "priceGold": 0,
+          "effectType": "weapon",
+          "effectValue": 0,
+          "weaponId": "knife"
+        },
+        {
+          "id": "buy_pistol",
+          "name": "手枪",
+          "description": "装备手枪，赠送 90 发备弹（弹匣为空，出店后按 R 换弹）",
+          "priceGold": 50,
+          "effectType": "weapon",
+          "effectValue": 0,
+          "weaponId": "pistol"
+        },
+        {
+          "id": "buy_rifle",
+          "name": "步枪",
+          "description": "装备步枪，赠送备弹（弹匣为空）",
+          "priceGold": 120,
+          "effectType": "weapon",
+          "effectValue": 0,
+          "weaponId": "rifle"
+        },
+        {
+          "id": "buy_sniper",
+          "name": "狙击枪",
+          "description": "装备狙击枪，赠送备弹（弹匣为空）",
+          "priceGold": 200,
+          "effectType": "weapon",
+          "effectValue": 0,
+          "weaponId": "sniper"
+        }
+      ]
+    },
+    {
+      "id": "accessories",
+      "regionIndex": 2,
+      "label": "配件",
+      "items": [
+        {
+          "id": "acc_placeholder",
+          "name": "配件占位",
+          "description": "后期开放装配玩法；购买后进入背包配件列表",
+          "priceGold": 10,
+          "effectType": "accessory",
+          "effectValue": 0
+        }
+      ]
+    }
+  ]
+}

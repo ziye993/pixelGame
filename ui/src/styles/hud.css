@@ -1,0 +1,52 @@
+.hud {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 10;
+  min-width: 220px;
+  padding: 12px 14px;
+  background: rgba(10, 10, 20, 0.85);
+  border: 2px solid #4a4a6a;
+  border-radius: 6px;
+  color: #e8e8f0;
+  pointer-events: none;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.hud-title {
+  font-weight: 700;
+  margin-bottom: 8px;
+  color: #ffd700;
+}
+
+.hud-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.hud-error {
+  color: #ff6b6b;
+  margin: 8px 0;
+}
+
+.hud-hint {
+  margin-top: 10px;
+  font-size: 12px;
+  color: #9aa0b8;
+  max-width: 280px;
+}
+
+.hud-status--connected {
+  color: #6bff8a;
+}
+
+.hud-status--connecting {
+  color: #ffd700;
+}
+
+.hud-status--disconnected,
+.hud-status--error {
+  color: #ff6b6b;
+}

@@ -1,0 +1,50 @@
+{
+  // ========== 地图编辑器配置 ==========
+  // 由 /api/config/editor 提供给前端；改后重启服务端并刷新页面。
+  // 画笔可选 tile 来自 colors.json（不在此硬编码元素列表）。
+
+  // 允许的正方形画布边长（格）；仅这些尺寸可选
+  "sizePresets": [100, 300, 500, 1000],
+
+  // 硬画笔直径（奇数格）：中心 + 周围
+  "brushSizes": [1, 3, 5, 9],
+
+  // 默认选中的画笔直径
+  "defaultBrushSize": 1,
+
+  // 新建画布内部填充的 tile 名称（须存在于 colors.json）
+  "defaultGroundTileName": "空地",
+
+  // 最外一圈强制刷成的边界墙 tile 名称（须 destructible=false 且 blocksMovement=true）
+  "borderWallTileName": "墙",
+
+  // 视口缩放
+  "zoomMin": 0.1,
+  "zoomMax": 8,
+  "defaultZoom": 1,
+  // 滚轮缩放步进比例
+  "wheelSensitivity": 0.1,
+
+  // 显示层：每格在屏幕上的基础像素（再乘 zoom）
+  "displayTileSize": 4,
+
+  // 大图画布：视口外额外重绘的边距（格），用于脏区扩展
+  "viewportPaddingTiles": 2,
+
+  // 保存
+  "maxNameLength": 32,
+  // 未填名称时用此前缀 + 时间戳生成 id/name
+  "autoIdPrefix": "map_",
+  "saveSuccessHint": "已保存，刷新选地图页后可见",
+
+  // UI 文案
+  "ui": {
+    "title": "地图编辑器",
+    "backLabel": "返回选地图",
+    "sizeStepLabel": "选择地图尺寸",
+    "brushStepLabel": "绘制地图",
+    "saveLabel": "保存地图",
+    "namePlaceholder": "地图名称（可选）",
+    "panHint": "中键/右键拖拽平移 · 滚轮缩放 · 左键绘制"
+  }
+}
