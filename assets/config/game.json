@@ -149,14 +149,11 @@
       "sizePx": 6
     },
     "drops": {
+      // 回退色（有 colorKey 时用被击毁元素原色）；尺寸约为上一版的 1/4，无描边
       "goldColor": "#FFD700",
-      // 相对格子边长；需足够大，缩小镜头时仍能看见
-      "goldSizeScale": 0.9,
+      "goldSizeScale": 0.225,
       "foodColor": "#44CC44",
-      "foodRadiusScale": 0.45,
-      // 描边：白地图 / 草地对比
-      "outlineColor": "#1A1A1A",
-      "outlineWidth": 2
+      "foodRadiusScale": 0.1125
     },
     "aim": {
       // 白地图上用深色瞄准线

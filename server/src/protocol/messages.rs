@@ -126,6 +126,9 @@ pub struct DropSnapshot {
     pub amount: u32,
     pub x: f32,
     pub y: f32,
+    /// 被击毁 tile 的 colorKey，客户端掉落表现用同色
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub color_key: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -292,12 +295,14 @@ mod tests {
                 amount: 2,
                 x: 1.5,
                 y: 2.5,
+                color_key: "#8D6E63".into(),
             },
         };
         let json = serde_json::to_string(&msg).unwrap();
         eprintln!("DROP_JSON={json}");
         assert!(json.contains("\"type\":\"dropSpawned\""));
         assert!(json.contains("\"dropType\":\"gold\""));
+        assert!(json.contains("\"colorKey\":\"#8D6E63\""));
         assert!(json.contains("\"amount\":2"));
         assert!(!json.contains("\"drop\":{\"id\":\"abc\",\"type\":"));
     }

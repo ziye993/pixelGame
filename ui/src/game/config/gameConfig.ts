@@ -95,11 +95,10 @@ export const DEFAULT_GAME_CONFIG: GameConfig = {
     },
     drops: {
       goldColor: "#FFD700",
-      goldSizeScale: 0.9,
+      // 约为先前放大尺寸的 1/4；颜色优先用被击毁 tile 的 colorKey
+      goldSizeScale: 0.225,
       foodColor: "#44CC44",
-      foodRadiusScale: 0.45,
-      outlineColor: "#1A1A1A",
-      outlineWidth: 2,
+      foodRadiusScale: 0.1125,
     },
     aim: {
       localColor: "#1A1A1A",

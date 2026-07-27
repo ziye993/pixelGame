@@ -93,7 +93,7 @@ GET  /assets/*                         静态资源（含 /assets/maps/*.png）
   playerState    周期位置/属性（含弹药、buff）
   playerJoin / playerLeave
   mapCellDestroyed（含 dropType/dropAmount，可选 sourceId 预留、dropId 与掉落对齐） / dropSpawned / dropRemoved
-  dropSpawned.drop: { id, dropType, amount, x, y }（格坐标；勿与消息 envelope 的 type 混淆）
+  dropSpawned.drop: { id, dropType, amount, x, y, colorKey? }（格坐标；颜色用被击毁 tile）
   projectileSpawned / projectileRemoved
   meleeSwing     近战挥砍表现
   damageEvent

@@ -332,23 +332,31 @@ export class GameScene extends Phaser.Scene {
         this.serverTimeOffsetMs = msg.serverTime - Date.now();
         this.onPlayerState(msg.players);
         break;
-      case "mapCellDestroyed":
+      case "mapCellDestroyed": {
+        const prevColor = this.mapRuntime?.getCell(msg.x, msg.y)?.colorKey;
         this.applyCellDestroyed(msg.x, msg.y);
-        // 击毁表现：按 M2 在 mapCellDestroyed 时画出掉落；与 dropSpawned 去重，id 优先用服务端 dropId
+        // 必须带服务端 dropId，才能与拾取 dropRemoved 对齐
         this.dropManager?.spawnFromCellDestroyed(
           msg.x,
           msg.y,
           msg.dropType,
           msg.dropAmount,
           msg.dropId,
+          prevColor,
         );
         break;
+      }
       case "dropSpawned":
         this.dropManager?.spawnFromServer(msg.drop);
         break;
-      case "dropRemoved":
-        this.dropManager?.removeById(msg.dropId);
+      case "dropRemoved": {
+        const id =
+          msg.dropId ||
+          (msg as { drop_id?: string }).drop_id ||
+          "";
+        if (id) this.dropManager?.removeById(id);
         break;
+      }
       case "damageEvent":
         this.onDamageEvent(msg);
         break;
@@ -727,6 +735,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   private applySelfSnapshot(snap: PlayerSnapshot, snapImmediate: boolean) {
+    const prevGold = this.gold;
+    const prevFood = this.food;
     this.hp = snap.hp;
     this.maxHp = snap.maxHp;
     this.gold = snap.gold;
@@ -739,6 +749,11 @@ export class GameScene extends Phaser.Scene {
     this.invincibleUntil = snap.invincibleUntil ?? 0;
     if (snap.weaponId) {
       this.weapon = this.weaponsList.find((w) => w.id === snap.weaponId) ?? this.weapon;
+    }
+
+    // 拾取入账后若 dropRemoved 丢包，按角色附近清掉落表现，避免「捡了还在」
+    if ((this.gold > prevGold || this.food > prevFood) && this.player) {
+      this.dropManager?.removeNear(this.player.tileX, this.player.tileY, 2.5);
     }
 
     if (!this.player) return;

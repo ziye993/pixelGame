@@ -12,9 +12,7 @@ interface DropEntity {
 }
 
 function resolveDropType(snap: DropSnapshot): DropType | undefined {
-  const raw =
-    snap.dropType ??
-    (snap as { type?: DropType }).type;
+  const raw = snap.dropType ?? (snap as { type?: DropType }).type;
   if (raw === "gold" || raw === "food" || raw === "none") return raw;
   return undefined;
 }
@@ -48,9 +46,7 @@ export class DropManager {
   }
 
   /**
-   * 击毁瞬间表现（M2：mapCellDestroyed 即可画出掉落）。
-   * 若同格已有 dropSpawned，则跳过，避免双份。
-   * dropId 有值时用服务端权威 id，便于后续 dropRemoved。
+   * 击毁瞬间表现：必须带服务端 dropId，才能与 dropRemoved / 拾取对齐。
    */
   spawnFromCellDestroyed(
     tileX: number,
@@ -58,20 +54,22 @@ export class DropManager {
     dropType: string,
     dropAmount: number,
     dropId?: string,
+    colorKey?: string,
   ): void {
+    if (!dropId) return;
     if (dropType !== "gold" && dropType !== "food") return;
     if (dropAmount <= 0) return;
     const key = this.cellKey(tileX, tileY);
     if (this.cellDropIds.has(key)) return;
     if (this.findNearCell(tileX, tileY)) return;
 
-    const id = dropId ?? `pending:${key}`;
     this.spawnFromServer({
-      id,
+      id: dropId,
       dropType: dropType as DropType,
       amount: dropAmount,
       x: tileX + 0.5,
       y: tileY + 0.5,
+      colorKey,
     });
   }
 
@@ -81,27 +79,27 @@ export class DropManager {
 
     const key = this.cellKey(snap.x, snap.y);
     const existingId = this.cellDropIds.get(key);
-    // 权威 dropSpawned 到来时，替换同格 pending 表现物
     if (existingId && existingId !== snap.id) {
       this.removeById(existingId);
     }
     this.removeById(snap.id);
 
     const ts = gameSettings.tileSize;
-    const { goldColor, goldSizeScale, foodColor, foodRadiusScale, outlineColor, outlineWidth } =
-      gameSettings.visuals.drops;
+    const { goldSizeScale, foodRadiusScale } = gameSettings.visuals.drops;
+    const fill = hexToNumber(
+      snap.colorKey ||
+        (dropType === "gold"
+          ? gameSettings.visuals.drops.goldColor
+          : gameSettings.visuals.drops.foodColor),
+    );
     const wx = snap.x * ts;
     const wy = snap.y * ts;
-    const stroke = hexToNumber(outlineColor);
     const sprite =
       dropType === "gold"
         ? this.scene.add
-            .rectangle(wx, wy, ts * goldSizeScale, ts * goldSizeScale, hexToNumber(goldColor))
+            .rectangle(wx, wy, ts * goldSizeScale, ts * goldSizeScale, fill)
             .setOrigin(0.5)
-            .setStrokeStyle(outlineWidth, stroke, 1)
-        : this.scene.add
-            .circle(wx, wy, ts * foodRadiusScale, hexToNumber(foodColor))
-            .setStrokeStyle(outlineWidth, stroke, 1);
+        : this.scene.add.circle(wx, wy, ts * foodRadiusScale, fill);
 
     sprite.setDepth(10);
     this.drops.set(snap.id, {
@@ -132,6 +130,17 @@ export class DropManager {
       const key = this.cellKey(drop.tileX, drop.tileY);
       if (this.cellDropIds.get(key) === dropId) {
         this.cellDropIds.delete(key);
+      }
+    }
+  }
+
+  /** 拾取入账后的表现兜底：清角色附近掉落精灵 */
+  removeNear(tileX: number, tileY: number, radiusTiles: number): void {
+    for (const drop of [...this.drops.values()]) {
+      const dx = drop.tileX - tileX;
+      const dy = drop.tileY - tileY;
+      if (dx * dx + dy * dy <= radiusTiles * radiusTiles) {
+        this.removeById(drop.id);
       }
     }
   }

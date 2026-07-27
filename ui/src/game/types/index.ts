@@ -247,8 +247,6 @@ export interface GameConfig {
       goldSizeScale: number;
       foodColor: string;
       foodRadiusScale: number;
-      outlineColor: string;
-      outlineWidth: number;
     };
     aim: {
       localColor: string;
@@ -379,6 +377,8 @@ export interface DropSnapshot {
   amount: number;
   x: number;
   y: number;
+  /** 被击毁 tile 的 colorKey；掉落表现用同色 */
+  colorKey?: string;
 }
 
 export interface DestroyedCell {

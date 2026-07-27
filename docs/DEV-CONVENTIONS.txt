@@ -36,6 +36,21 @@ TS: camelCase；import type 分离类型
 4. 变更日志（新条目写在最上面）
 --------------------------------------------------------------------------------
 
+### 2026-07-27 — AI
+- 调整: Docker 对外端口改为 30015；新增宿主机 nginx 示例 40015(https)→30015(http)
+- 涉及: docker-compose.yml, deploy/nginx/40015.conf, docs/INDEX.txt, DEV-CONVENTIONS
+### 2026-07-27 — AI
+- 新增: Docker 部署（compose + server/ui Dockerfile；nginx 反代 API/WS/assets）
+- 涉及: docker-compose.yml, server/Dockerfile, ui/Dockerfile, ui/nginx.conf, .dockerignore, docs/INDEX.txt, DEV-CONVENTIONS
+
+### 2026-07-11 — AI
+- 修复: 掉落拾取——按击毁格心距离判定（避免随机偏移够不着）；去掉 Alive 额外门槛；服务端打 spawn/picked 日志；客户端金币/食物增加时清附近掉落表现兜底
+- 涉及: economy.rs, DropManager.ts, GameScene.ts, DEV-CONVENTIONS
+
+### 2026-07-11 — AI
+- 修复: 掉落无法拾取——客户端仅用服务端 dropId 生成表现（禁止 pending id 与 dropRemoved 对不上）；拾取判定含同格/半径、仅 Alive；掉落尺寸改为上一版约 1/4、无描边、颜色用被击毁 tile 的 colorKey
+- 涉及: economy.rs, map_grid.rs, messages.rs, room/mod.rs, DropManager.ts, GameScene.ts, types, game.json, gameConfig.ts, DEV-CONVENTIONS
+
 ### 2026-07-11 — AI
 - 修复: 击毁可破坏格后地面掉落不显示——DropSnapshot 用 dropType；mapCellDestroyed 带 dropId 并画出掉落（与 dropSpawned 去重）；掉落放大+描边；玩法仍为地面生成+走近拾取
 - 涉及: messages.rs, combat.rs, room/mod.rs, DropManager.ts, GameScene.ts, types, game.json, gameConfig.ts, map_grid.rs(测试), CONFIG-AND-API, DEV-CONVENTIONS

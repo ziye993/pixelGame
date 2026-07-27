@@ -990,12 +990,18 @@ impl RoomInner {
                 // sourceId 仍随消息保留，供后期「部分物资直接发放」扩展，见 docs/REQUIREMENTS.txt
                 let mut drop_id = None;
                 if drop_type != "none" && *drop_amount > 0 {
+                    let color_key = self
+                        .map_grid
+                        .static_color_def_at(*x, *y)
+                        .map(|d| d.color_key.clone())
+                        .unwrap_or_default();
                     let spawned = spawn_drop(
                         &mut self.drops,
                         drop_type.clone(),
                         *drop_amount,
                         *x,
                         *y,
+                        color_key,
                         &self.gameplay,
                         now,
                     );

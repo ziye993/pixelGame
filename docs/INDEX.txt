@@ -21,9 +21,17 @@ archive/                 历史设计稿（M1/M2），仅作背景，勿当现�
 --------------------------------------------------------------------------------
 快速启动（摘要）
 --------------------------------------------------------------------------------
-终端1:  cd server && cargo run
-终端2:  cd ui && npm install && npm run dev
-浏览器: http://127.0.0.1:5173/
+本地开发:
+  终端1:  cd server && cargo run
+  终端2:  cd ui && npm install && npm run dev
+  浏览器: http://127.0.0.1:5173/
+
+Docker（生产式一体部署）:
+  docker compose up -d --build
+  浏览器: http://127.0.0.1:30015/
+  （ui nginx 反代 /api /assets /ws → server；assets 目录挂载可持久化地图）
+  外网 HTTPS: 宿主机 nginx 40015 → 本机 30015，配置见 deploy/nginx/40015.conf
+
 流程:   选地图 →（可先用右上角编辑器建图并刷新）→ 点地图进对局联机
 
 根目录 README.md 仅作仓库入口短说明；详细内容全部在本目录 TXT。

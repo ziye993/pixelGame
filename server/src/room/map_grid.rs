@@ -73,6 +73,16 @@ impl RoomMapGrid {
         &self.colors[self.type_idx_at(x, y) as usize]
     }
 
+    /// 击毁后 type_idx 会变成空地；取静态格定义（含 colorKey / drop）仍有效
+    pub fn static_color_def_at(&self, x: u32, y: u32) -> Option<&ColorDef> {
+        if !self.in_bounds(x, y) {
+            return None;
+        }
+        let i = self.idx(x, y) as usize;
+        let static_idx = self.static_grid[i] as usize;
+        self.colors.get(static_idx)
+    }
+
     /// 不可摧毁且挡移动（边界墙等）；可摧毁物不算硬遮挡
     pub fn is_hard_blocked(&self, x: u32, y: u32) -> bool {
         if !self.in_bounds(x, y) {
