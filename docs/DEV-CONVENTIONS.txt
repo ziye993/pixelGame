@@ -37,6 +37,9 @@ TS: camelCase；import type 分离类型
 --------------------------------------------------------------------------------
 
 ### 2026-07-27 — AI
+- 修复: Docker ui nginx 将整段 /assets/ 反代到服务端，与 Vite 打包路径冲突导致 JS 404；改为仅反代 /assets/maps/
+- 涉及: ui/nginx.conf, DEV-CONVENTIONS
+### 2026-07-27 — AI
 - 调整: Docker 对外端口改为 30015；新增宿主机 nginx 示例 40015(https)→30015(http)
 - 涉及: docker-compose.yml, deploy/nginx/40015.conf, docs/INDEX.txt, DEV-CONVENTIONS
 ### 2026-07-27 — AI
