@@ -17,6 +17,7 @@ export interface GameSocket {
   sendShopToggle(): void;
   sendShopDoorEnter(shopId: string): void;
   sendShopBuy(itemId: string): void;
+  sendSelectWeaponSlot(slot: number): void;
   getStatus(): ConnectionStatus;
 }
 
@@ -118,6 +119,9 @@ export function createGameSocket(handlers: GameSocketHandlers): GameSocket {
     },
     sendShopBuy(itemId: string) {
       send({ type: "shopBuy", itemId });
+    },
+    sendSelectWeaponSlot(slot: number) {
+      send({ type: "selectWeaponSlot", slot });
     },
     getStatus: () => status,
   };

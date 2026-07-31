@@ -1,6 +1,6 @@
-use axum::extract::{Query, State};
+use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
-use axum::routing::get;
+use axum::routing::{get, put};
 use axum::{Json, Router};
 use serde::Deserialize;
 
@@ -108,9 +108,46 @@ async fn create_map(
     }
 }
 
+async fn update_map(
+    State(state): State<AppState>,
+    Path(map_id): Path<String>,
+    Json(req): Json<CreateMapRequest>,
+) -> Result<Json<CreateMapResponse>, (StatusCode, Json<serde_json::Value>)> {
+    if state.room_manager.has_active_room(&map_id).await {
+        return Err((
+            StatusCode::CONFLICT,
+            Json(serde_json::json!({
+                "error": "该地图正在对局中，无法覆盖保存。请等房间空闲后再编辑。"
+            })),
+        ));
+    }
+
+    let tiles = {
+        let map = state.map_state.read().expect("map state lock");
+        map.colors.clone()
+    };
+    match catalog::update_map(
+        &state.assets_root,
+        &state.gameplay.maps_catalog,
+        tiles.as_ref(),
+        &map_id,
+        req,
+    ) {
+        Ok(resp) => {
+            state.room_manager.invalidate_map_cache(&map_id).await;
+            Ok(Json(resp))
+        }
+        Err(e) => Err((
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({ "error": e })),
+        )),
+    }
+}
+
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/map/info", get(map_info))
         .route("/api/map/colors", get(map_colors))
         .route("/api/maps", get(list_maps).post(create_map))
+        .route("/api/maps/{map_id}", put(update_map))
 }

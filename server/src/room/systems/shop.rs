@@ -38,6 +38,8 @@ pub enum ShopPresence {
     },
     Inside {
         shop_id: String,
+        /// 进店时刻（服务端毫秒），用于 maxStaySec 超时踢出
+        entered_at_ms: u64,
     },
 }
 
@@ -346,7 +348,7 @@ pub fn occupants(players: &HashMap<String, PlayerState>, shop_id: &str) -> u32 {
             p.hp > 0
                 && matches!(
                     &p.shop,
-                    ShopPresence::Inside { shop_id: sid } if sid == shop_id
+                    ShopPresence::Inside { shop_id: sid, .. } if sid == shop_id
                 )
         })
         .count() as u32
@@ -398,7 +400,7 @@ pub fn nearest_door(
 
 pub fn same_space(a: &PlayerState, b: &PlayerState) -> bool {
     match (&a.shop, &b.shop) {
-        (ShopPresence::Inside { shop_id: sa }, ShopPresence::Inside { shop_id: sb }) => sa == sb,
+        (ShopPresence::Inside { shop_id: sa, .. }, ShopPresence::Inside { shop_id: sb, .. }) => sa == sb,
         (ShopPresence::Inside { .. }, _) | (_, ShopPresence::Inside { .. }) => false,
         _ => true,
     }
@@ -422,14 +424,15 @@ pub fn find_item<'a>(catalog: &'a ShopCatalog, item_id: &str) -> Option<(&'a Sho
 }
 
 pub fn grant_weapon_ammo(player: &mut PlayerState, weapon: &WeaponDef) {
-    if weapon.is_melee() {
-        player.ammo_in_mag = 0;
-        // 近战不改备弹
-        return;
-    }
-    player.ammo_in_mag = 0;
-    player.ammo_reserve = player.ammo_reserve.saturating_add(weapon.ammo_grant);
-    player.reloading_until_ms = 0;
+    use crate::room::systems::loadout::equip_weapon_to_slot;
+    let slot = weapon.slot_index();
+    equip_weapon_to_slot(
+        player,
+        &weapon.id,
+        weapon.ammo_grant,
+        slot,
+        weapon.is_melee(),
+    );
 }
 
 pub fn apply_purchase(
@@ -440,6 +443,9 @@ pub fn apply_purchase(
     if player.gold < item.price_gold {
         return Err("金币不足".to_string());
     }
+    if player.berserk {
+        return Err("走火入魔中无法购物装备".to_string());
+    }
     match item.effect_type.as_str() {
         "heal" => {
             player.gold -= item.price_gold;
@@ -448,7 +454,7 @@ pub fn apply_purchase(
         "heal_food" => {
             player.gold -= item.price_gold;
             player.hp = (player.hp + item.effect_value as i32).min(player.max_hp);
-            player.food = player.food.saturating_add(1);
+            crate::room::systems::economy::add_food(player, 1);
         }
         "weapon" => {
             let wid = item
@@ -459,12 +465,35 @@ pub fn apply_purchase(
                 return Err(format!("未知武器: {}", wid));
             };
             player.gold -= item.price_gold;
-            player.weapon_id = wid.to_string();
             grant_weapon_ammo(player, weapon);
         }
         "accessory" => {
             player.gold -= item.price_gold;
             player.accessories.push(item.id.clone());
+        }
+        "ammo" => {
+            let wid = item
+                .weapon_id
+                .as_deref()
+                .ok_or_else(|| "弹药商品缺少 weaponId".to_string())?;
+            let rounds = item.effect_value;
+            if rounds == 0 {
+                return Err("弹药数量无效".to_string());
+            }
+            let slot = if player.slot_primary.weapon_id == wid {
+                1u8
+            } else if player.slot_secondary.weapon_id == wid {
+                2u8
+            } else {
+                return Err("须先装备对应武器到主/副武器位".to_string());
+            };
+            player.gold -= item.price_gold;
+            player.persist_active_ammo_to_slot();
+            {
+                let loadout = player.slot_mut(slot);
+                loadout.ammo_reserve = loadout.ammo_reserve.saturating_add(rounds);
+            }
+            player.sync_weapon_id_from_slot();
         }
         other => return Err(format!("不支持的 effectType: {}", other)),
     }
@@ -514,7 +543,7 @@ pub fn collides_same_space(
             continue;
         }
         let space_ok = match (self_shop, &p.shop) {
-            (ShopPresence::Inside { shop_id: a }, ShopPresence::Inside { shop_id: b }) => a == b,
+            (ShopPresence::Inside { shop_id: a, .. }, ShopPresence::Inside { shop_id: b, .. }) => a == b,
             (ShopPresence::Inside { .. }, _) | (_, ShopPresence::Inside { .. }) => false,
             _ => true,
         };
@@ -536,8 +565,10 @@ pub fn is_world_tile_free(
     players: &HashMap<String, PlayerState>,
     radius: f32,
     exclude_id: &str,
+    shops: &[ShopInstance],
 ) -> bool {
-    if grid.blocks_movement(tx, ty) {
+    if grid.blocks_movement(tx, ty) || crate::room::systems::regen::shop_footprint_blocks(tx, ty, shops)
+    {
         return false;
     }
     let cx = tx as f32 + 0.5;
@@ -560,6 +591,7 @@ pub fn find_world_spawn(
     players: &HashMap<String, PlayerState>,
     gameplay: &GameplaySettings,
     exclude_id: &str,
+    shops: &[ShopInstance],
 ) -> (f32, f32) {
     let radius = gameplay.movement.collision_radius;
     let cx = map_w / 2;
@@ -570,7 +602,7 @@ pub fn find_world_spawn(
         .min(map_w.max(map_h) as usize);
 
     let try_tile = |x: u32, y: u32| -> Option<(f32, f32)> {
-        if is_world_tile_free(x, y, grid, players, radius, exclude_id) {
+        if is_world_tile_free(x, y, grid, players, radius, exclude_id, shops) {
             Some((x as f32 + 0.5, y as f32 + 0.5))
         } else {
             None
@@ -594,7 +626,7 @@ pub fn find_world_spawn(
 
 pub fn enrich_snapshot(p: &PlayerState) -> PlayerSnapshot {
     let shop_id = match &p.shop {
-        ShopPresence::Inside { shop_id } => Some(shop_id.clone()),
+        ShopPresence::Inside { shop_id, .. } => Some(shop_id.clone()),
         _ => None,
     };
     PlayerSnapshot {
@@ -606,6 +638,10 @@ pub fn enrich_snapshot(p: &PlayerState) -> PlayerSnapshot {
         gold: p.gold,
         food: p.food,
         weapon_id: p.weapon_id.clone(),
+        weapon_slot: p.active_slot,
+        primary_weapon_id: p.slot_primary.weapon_id.clone(),
+        secondary_weapon_id: p.slot_secondary.weapon_id.clone(),
+        melee_weapon_id: p.slot_melee.weapon_id.clone(),
         aim_angle: p.input.aim_angle,
         invincible_until: p.invincible_until_ms,
         shop_id,
@@ -614,6 +650,9 @@ pub fn enrich_snapshot(p: &PlayerState) -> PlayerSnapshot {
         reloading_until: p.reloading_until_ms,
         speed_buff_until: p.speed_buff_until_ms,
         accessories: p.accessories.clone(),
+        kill_streak: p.kill_streak,
+        kill_buff_stacks: p.kill_buff_stacks,
+        berserk: p.berserk,
     }
 }
 

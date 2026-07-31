@@ -33,6 +33,7 @@ import { RemotePlayerManager } from "../systems/RemotePlayerManager";
 import { AimIndicatorManager } from "../systems/AimIndicator";
 import { ShopRenderer } from "../systems/ShopRenderer";
 import { WorldShopMarkers } from "../systems/WorldShopMarkers";
+import { ResourceBombFx } from "../systems/ResourceBombFx";
 
 type SpawnPhase = "selecting" | "countdown" | "alive";
 type ShopPhase = "idle" | "stillReady" | "doorReady" | "channeling" | "inside" | "cancelled";
@@ -61,6 +62,7 @@ export class GameScene extends Phaser.Scene {
   private worldShopMarkers: WorldShopMarkers | null = null;
   private channelRing: ChannelRing | null = null;
   private meleeFx: MeleeFx | null = null;
+  private resourceBombFx: ResourceBombFx | null = null;
   private socket: GameSocket | null = null;
   private spawnMarker: Phaser.GameObjects.Rectangle | null = null;
   private localInvincibleGlow: Phaser.GameObjects.Arc | null = null;
@@ -78,6 +80,10 @@ export class GameScene extends Phaser.Scene {
   private reloadingUntil = 0;
   private speedBuffUntil = 0;
   private accessories: string[] = [];
+  private weaponSlot = 3;
+  private killStreak = 0;
+  private killBuffStacks = 0;
+  private berserk = false;
   private inventoryOpen = false;
   private weapon: WeaponDef | null = null;
   private weaponsList: WeaponDef[] = [];
@@ -206,6 +212,7 @@ export class GameScene extends Phaser.Scene {
     this.worldShopMarkers = new WorldShopMarkers(this);
     this.channelRing = new ChannelRing(this);
     this.meleeFx = new MeleeFx(this);
+    this.resourceBombFx = new ResourceBombFx(this);
     this.worldMapW = width;
     this.worldMapH = height;
 
@@ -256,6 +263,9 @@ export class GameScene extends Phaser.Scene {
       if (this.shopPhase === "inside" || this.shopPhase === "channeling") return;
       this.socket?.sendReload();
     });
+    this.input.keyboard?.on("keydown-ONE", () => this.selectWeaponSlot(1));
+    this.input.keyboard?.on("keydown-TWO", () => this.selectWeaponSlot(2));
+    this.input.keyboard?.on("keydown-THREE", () => this.selectWeaponSlot(3));
     this.input.keyboard?.on("keydown-TAB", (ev: KeyboardEvent) => {
       ev.preventDefault();
       if (this.spawnPhase !== "alive" || this.hp <= 0) return;
@@ -346,6 +356,18 @@ export class GameScene extends Phaser.Scene {
         );
         break;
       }
+      case "mapCellRestored":
+        this.applyCellRestored(msg.x, msg.y, msg.colorKey);
+        break;
+      case "resourceBombWarning":
+        this.resourceBombFx?.addWarning(
+          msg.bombId,
+          msg.x,
+          msg.y,
+          msg.radius,
+          msg.endsAt,
+        );
+        break;
       case "dropSpawned":
         this.dropManager?.spawnFromServer(msg.drop);
         break;
@@ -383,6 +405,7 @@ export class GameScene extends Phaser.Scene {
           msg.y,
           msg.vx,
           msg.vy,
+          msg.range,
         );
         break;
       case "projectileRemoved":
@@ -471,7 +494,7 @@ export class GameScene extends Phaser.Scene {
     }
     if (msg.phase === "inside") {
       this.shopId = msg.shopId ?? null;
-      this.shopChannelEndsAt = 0;
+      this.shopChannelEndsAt = msg.endsAt ?? 0;
       this.channelRing?.hide();
       this.enterShopView();
       this.syncHud({
@@ -596,6 +619,12 @@ export class GameScene extends Phaser.Scene {
     this.socket?.sendUseItem("food");
   }
 
+  private selectWeaponSlot(slot: number) {
+    if (this.spawnPhase !== "alive" || this.hp <= 0) return;
+    if (this.shopPhase === "inside" || this.shopPhase === "channeling") return;
+    this.socket?.sendSelectWeaponSlot(slot);
+  }
+
   private trySelectSpawn(pointer: Phaser.Input.Pointer) {
     if (!this.mapRuntime || !this.socket || !this.mapInfo) return;
     if (this.socket.getStatus() !== "connected") return;
@@ -654,6 +683,7 @@ export class GameScene extends Phaser.Scene {
         doors: s.doors ?? [],
       }));
       this.worldShopMarkers?.setShops(this.shops);
+      this.mapRuntime?.setShopFootprints(this.shops);
     }
 
     const selfSnap = msg.players.find((p) => p.id === this.selfId);
@@ -747,6 +777,10 @@ export class GameScene extends Phaser.Scene {
     this.speedBuffUntil = snap.speedBuffUntil ?? 0;
     this.accessories = snap.accessories ?? [];
     this.invincibleUntil = snap.invincibleUntil ?? 0;
+    this.weaponSlot = snap.weaponSlot ?? this.weaponSlot;
+    this.killStreak = snap.killStreak ?? 0;
+    this.killBuffStacks = snap.killBuffStacks ?? 0;
+    this.berserk = snap.berserk ?? false;
     if (snap.weaponId) {
       this.weapon = this.weaponsList.find((w) => w.id === snap.weaponId) ?? this.weapon;
     }
@@ -785,6 +819,12 @@ export class GameScene extends Phaser.Scene {
   private applyCellDestroyed(x: number, y: number) {
     if (!this.mapRuntime?.inBounds(x, y)) return;
     this.mapRuntime.markDestroyed(x, y);
+    this.mapRenderer?.updateCell(x, y);
+  }
+
+  private applyCellRestored(x: number, y: number, colorKey: string) {
+    if (!this.mapRuntime?.inBounds(x, y)) return;
+    this.mapRuntime.restoreCell(x, y, colorKey);
     this.mapRenderer?.updateCell(x, y);
   }
 
@@ -860,6 +900,16 @@ export class GameScene extends Phaser.Scene {
       });
       this.channelRing?.update(serverNow);
     }
+
+    if (this.shopPhase === "inside" && this.shopChannelEndsAt > 0) {
+      const remainMs = Math.max(0, this.shopChannelEndsAt - serverNow);
+      const sec = Math.ceil(remainMs / 1000);
+      this.syncHud({
+        hint: `${gameSettings.shop.insideHint} · 剩余 ${sec}s`,
+      });
+    }
+
+    this.resourceBombFx?.update(serverNow, this.shopPhase !== "inside");
 
     // 近门本地提示（服务端 doorReady / stillReady 优先）
     if (
@@ -965,6 +1015,10 @@ export class GameScene extends Phaser.Scene {
       food: this.food,
       weaponName: this.weapon?.name ?? "—",
       weaponRanged: this.weapon?.type === "ranged",
+      weaponSlot: this.weaponSlot,
+      killStreak: this.killStreak,
+      killBuffStacks: this.killBuffStacks,
+      berserk: this.berserk,
       ammoInMag: this.ammoInMag,
       ammoReserve: this.ammoReserve,
       reloading: this.reloadingUntil > serverNow,
@@ -987,6 +1041,7 @@ export class GameScene extends Phaser.Scene {
     this.localInvincibleGlow?.destroy();
     this.channelRing?.destroy();
     this.meleeFx?.destroy();
+    this.resourceBombFx?.destroy();
     this.worldShopMarkers?.destroy();
     this.shopRenderer?.destroy();
     this.mapRenderer?.destroy();

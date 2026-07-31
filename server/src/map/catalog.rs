@@ -281,3 +281,75 @@ pub fn create_map(
         map: to_list_item(&entry),
     })
 }
+
+/// 覆盖保存已有地图（尺寸须与目录条目一致）
+pub fn update_map(
+    assets_root: &Path,
+    settings: &MapsCatalogSettings,
+    tiles: &[ColorDef],
+    map_id: &str,
+    req: CreateMapRequest,
+) -> Result<CreateMapResponse, String> {
+    let id = sanitize_id(map_id, settings.max_id_length)?;
+    let catalog_file = catalog_path(assets_root, settings);
+    let mut catalog = load_catalog(&catalog_file)?;
+    let Some(idx) = catalog.maps.iter().position(|m| m.id == id) else {
+        return Err(format!("地图不存在: {}", id));
+    };
+
+    let entry = &catalog.maps[idx];
+    if req.width != entry.width || req.height != entry.height {
+        return Err(format!(
+            "二次编辑不可改尺寸（原图 {}×{}）",
+            entry.width, entry.height
+        ));
+    }
+    if req.width != req.height {
+        return Err("地图须为正方形".to_string());
+    }
+
+    let wall = resolve_border_wall(tiles, &settings.border_wall_tile_name)?;
+    let wall_rgb = parse_hex_rgb(&wall.color_key)
+        .ok_or_else(|| format!("边界墙 colorKey 无效: {}", wall.color_key))?;
+
+    let png_raw = decode_png_base64(&req.png_base64)?;
+    if png_raw.len() > settings.max_upload_bytes {
+        return Err(format!(
+            "上传过大（{} > {}）",
+            png_raw.len(),
+            settings.max_upload_bytes
+        ));
+    }
+
+    let png_fixed = enforce_border_and_encode(&png_raw, req.width, req.height, wall_rgb)?;
+
+    let name = match req.name.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        Some(n) => {
+            let n = n.chars().take(settings.max_name_length).collect::<String>();
+            if n.is_empty() {
+                id.clone()
+            } else {
+                n
+            }
+        }
+        None => catalog.maps[idx].name.clone(),
+    };
+
+    let filename = catalog.maps[idx].filename.clone();
+    let dir = maps_dir(assets_root, settings);
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let file_path = dir.join(&filename);
+    fs::write(&file_path, &png_fixed).map_err(|e| format!("写入 PNG 失败: {}", e))?;
+
+    catalog.maps[idx].name = name;
+    catalog.maps[idx].width = req.width;
+    catalog.maps[idx].height = req.height;
+    write_catalog_jsonc(&catalog_file, &catalog)
+        .map_err(|e| format!("更新 maps.json 失败: {}", e))?;
+
+    tracing::info!("Updated map {} -> {}", id, file_path.display());
+    Ok(CreateMapResponse {
+        ok: true,
+        map: to_list_item(&catalog.maps[idx]),
+    })
+}

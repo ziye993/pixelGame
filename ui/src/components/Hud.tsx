@@ -80,8 +80,20 @@ export function Hud({
             </div>
             <div className="hud-row">
               <span>武器</span>
-              <span>{state.weaponName}</span>
+              <span>
+                [{state.weaponSlot ?? 3}] {state.weaponName}
+              </span>
             </div>
+            {(state.killStreak ?? 0) > 0 && (
+              <div className="hud-row">
+                <span>连杀</span>
+                <span>
+                  {state.killStreak}
+                  {(state.killBuffStacks ?? 0) > 0 ? ` · 热血${state.killBuffStacks}层` : ""}
+                  {state.berserk ? " · 走火入魔" : ""}
+                </span>
+              </div>
+            )}
             {state.weaponRanged && (
               <div className="hud-row">
                 <span>弹药</span>

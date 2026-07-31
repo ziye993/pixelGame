@@ -7,6 +7,8 @@ export class CameraController {
   private mapWidth: number;
   private mapHeight: number;
   private edgeScrollEnabled = true;
+  /** 指针是否仍在游戏画布可视区域内；离开后停止贴边平移 */
+  private pointerOverGame = true;
 
   constructor(scene: Phaser.Scene, mapWidth: number, mapHeight: number) {
     this.scene = scene;
@@ -62,13 +64,14 @@ export class CameraController {
   }
 
   update(dtSeconds: number): void {
-    if (!this.edgeScrollEnabled) return;
+    if (!this.edgeScrollEnabled || !this.pointerOverGame) return;
     const { edgeScrollMargin, edgeScrollSpeed } = gameSettings.camera;
     const pointer = this.scene.input.activePointer;
     const cam = this.camera;
     const w = cam.width;
     const h = cam.height;
 
+    // 坐标越界时不平移
     if (pointer.x < 0 || pointer.y < 0 || pointer.x > w || pointer.y > h) {
       return;
     }
@@ -145,6 +148,13 @@ export class CameraController {
 
   private bindInput(): void {
     const { zoomMin, zoomMax, wheelSensitivity } = gameSettings.camera;
+    // 离开画布时指针常被钉在边缘，必须用进出事件停掉贴边平移
+    this.scene.input.on("gameout", () => {
+      this.pointerOverGame = false;
+    });
+    this.scene.input.on("gameover", () => {
+      this.pointerOverGame = true;
+    });
     this.scene.input.on(
       "wheel",
       (

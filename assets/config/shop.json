@@ -1,7 +1,8 @@
 {
   // ========== 商店分区与商品 ==========
   // 由 /api/shop/catalog 提供；zone.regionIndex 对应对角线四区（0上/1左/2右/3下）
-  // effectType: heal | heal_food | weapon | accessory（weapon 须带 weaponId）
+  // effectType: heal | heal_food | weapon | accessory | ammo
+  // ammo: effectValue=发数（整数），weaponId=对应武器；须已装备该武器到主/副位
 
   "zones": [
     {
@@ -44,29 +45,92 @@
         {
           "id": "buy_pistol",
           "name": "手枪",
-          "description": "装备手枪，赠送 90 发备弹（弹匣为空，出店后按 R 换弹）",
+          "description": "换弹 0.5s，1 发/秒，伤害 10，射程 40；赠送备弹（弹匣为空，出店后按 R 换弹）",
           "priceGold": 50,
           "effectType": "weapon",
           "effectValue": 0,
           "weaponId": "pistol"
         },
         {
+          "id": "buy_smg",
+          "name": "冲锋枪",
+          "description": "换弹 1s，高射速低伤害，射程 25；弹道 ±5° 散布（接线后生效）；赠送备弹",
+          "priceGold": 80,
+          "effectType": "weapon",
+          "effectValue": 0,
+          "weaponId": "smg"
+        },
+        {
           "id": "buy_rifle",
           "name": "步枪",
-          "description": "装备步枪，赠送备弹（弹匣为空）",
+          "description": "换弹 2s，0.3s/发，伤害 20，射程 70；赠送备弹（弹匣为空）",
           "priceGold": 120,
           "effectType": "weapon",
           "effectValue": 0,
           "weaponId": "rifle"
         },
         {
+          "id": "buy_slug_shotgun",
+          "name": "独头弹霰弹枪",
+          "description": "换弹 1s，短距高伤（有效 10 格），弹匣 2；范围伤害逻辑待接；赠送备弹",
+          "priceGold": 160,
+          "effectType": "weapon",
+          "effectValue": 0,
+          "weaponId": "slug_shotgun"
+        },
+        {
           "id": "buy_sniper",
           "name": "狙击枪",
-          "description": "装备狙击枪，赠送备弹（弹匣为空）",
+          "description": "换弹 5s，2.5s/发，伤害 110，射程 300；赠送备弹（弹匣为空）",
           "priceGold": 200,
           "effectType": "weapon",
           "effectValue": 0,
           "weaponId": "sniper"
+        },
+        {
+          "id": "ammo_pistol",
+          "name": "手枪弹药",
+          "description": "10 金币换 40 发手枪备弹（须已装备手枪）",
+          "priceGold": 10,
+          "effectType": "ammo",
+          "effectValue": 40,
+          "weaponId": "pistol"
+        },
+        {
+          "id": "ammo_smg",
+          "name": "冲锋枪弹药",
+          "description": "10 金币换 40 发冲锋枪备弹（须已装备冲锋枪）",
+          "priceGold": 10,
+          "effectType": "ammo",
+          "effectValue": 40,
+          "weaponId": "smg"
+        },
+        {
+          "id": "ammo_rifle",
+          "name": "步枪弹药",
+          "description": "15 金币换 50 发步枪备弹（须已装备步枪）",
+          "priceGold": 15,
+          "effectType": "ammo",
+          "effectValue": 50,
+          "weaponId": "rifle"
+        },
+        {
+          "id": "ammo_sniper",
+          "name": "狙击枪弹药",
+          "description": "20 金币换 10 发狙击备弹（须已装备狙击枪）",
+          "priceGold": 20,
+          "effectType": "ammo",
+          "effectValue": 10,
+          "weaponId": "sniper"
+        },
+        {
+          "id": "ammo_slug_shotgun",
+          "name": "霰弹弹药",
+          "description": "20 金币换 8 发独头霰弹备弹（须已装备独头弹霰弹枪）",
+          "priceGold": 20,
+          "effectType": "ammo",
+          "effectValue": 8,
+          "weaponId": "slug_shotgun"
         }
       ]
     },

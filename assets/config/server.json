@@ -108,6 +108,8 @@
     // 单店边长上下限（格）
     "minSide": 8,
     "maxSide": 256,
+    // 店内最长停留秒数；超时强制出店（0=不限制）
+    "maxStaySec": 20,
     // 按地图边长匹配商店数量（取 side<=地图边长 的最大档）
     "countBySide": [
       { "side": 100, "count": 1 },
@@ -117,10 +119,35 @@
     ]
   },
 
+  // ========== 经济平衡（击杀赏金 + 周期资源再生）==========
+  "economy": {
+    // 击杀一名玩家奖励的金币（整数；不再转移死者物资）
+    "killGoldReward": 10,
+    // 是否启用周期资源再生
+    "regenEnabled": true,
+    // 每隔多少秒结算一次再生（可配置）
+    "regenIntervalSec": 20,
+    // 单一回退地块名（regenTileNames 为空时用）
+    "regenTileName": "木箱",
+    // 每团块随机选一种物资（名称须在 colors.json，建议可破坏且有掉落）
+    "regenTileNames": ["木箱", "草", "砖块"],
+    // 推荐版再生预算（相对开局密度，不会越刷越多）:
+    //   deficit  = 开局资源格数 − 当前资源格数
+    //   desired  = deficit − 本周期击杀赏金合计 + 本周期弹药购买金币
+    //   regen    = clamp(desired, 0, deficit)
+    // 击杀赏金合计 = 本周期击杀次数 × killGoldReward
+    // 弹药购买金币 = 本周期商店 effectType=ammo 的成交额
+    // 团块边长上下限（格）；在空地生成若干矩形/不规则团块凑满总量
+    "minClumpSide": 2,
+    "maxClumpSide": 8,
+    // 物资落地前预警秒数：显示浅红外接圆，结束后生成并压死盖住的玩家（无掉落）
+    "bombWarningSec": 3
+  },
+
   "map": {
     "alphaGroundThreshold": 128,
     "groundTileName": "空地",
-    "reservedColors": ["#00FF00", "#FFFF00", "#FF0000", "#FF4466", "#FF5566"]
+    "reservedColors": ["#00FF00", "#FFB000", "#FFFF00", "#FF0000", "#FF4466", "#FF5566"]
   },
 
   "room": {

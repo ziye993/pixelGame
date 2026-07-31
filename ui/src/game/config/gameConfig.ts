@@ -41,6 +41,7 @@ export const DEFAULT_GAME_CONFIG: GameConfig = {
     emptyHint: "暂无地图，请用右上角地图编辑器创建",
     editorButtonLabel: "地图编辑器",
     playHint: "点击地图进入对局（同图玩家联机）",
+    editMapLabel: "编辑",
   },
   sync: {
     correctionThreshold: 0.5,
@@ -69,7 +70,7 @@ export const DEFAULT_GAME_CONFIG: GameConfig = {
     stillReadyHint: "已静置 · 按 P 开始进入商店",
     doorReadyHint: "靠近商店门 · 按 F 进入",
     channelHint: "正在进入商店…",
-    insideHint: "商店内 · F 打开分区菜单 · P 离开",
+    insideHint: "商店内 · F 打开分区菜单 · P 离开（最长停留见服务端配置）",
     menuTitle: "商店",
     regionColors: ["#4CAF50", "#FF9800", "#9E9E9E", "#9E9E9E"],
     floorColor: "#ECEFF1",
@@ -89,9 +90,11 @@ export const DEFAULT_GAME_CONFIG: GameConfig = {
   },
   visuals: {
     projectile: {
-      localColor: "#FFFF00",
+      localColor: "#FFB000",
       remoteColor: "#FF4466",
-      sizePx: 6,
+      outlineColor: "#1A1A1A",
+      outlineWidth: 2,
+      sizePx: 8,
     },
     drops: {
       goldColor: "#FFD700",
@@ -128,6 +131,13 @@ export const DEFAULT_GAME_CONFIG: GameConfig = {
       durationMs: 120,
       depth: 8,
     },
+    resourceBomb: {
+      color: "#FF6B6B",
+      fillAlpha: 0.22,
+      lineAlpha: 0.55,
+      lineWidth: 2,
+      depth: 9,
+    },
     defaultGroundColor: "#808080",
   },
   phaser: {
@@ -136,10 +146,10 @@ export const DEFAULT_GAME_CONFIG: GameConfig = {
   },
   hud: {
     title: "像素大乱斗 · M2",
-    controlsHint: "WASD 移动 · 空格定位角色 · 左键攻击 · R 换弹 · Tab 背包 · 滚轮缩放 · 鼠标贴边移动视角",
+    controlsHint: "WASD 移动 · 1主武器 2副武器 3近战 · 空格定位 · 左键攻击 · R 换弹 · Tab 背包 · 滚轮缩放 · 鼠标贴边平移",
     playerIdDisplayLength: 8,
   },
-  reservedColors: ["#00FF00", "#FFFF00", "#FF0000", "#FF4466", "#FF5566"],
+  reservedColors: ["#00FF00", "#FFB000", "#FFFF00", "#FF0000", "#FF4466", "#FF5566"],
 };
 
 /** 运行时配置 — bootstrap 时从服务端加载并合并。 */
@@ -169,6 +179,18 @@ export function applyGameConfig(patch: Partial<GameConfig>): void {
       Object.assign(gameSettings.visuals.channelRing, patch.visuals.channelRing);
     }
     if (patch.visuals.melee) Object.assign(gameSettings.visuals.melee, patch.visuals.melee);
+    if (patch.visuals.resourceBomb) {
+      gameSettings.visuals.resourceBomb = {
+        ...(gameSettings.visuals.resourceBomb ?? {
+          color: "#FF6B6B",
+          fillAlpha: 0.22,
+          lineAlpha: 0.55,
+          lineWidth: 2,
+          depth: 9,
+        }),
+        ...patch.visuals.resourceBomb,
+      };
+    }
     if (patch.visuals.defaultGroundColor !== undefined) {
       gameSettings.visuals.defaultGroundColor = patch.visuals.defaultGroundColor;
     }

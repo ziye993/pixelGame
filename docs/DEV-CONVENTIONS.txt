@@ -36,6 +36,56 @@ TS: camelCase；import type 分离类型
 4. 变更日志（新条目写在最上面）
 --------------------------------------------------------------------------------
 
+### 2026-07-31 — AI
+- 修复: 鼠标离开游戏画布可视区域后停止镜头贴边平移（gameout/gameover）
+- 涉及: ui/src/game/systems/CameraController.ts
+
+### 2026-07-30 — AI
+- 功能: 物资再生落地前 bombWarningSec 浅红外接圆预警；到期生成团块；盖住玩家死亡无掉落/无击杀结算
+- 涉及: regen.rs, room/mod.rs, messages.rs, server.json；ui ResourceBombFx/GameScene/types/gameConfig；game.json；PLAYBOOK/GAMEPLAY/CONFIG
+
+### 2026-07-30 — AI
+- 玩法修正: 经济再生改推荐版——regen=clamp(开局缺口−击杀金+弹药金, 0, 缺口)；以开局资源为硬顶，不再按「打掉多少补多少」无限刷
+- 涉及: server/room/systems/regen.rs, map_grid.rs, room/mod.rs；server.json 注释；PLAYBOOK/GAMEPLAY/DEV-CONVENTIONS
+
+### 2026-07-30 — AI
+- 功能: 商店最长停留 maxStaySec 超时踢出；商店占地碰撞（门可走）；击杀得 killGoldReward 金；商店弹药 SKU；周期经济再生（击毁格−击杀赏金+弹药消耗）mapCellRestored
+- 涉及: assets/config/server.json, shop.json；server systems/{shop,regen,movement,loadout}+room/mod+messages；ui MapRuntime/GameScene/types；docs SHOP/PLAYBOOK/CONFIG
+
+### 2026-07-30 — AI
+- 功能: 地图编辑器支持二次编辑——选地图点「编辑」加载已有 PNG；PUT 覆盖保存；对局中禁止改图
+- 涉及: catalog.rs, routes/map.rs, room/mod.rs, MapEditorPage/MapCanvas, MapSelectPage, App,
+        api.ts, editor.json, game.json, MAP-AND-EDITOR, CONFIG-AND-API, DEV-CONVENTIONS
+
+### 2026-07-30 — AI
+- 功能: 武器三位(1主/2副/3近战)；取消击杀转移物资；连杀叠层+走火入魔（kill_streak.json 配置驱动）
+- 文档: 新增 PLAYBOOK.txt 玩法总览（含人机方案备忘）；INDEX/GAMEPLAY/CONFIG 同步
+- 涉及: weapons.json, kill_streak.json, loadout.rs, settings.rs, room/mod.rs, combat/shop/movement,
+        messages.rs, types, GameScene/Hud/ws, docs/*, DEV-CONVENTIONS
+
+### 2026-07-30 — AI
+- 玩法: 死亡复活等同新进局（默认武器、无弹药/配件）；击杀者获得死者本命累计金币+食物；枪弹等不转移
+- 涉及: room/mod.rs, economy.rs, shop.rs, GAMEPLAY.txt, DEV-CONVENTIONS
+
+### 2026-07-30 — AI
+- 修复: 客户端子弹只飞约 1.5 格就消失——ProjectileManager 用默认刀 range 裁剪；改为 projectileSpawned 带武器 range
+- 涉及: messages.rs, combat.rs, types, ProjectileManager.ts, GameScene.ts, DEV-CONVENTIONS
+
+### 2026-07-30 — AI
+- 修复: 子弹在白色空地上呈「白色」——纯黄 #FFFF00 对比不足；改为琥珀 #FFB000 + 描边，略放大
+- 调整: 子弹速度再降至约当前 70%
+- 涉及: game.json, gameConfig.ts, types, ProjectileManager.ts, weapons.json, settings.rs, DEV-CONVENTIONS
+
+### 2026-07-30 — AI
+- 调整: 全部远程武器 bulletSpeed 改为原值 50%（便于看见弹道）
+- 涉及: weapons.json, settings.rs, DEV-CONVENTIONS
+
+### 2026-07-30 — AI
+- 配置: 更新手枪/步枪/狙击数值；新增冲锋枪(smg, aimSpreadDeg=5)、独头弹霰弹枪(slug_shotgun)；商店上架
+- 玩法: 击败敌人时，将被击败者本命累计获得金币（含已花费）全额打给击杀者，被击败者归零
+- 涉及: weapons.json, shop.json, settings.rs, types/index.ts, room/mod.rs, economy.rs,
+        GAMEPLAY.txt, CONFIG-AND-API.txt, DEV-CONVENTIONS
+
 ### 2026-07-27 — AI
 - 修复: Docker ui nginx 将整段 /assets/ 反代到服务端，与 Vite 打包路径冲突导致 JS 404；改为仅反代 /assets/maps/
 - 涉及: ui/nginx.conf, DEV-CONVENTIONS

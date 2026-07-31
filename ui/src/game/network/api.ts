@@ -100,6 +100,29 @@ export async function createMap(body: CreateMapRequest): Promise<CreateMapRespon
   return res.json() as Promise<CreateMapResponse>;
 }
 
+/** 二次编辑：覆盖已有地图 PNG / 名称 */
+export async function updateMap(
+  mapId: string,
+  body: CreateMapRequest,
+): Promise<CreateMapResponse> {
+  const res = await fetch(`/api/maps/${encodeURIComponent(mapId)}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    let detail = `HTTP ${res.status}`;
+    try {
+      const err = (await res.json()) as { error?: string };
+      if (err.error) detail = err.error;
+    } catch {
+      /* ignore */
+    }
+    throw new Error(detail);
+  }
+  return res.json() as Promise<CreateMapResponse>;
+}
+
 export async function fetchMapColors(): Promise<ColorsConfig> {
   return fetchJsonWithRetry<ColorsConfig>("/api/map/colors");
 }

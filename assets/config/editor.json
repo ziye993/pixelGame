@@ -36,14 +36,17 @@
   // 未填名称时用此前缀 + 时间戳生成 id/name
   "autoIdPrefix": "map_",
   "saveSuccessHint": "已保存，刷新选地图页后可见",
+  "saveUpdateSuccessHint": "已覆盖保存，刷新选地图页后可见缩略图",
 
   // UI 文案
   "ui": {
     "title": "地图编辑器",
+    "editTitle": "编辑地图",
     "backLabel": "返回选地图",
     "sizeStepLabel": "选择地图尺寸",
     "brushStepLabel": "绘制地图",
     "saveLabel": "保存地图",
+    "updateLabel": "覆盖保存",
     "namePlaceholder": "地图名称（可选）",
     "panHint": "中键/右键拖拽平移 · 滚轮缩放 · 左键绘制"
   }

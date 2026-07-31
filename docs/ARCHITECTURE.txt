@@ -68,9 +68,10 @@ ui/src/
     types/index.ts        协议与配置类型
 
 前端路由（query）：
-  无参              → 选地图
-  ?view=editor      → 编辑器
-  ?map={mapId}      → 对局（roomId=mapId）
+  无参                   → 选地图
+  ?view=editor           → 新建地图编辑器
+  ?view=editor&edit=id   → 二次编辑已有地图
+  ?map={mapId}           → 对局（roomId=mapId）
 
 Vite 开发代理：/api /assets /ws → 127.0.0.1:8080
 

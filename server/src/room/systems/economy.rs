@@ -66,12 +66,30 @@ pub fn spawn_drop(
     }
 }
 
+/// 增加金币（同时累计本命获得量，供击败掉落）
+pub fn add_gold(player: &mut PlayerState, amount: u32) {
+    if amount == 0 {
+        return;
+    }
+    player.gold = player.gold.saturating_add(amount);
+    player.gold_earned_this_life = player.gold_earned_this_life.saturating_add(amount);
+}
+
+/// 增加食物（同时累计本命获得量，供击败掉落）
+pub fn add_food(player: &mut PlayerState, amount: u32) {
+    if amount == 0 {
+        return;
+    }
+    player.food = player.food.saturating_add(amount);
+    player.food_earned_this_life = player.food_earned_this_life.saturating_add(amount);
+}
+
 /// 预留：将物资直接发给指定玩家（现行击毁掉落不用此路径；见 docs/REQUIREMENTS.txt）
 #[allow(dead_code)]
 pub fn grant_loot_to_player(player: &mut PlayerState, drop_type: &str, amount: u32) {
     match drop_type {
-        "gold" => player.gold = player.gold.saturating_add(amount),
-        "food" => player.food = player.food.saturating_add(amount),
+        "gold" => add_gold(player, amount),
+        "food" => add_food(player, amount),
         _ => {}
     }
 }
@@ -121,8 +139,8 @@ pub fn check_pickups(
             let dist_tile = ((player.x - tile_cx).powi(2) + (player.y - tile_cy).powi(2)).sqrt();
             if dist_drop <= radius || dist_tile <= radius {
                 match drop_type.as_str() {
-                    "gold" => player.gold = player.gold.saturating_add(amount),
-                    "food" => player.food = player.food.saturating_add(amount),
+                    "gold" => add_gold(player, amount),
+                    "food" => add_food(player, amount),
                     other => {
                         tracing::warn!("drop pickup unknown type={other} id={drop_id}");
                     }
@@ -193,7 +211,12 @@ mod pickup_tests {
     use crate::models::ShopCatalog;
 
     fn settings() -> GameplaySettings {
-        GameplaySettings::from_server_file(&ServerConfigFile::default(), vec![], ShopCatalog::default())
+        GameplaySettings::from_server_file(
+            &ServerConfigFile::default(),
+            vec![],
+            ShopCatalog::default(),
+            crate::settings::KillStreakSettings::default(),
+        )
     }
 
     fn dummy_player(id: &str, x: f32, y: f32) -> PlayerState {
@@ -204,7 +227,9 @@ mod pickup_tests {
             hp: 100,
             max_hp: 100,
             gold: 0,
+            gold_earned_this_life: 0,
             food: 0,
+            food_earned_this_life: 0,
             weapon_id: "knife".into(),
             last_attack_ms: 0,
             input: InputFrame::default(),
@@ -220,6 +245,19 @@ mod pickup_tests {
             reloading_until_ms: 0,
             speed_buff_until_ms: 0,
             accessories: vec![],
+            active_slot: 3,
+            slot_primary: Default::default(),
+            slot_secondary: Default::default(),
+            slot_melee: crate::room::systems::loadout::SlotLoadout {
+                weapon_id: "knife".into(),
+                ammo_in_mag: 0,
+                ammo_reserve: 0,
+            },
+            kill_streak: 0,
+            kill_buff_stacks: 0,
+            kill_buff_until_ms: 0,
+            kill_buff_last_heal_ms: 0,
+            berserk: false,
         }
     }
 

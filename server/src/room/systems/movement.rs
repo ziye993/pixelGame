@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 use crate::protocol::PlayerSnapshot;
 use crate::room::map_grid::RoomMapGrid;
+use crate::room::systems::regen::shop_footprint_blocks;
 use crate::room::systems::shop::{
     can_occupy_shop, collides_same_space, enrich_snapshot, in_shop, is_channeling, ShopInstance,
     ShopPresence,
@@ -47,6 +48,8 @@ pub fn apply_movement(
         if player.speed_buff_until_ms > now_ms {
             speed *= speed_mult_cfg.max(1.0);
         }
+        speed *= crate::room::systems::loadout::kill_speed_multiplier(player, settings);
+        speed += crate::room::systems::loadout::berserk_speed_flat(player, settings);
 
         let len = (move_x * move_x + move_y * move_y).sqrt();
         let (nx, ny) = if len > 0.0 {
@@ -59,7 +62,7 @@ pub fn apply_movement(
 
         let shop_presence = player.shop.clone();
         let (bounds_w, bounds_h, use_shop) = match &shop_presence {
-            ShopPresence::Inside { shop_id } => {
+            ShopPresence::Inside { shop_id, .. } => {
                 if let Some(s) = shops.iter().find(|s| s.id == *shop_id) {
                     (s.width, s.height, true)
                 } else {
@@ -84,15 +87,22 @@ pub fn apply_movement(
                     collision_radius,
                 )
         } else {
-            can_occupy(try_x, player.y, grid, map_width, map_height, corner_margin)
-                && !collides_same_space(
-                    try_x,
-                    player.y,
-                    &id,
-                    &shop_presence,
-                    players,
-                    collision_radius,
-                )
+            can_occupy(
+                try_x,
+                player.y,
+                grid,
+                map_width,
+                map_height,
+                corner_margin,
+                shops,
+            ) && !collides_same_space(
+                try_x,
+                player.y,
+                &id,
+                &shop_presence,
+                players,
+                collision_radius,
+            )
         };
         if ok_x {
             new_x = try_x;
@@ -110,15 +120,22 @@ pub fn apply_movement(
                     collision_radius,
                 )
         } else {
-            can_occupy(new_x, try_y, grid, map_width, map_height, corner_margin)
-                && !collides_same_space(
-                    new_x,
-                    try_y,
-                    &id,
-                    &shop_presence,
-                    players,
-                    collision_radius,
-                )
+            can_occupy(
+                new_x,
+                try_y,
+                grid,
+                map_width,
+                map_height,
+                corner_margin,
+                shops,
+            ) && !collides_same_space(
+                new_x,
+                try_y,
+                &id,
+                &shop_presence,
+                players,
+                collision_radius,
+            )
         };
         if ok_y {
             new_y = try_y;
@@ -138,6 +155,7 @@ fn can_occupy(
     map_width: u32,
     map_height: u32,
     corner_margin: f32,
+    shops: &[ShopInstance],
 ) -> bool {
     let points = [
         (tile_x - corner_margin, tile_y - corner_margin),
@@ -151,7 +169,9 @@ fn can_occupy(
         if tx < 0 || ty < 0 || tx >= map_width as i32 || ty >= map_height as i32 {
             return false;
         }
-        if grid.blocks_movement(tx as u32, ty as u32) {
+        let ux = tx as u32;
+        let uy = ty as u32;
+        if grid.blocks_movement(ux, uy) || shop_footprint_blocks(ux, uy, shops) {
             return false;
         }
     }

@@ -1,9 +1,11 @@
 [
   {
-    // 默认近战武器：固定攻击长度，一击必杀（伤害=目标当前 HP）
+    // 默认近战武器：固定攻击长度，一击必杀（伤害=目标当前 HP，由近战逻辑处理）
     "id": "knife",
     "name": "刀",
     "type": "melee",
+    // 武器位：primary=主武器(1) / secondary=副武器(2) / melee=近战(3)
+    "slot": "melee",
     "damage": 1,
     // 近战命中距离（格）；优先用 meleeRange，缺省回退 range
     "range": 1.5,
@@ -12,45 +14,92 @@
     "supportsHold": false
   },
   {
+    // 走火入魔近战：一击必杀，攻速 3 秒/次（fireRate = 1/3）
+    "id": "berserk_knife",
+    "name": "走火入魔-(武器)",
+    "type": "melee",
+    "slot": "melee",
+    "damage": 1,
+    "range": 1.5,
+    "meleeRange": 1.5,
+    "fireRate": 0.333,
+    "supportsHold": false
+  },
+  {
+    // 手枪：副武器
     "id": "pistol",
     "name": "手枪",
     "type": "ranged",
+    "slot": "secondary",
     "damage": 10,
-    "range": 16,
-    "fireRate": 6,
-    "bulletSpeed": 14,
+    "range": 40,
+    "fireRate": 1,
+    "bulletSpeed": 35,
     "supportsHold": false,
-    // 弹匣容量
-    "magazineSize": 12,
-    // 换弹秒数
-    "reloadSec": 2,
-    // 商店购买时赠送的备弹（弹匣初始为 0，须 R 换弹）
-    "ammoGrant": 90
+    "magazineSize": 10,
+    "reloadSec": 0.5,
+    "ammoGrant": 60
   },
   {
+    // 步枪：主武器
     "id": "rifle",
     "name": "步枪",
     "type": "ranged",
-    "damage": 14,
-    "range": 22,
-    "fireRate": 8,
-    "bulletSpeed": 18,
+    "slot": "primary",
+    "damage": 20,
+    "range": 70,
+    "fireRate": 3.333,
+    "bulletSpeed": 63,
     "supportsHold": true,
-    "magazineSize": 30,
-    "reloadSec": 2.5,
-    "ammoGrant": 120
+    "magazineSize": 25,
+    "reloadSec": 2,
+    "ammoGrant": 100
   },
   {
+    // 冲锋枪：主武器；弹道不稳定（aimSpreadDeg 待战斗逻辑接线）
+    "id": "smg",
+    "name": "冲锋枪",
+    "type": "ranged",
+    "slot": "primary",
+    "damage": 5,
+    "range": 25,
+    "fireRate": 10,
+    "bulletSpeed": 25,
+    "supportsHold": true,
+    "magazineSize": 40,
+    "reloadSec": 1,
+    "ammoGrant": 160,
+    "aimSpreadDeg": 5
+  },
+  {
+    // 狙击枪：主武器
     "id": "sniper",
     "name": "狙击枪",
     "type": "ranged",
-    "damage": 40,
-    "range": 40,
-    "fireRate": 1.2,
-    "bulletSpeed": 28,
+    "slot": "primary",
+    "damage": 110,
+    "range": 300,
+    "fireRate": 0.4,
+    "bulletSpeed": 105,
     "supportsHold": false,
     "magazineSize": 5,
-    "reloadSec": 3,
-    "ammoGrant": 30
+    "reloadSec": 5,
+    "ammoGrant": 20
+  },
+  {
+    // 独头弹霰弹枪：主武器；范围伤害逻辑待接
+    "id": "slug_shotgun",
+    "name": "独头弹霰弹枪",
+    "type": "ranged",
+    "slot": "primary",
+    "damage": 200,
+    "range": 10,
+    "meleeRange": 10,
+    "fireRate": 5,
+    "bulletSpeed": 63,
+    "supportsHold": false,
+    "magazineSize": 2,
+    "reloadSec": 1,
+    "ammoGrant": 10
   }
 ]

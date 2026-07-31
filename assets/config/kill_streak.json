@@ -1,0 +1,59 @@
+{
+  // ========== 击杀连杀 / 走火入魔（配置驱动）==========
+  // 击杀不再转移金币/食物；改为叠层 buff，满 10 杀进入走火入魔。
+  // 叠层效果可视为「特殊食物」；走火入魔再赋特殊近战武器。
+
+  // 是否启用本系统
+  "enabled": true,
+
+  // 击杀叠层上限（达到后继续击杀只刷新持续时间）
+  "maxStacks": 3,
+
+  // 各层效果（index 0 = 第 1 层）。speedBonusPct 在上一层乘算结果上再乘 (1+pct)
+  // healIntervalSec：每隔该秒数回血一次；durationSec：本层持续秒数
+  "stacks": [
+    {
+      "id": "kill_food_1",
+      "name": "击杀热血-I",
+      "speedBonusPct": 0.05,
+      "healAmount": 5,
+      "healIntervalSec": 5,
+      "durationSec": 30
+    },
+    {
+      "id": "kill_food_2",
+      "name": "击杀热血-II",
+      "speedBonusPct": 0.05,
+      "healAmount": 10,
+      "healIntervalSec": 7,
+      "durationSec": 30
+    },
+    {
+      "id": "kill_food_3",
+      "name": "击杀热血-III",
+      "speedBonusPct": 0.05,
+      "healAmount": 15,
+      "healIntervalSec": 10,
+      "durationSec": 30
+    }
+  ],
+
+  // 本命连续击杀达到此数 → 走火入魔（死亡才解除）
+  "berserkAtKills": 10,
+
+  "berserk": {
+    // 逻辑上的特殊食物 id（文档/HUD 用）
+    "foodId": "berserk_food",
+    "foodName": "走火入魔-(食物)",
+    // 赋给近战位的特殊武器（须存在于 weapons.json）
+    "weaponId": "berserk_knife",
+    "weaponName": "走火入魔-(武器)",
+    // 每次击杀直接加血；近战击杀再 × meleeKillHpMult
+    "hpOnKill": 30,
+    "meleeKillHpMult": 2,
+    // 移速：在原始 movement.speed 上增加的固定值（格/秒）
+    "speedBonusFlat": 30,
+    // 强制只能用近战位；无法切换主/副武器
+    "lockMeleeOnly": true
+  }
+}

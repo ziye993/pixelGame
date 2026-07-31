@@ -13,8 +13,14 @@ use crate::protocol::{
 use crate::room::systems::combat::{
     process_reloads, step_bullets, try_attack, try_reload, try_use_food, Bullet,
 };
-use crate::room::systems::economy::{check_pickups, drop_snapshot, spawn_drop, DropEntity};
+use crate::room::systems::economy::{check_pickups, drop_snapshot, spawn_drop, DropEntity, add_gold};
+use crate::room::systems::loadout::{
+    clear_kill_state, init_default_loadout, on_player_kill, tick_kill_buffs, try_select_slot,
+};
 use crate::room::systems::movement::{apply_movement, player_snapshot};
+use crate::room::systems::regen::{
+    resolve_pending_regen, schedule_economy_regen, EconomyTracker, shop_footprint_blocks,
+};
 use crate::room::systems::shop::{
     apply_purchase, find_item, find_shop, find_world_spawn, generate_shops, in_shop, is_channeling,
     is_world_tile_free, nearest_door, occupants, pick_available_shop, region_at, shop_phase_msg,
@@ -67,7 +73,12 @@ pub struct PlayerState {
     pub hp: i32,
     pub max_hp: i32,
     pub gold: u32,
+    /// 本命累计获得的金币（含已花费）；现行击杀不再转移，保留统计
+    pub gold_earned_this_life: u32,
     pub food: u32,
+    /// 本命累计获得的食物（含已使用）；现行击杀不再转移，保留统计
+    pub food_earned_this_life: u32,
+    /// 当前手持武器 id（与 active_slot 同步）
     pub weapon_id: String,
     pub last_attack_ms: u64,
     pub input: InputFrame,
@@ -80,11 +91,22 @@ pub struct PlayerState {
     /// 开始静置的时间；None = 正在移动
     pub still_since_ms: Option<u64>,
     pub still_ready_sent: bool,
+    /// 当前手持弹匣/备弹（主/副武器；与 active_slot 同步）
     pub ammo_in_mag: u32,
     pub ammo_reserve: u32,
     pub reloading_until_ms: u64,
     pub speed_buff_until_ms: u64,
     pub accessories: Vec<String>,
+    /// 1 主武器 / 2 副武器 / 3 近战
+    pub active_slot: u8,
+    pub slot_primary: crate::room::systems::loadout::SlotLoadout,
+    pub slot_secondary: crate::room::systems::loadout::SlotLoadout,
+    pub slot_melee: crate::room::systems::loadout::SlotLoadout,
+    pub kill_streak: u32,
+    pub kill_buff_stacks: u8,
+    pub kill_buff_until_ms: u64,
+    pub kill_buff_last_heal_ms: u64,
+    pub berserk: bool,
 }
 
 pub struct RoomConfig {
@@ -120,6 +142,7 @@ struct RoomInner {
     config: RoomConfig,
     gameplay: Arc<GameplaySettings>,
     shops: Vec<ShopInstance>,
+    economy: EconomyTracker,
 }
 
 impl RoomInner {
@@ -147,6 +170,12 @@ impl RoomInner {
             id,
             shops.len()
         );
+        let initial_resources = map_grid.count_resource_tiles();
+        tracing::info!(
+            "Room {} economy baseline resources={}",
+            id,
+            initial_resources
+        );
         Self {
             id,
             map,
@@ -160,6 +189,7 @@ impl RoomInner {
             config,
             gameplay,
             shops,
+            economy: EconomyTracker::new(initial_resources),
         }
     }
 
@@ -175,7 +205,11 @@ impl RoomInner {
             .min(w.max(h));
 
         let try_tile = |x: usize, y: usize| -> Option<(f32, f32)> {
-            if !self.map_grid.blocks_movement(x as u32, y as u32) {
+            let ux = x as u32;
+            let uy = y as u32;
+            if !self.map_grid.blocks_movement(ux, uy)
+                && !shop_footprint_blocks(ux, uy, &self.shops)
+            {
                 Some((x as f32 + 0.5, y as f32 + 0.5))
             } else {
                 None
@@ -201,14 +235,16 @@ impl RoomInner {
     fn spawn_player_selecting(&mut self, player_id: String) -> PlayerState {
         let (x, y) = self.find_spawn();
         let ps = &self.gameplay.player;
-        PlayerState {
+        let mut player = PlayerState {
             id: player_id,
             x,
             y,
             hp: 0,
             max_hp: ps.max_hp,
             gold: ps.initial_gold,
+            gold_earned_this_life: ps.initial_gold,
             food: ps.initial_food,
+            food_earned_this_life: ps.initial_food,
             weapon_id: ps.default_weapon_id.clone(),
             last_attack_ms: 0,
             input: InputFrame::default(),
@@ -224,7 +260,18 @@ impl RoomInner {
             reloading_until_ms: 0,
             speed_buff_until_ms: 0,
             accessories: Vec::new(),
-        }
+            active_slot: 3,
+            slot_primary: Default::default(),
+            slot_secondary: Default::default(),
+            slot_melee: Default::default(),
+            kill_streak: 0,
+            kill_buff_stacks: 0,
+            kill_buff_until_ms: 0,
+            kill_buff_last_heal_ms: 0,
+            berserk: false,
+        };
+        init_default_loadout(&mut player, &ps.default_weapon_id);
+        player
     }
 
     fn is_tile_spawnable(&self, tx: u32, ty: u32) -> bool {
@@ -233,7 +280,7 @@ impl RoomInner {
         if tx >= w || ty >= h {
             return false;
         }
-        if self.map_grid.blocks_movement(tx, ty) {
+        if self.map_grid.blocks_movement(tx, ty) || shop_footprint_blocks(tx, ty, &self.shops) {
             return false;
         }
         let cx = tx as f32 + 0.5;
@@ -287,6 +334,23 @@ impl RoomInner {
         }
     }
 
+    /// 死亡后清空物资/武器（不含相位切换）
+    fn wipe_loadout_on_death(&mut self, player_id: &str) {
+        let default_weapon = self.gameplay.player.default_weapon_id.clone();
+        if let Some(p) = self.players.get_mut(player_id) {
+            p.gold = 0;
+            p.gold_earned_this_life = 0;
+            p.food = 0;
+            p.food_earned_this_life = 0;
+            p.accessories.clear();
+            p.last_attack_ms = 0;
+            p.speed_buff_until_ms = 0;
+            p.reloading_until_ms = 0;
+            clear_kill_state(p);
+            init_default_loadout(p, &default_weapon);
+        }
+    }
+
     fn enter_selecting_spawn(&mut self, player_id: &str) {
         if let Some(p) = self.players.get_mut(player_id) {
             p.hp = 0;
@@ -306,6 +370,9 @@ impl RoomInner {
         let invincible_until = now_ms.saturating_add(inv_ms);
         let initial_hp = self.gameplay.player.initial_hp;
         let max_hp = self.gameplay.player.max_hp;
+        let initial_gold = self.gameplay.player.initial_gold;
+        let initial_food = self.gameplay.player.initial_food;
+        let default_weapon = self.gameplay.player.default_weapon_id.clone();
 
         let Some(player) = self.players.get_mut(player_id) else {
             return vec![];
@@ -318,6 +385,16 @@ impl RoomInner {
         player.phase = LifePhase::Alive;
         player.invincible_until_ms = invincible_until;
         player.input = InputFrame::default();
+        // 复活等同新进局
+        player.gold = initial_gold;
+        player.gold_earned_this_life = initial_gold;
+        player.food = initial_food;
+        player.food_earned_this_life = initial_food;
+        player.accessories.clear();
+        player.last_attack_ms = 0;
+        player.speed_buff_until_ms = 0;
+        clear_kill_state(player);
+        init_default_loadout(player, &default_weapon);
 
         let snapshot = player_snapshot(player);
         self.send_personal(player_id, Self::spawn_phase_alive(invincible_until));
@@ -413,27 +490,115 @@ impl RoomInner {
         msgs
     }
 
-    fn process_deaths(&mut self, combat_msgs: &[ServerMessage]) {
-        let dead: Vec<String> = combat_msgs
+    fn process_deaths(&mut self, combat_msgs: &[ServerMessage]) -> Vec<ServerMessage> {
+        let mut out = Vec::new();
+        let mut handled: std::collections::HashSet<String> = std::collections::HashSet::new();
+        let now = self.server_time_ms();
+
+        let lethals: Vec<(String, Option<String>)> = combat_msgs
             .iter()
             .filter_map(|msg| match msg {
                 ServerMessage::DamageEvent {
-                    target_id, new_hp, ..
-                } if *new_hp <= 0 => Some(target_id.clone()),
+                    target_id,
+                    new_hp,
+                    source_id,
+                    ..
+                } if *new_hp <= 0 => Some((target_id.clone(), source_id.clone())),
                 _ => None,
             })
             .collect();
 
-        for target_id in dead {
+        for (target_id, source_id) in lethals {
+            if !handled.insert(target_id.clone()) {
+                continue;
+            }
             let should_select = self
                 .players
                 .get(&target_id)
                 .map(|p| matches!(p.phase, LifePhase::Alive))
                 .unwrap_or(false);
-            if should_select {
-                self.enter_selecting_spawn(&target_id);
+            if !should_select {
+                continue;
+            }
+
+            let mut notify: Vec<String> = vec![target_id.clone()];
+            if let Some(killer_id) = source_id {
+                if killer_id != target_id {
+                    let killed_with_melee = self
+                        .players
+                        .get(&killer_id)
+                        .and_then(|k| self.gameplay.weapon(k.active_weapon_id()))
+                        .map(|w| w.is_melee())
+                        .unwrap_or(false);
+                    let kill_gold = self.gameplay.economy.kill_gold_reward;
+                    on_player_kill(
+                        &killer_id,
+                        killed_with_melee,
+                        now,
+                        &mut self.players,
+                        &self.gameplay,
+                    );
+                    if kill_gold > 0 {
+                        if let Some(killer) = self.players.get_mut(&killer_id) {
+                            add_gold(killer, kill_gold);
+                            self.economy.note_kill_gold(kill_gold);
+                        }
+                    }
+                    notify.push(killer_id);
+                }
+            }
+
+            let snaps_before_wipe: Vec<_> = notify
+                .iter()
+                .filter_map(|id| {
+                    if id == &target_id {
+                        None
+                    } else {
+                        self.players.get(id).map(player_snapshot)
+                    }
+                })
+                .collect();
+
+            self.wipe_loadout_on_death(&target_id);
+            self.enter_selecting_spawn(&target_id);
+
+            let mut snaps = snaps_before_wipe;
+            if let Some(victim_snap) = self.players.get(&target_id).map(player_snapshot) {
+                snaps.push(victim_snap);
+            }
+            if !snaps.is_empty() {
+                out.push(ServerMessage::PlayerState {
+                    server_time: now,
+                    players: snaps,
+                });
             }
         }
+        out
+    }
+
+    /// 物资轰炸落地：盖住的玩家死亡，不掉落、无击杀结算
+    fn crush_players_by_regen(&mut self, player_ids: &[String]) -> Vec<ServerMessage> {
+        let mut out = Vec::new();
+        let now = self.server_time_ms();
+        for target_id in player_ids {
+            let should = self
+                .players
+                .get(target_id)
+                .map(|p| p.hp > 0 && matches!(p.phase, LifePhase::Alive) && !in_shop(p))
+                .unwrap_or(false);
+            if !should {
+                continue;
+            }
+            self.wipe_loadout_on_death(target_id);
+            self.enter_selecting_spawn(target_id);
+            if let Some(snap) = self.players.get(target_id).map(player_snapshot) {
+                out.push(ServerMessage::PlayerState {
+                    server_time: now,
+                    players: vec![snap],
+                });
+            }
+        }
+        out
     }
 
     /// 被攻击：引导中打断；静置不打断
@@ -607,7 +772,7 @@ impl RoomInner {
 
         let (nx, ny) = if tx < w
             && ty < h
-            && is_world_tile_free(tx, ty, &self.map_grid, &self.players, radius, player_id)
+            && is_world_tile_free(tx, ty, &self.map_grid, &self.players, radius, player_id, &self.shops)
         {
             (rx, ry)
         } else {
@@ -618,6 +783,7 @@ impl RoomInner {
                 &self.players,
                 &self.gameplay,
                 player_id,
+                &self.shops,
             )
         };
 
@@ -649,7 +815,7 @@ impl RoomInner {
         let Some(player) = self.players.get(player_id) else {
             return vec![];
         };
-        let ShopPresence::Inside { shop_id } = &player.shop else {
+        let ShopPresence::Inside { shop_id, .. } = &player.shop else {
             self.send_personal(
                 player_id,
                 ServerMessage::Error {
@@ -686,6 +852,8 @@ impl RoomInner {
         }
 
         let item = item.clone();
+        let is_ammo = item.effect_type == "ammo";
+        let price = item.price_gold;
         if let Some(p) = self.players.get_mut(player_id) {
             if let Err(e) = apply_purchase(p, &item, &self.gameplay) {
                 self.send_personal(
@@ -695,6 +863,8 @@ impl RoomInner {
                         message: e,
                     },
                 );
+            } else if is_ammo && price > 0 {
+                self.economy.note_ammo_spend(price);
             }
         }
         vec![]
@@ -774,6 +944,12 @@ impl RoomInner {
             }
 
             let (sw, sh) = (shop.width, shop.height);
+            let max_stay = self.gameplay.shop.max_stay_sec;
+            let stay_ends = if max_stay > 0.0 {
+                Some(now_ms.saturating_add((max_stay * 1000.0) as u64))
+            } else {
+                None
+            };
             if let Some(p) = self.players.get_mut(&pid) {
                 p.return_x = p.x;
                 p.return_y = p.y;
@@ -781,14 +957,45 @@ impl RoomInner {
                 p.y = sh as f32 * 0.5;
                 p.shop = ShopPresence::Inside {
                     shop_id: shop_id.clone(),
+                    entered_at_ms: now_ms,
                 };
                 p.still_since_ms = None;
                 p.still_ready_sent = false;
             }
             personal.push((
                 pid,
-                shop_phase_msg("inside", Some(&shop_id), None, None),
+                shop_phase_msg("inside", Some(&shop_id), stay_ends, None),
             ));
+        }
+
+        // 店内最长停留超时踢出
+        let max_stay = self.gameplay.shop.max_stay_sec;
+        if max_stay > 0.0 {
+            let overdue: Vec<String> = self
+                .players
+                .iter()
+                .filter_map(|(id, p)| match &p.shop {
+                    ShopPresence::Inside { entered_at_ms, .. } => {
+                        let elapsed = now_ms.saturating_sub(*entered_at_ms) as f32 / 1000.0;
+                        if elapsed >= max_stay {
+                            Some(id.clone())
+                        } else {
+                            None
+                        }
+                    }
+                    _ => None,
+                })
+                .collect();
+            for pid in overdue {
+                let _ = self.exit_shop(&pid, now_ms);
+                self.send_personal(
+                    &pid,
+                    ServerMessage::Error {
+                        code: "shop_timeout".to_string(),
+                        message: format!("店内停留超过 {:.0} 秒，已强制离开", max_stay),
+                    },
+                );
+            }
         }
 
         // 店内区域提示（可选，每 tick 节流：仅当 region 变化时——简化为不推 region，客户端本地算）
@@ -912,7 +1119,7 @@ impl RoomInner {
                 if let Some(bullet) = outcome.bullet {
                     self.bullets.push(bullet);
                 }
-                self.process_deaths(&outcome.messages);
+                out.extend(self.process_deaths(&outcome.messages));
                 out.extend(self.process_combat_messages(outcome.messages));
                 out
             }
@@ -964,6 +1171,24 @@ impl RoomInner {
                 self.handle_shop_door_enter(player_id, &shop_id)
             }
             ClientMessage::ShopBuy { item_id } => self.handle_shop_buy(player_id, &item_id),
+            ClientMessage::SelectWeaponSlot { slot } => {
+                let errs = try_select_slot(player_id, slot, &mut self.players, &self.gameplay);
+                for m in &errs {
+                    if matches!(m, ServerMessage::Error { .. }) {
+                        self.send_personal(player_id, m.clone());
+                    }
+                }
+                if let Some(p) = self.players.get(player_id) {
+                    self.send_personal(
+                        player_id,
+                        ServerMessage::PlayerState {
+                            server_time: self.server_time_ms(),
+                            players: vec![player_snapshot(p)],
+                        },
+                    );
+                }
+                vec![]
+            }
             ClientMessage::JoinRoom { .. } => vec![],
         }
     }
@@ -1034,6 +1259,35 @@ impl RoomInner {
         let mut msgs = self.process_spawn_countdowns(now);
         let _ = self.process_shop_tick(now);
         process_reloads(&mut self.players, &self.gameplay, now);
+        tick_kill_buffs(&mut self.players, &self.gameplay, now);
+
+        let warn_msgs = schedule_economy_regen(
+            &mut self.economy,
+            &self.map_grid,
+            &self.shops,
+            &self.gameplay,
+            now,
+        );
+        msgs.extend(warn_msgs);
+
+        let player_world: Vec<(String, f32, f32, bool)> = self
+            .players
+            .iter()
+            .filter(|(_, p)| p.hp > 0 && matches!(p.phase, LifePhase::Alive))
+            .map(|(id, p)| (id.clone(), p.x, p.y, in_shop(p)))
+            .collect();
+        let (restore_msgs, crushed_ids) =
+            resolve_pending_regen(&mut self.economy, &mut self.map_grid, now, &player_world);
+        for msg in &restore_msgs {
+            if let ServerMessage::MapCellRestored { x, y, .. } = msg {
+                self.destroyed_cells
+                    .retain(|c| !(c.x == *x && c.y == *y));
+            }
+        }
+        msgs.extend(restore_msgs);
+        if !crushed_ids.is_empty() {
+            msgs.extend(self.crush_players_by_regen(&crushed_ids));
+        }
 
         let dt = 1.0 / self.config.tick_rate_hz as f32;
         apply_movement(
@@ -1058,7 +1312,7 @@ impl RoomInner {
             now,
         );
 
-        self.process_deaths(&bullet_outcome.messages);
+        msgs.extend(self.process_deaths(&bullet_outcome.messages));
 
         // 先结算击毁掉落，再拾取（带 grace，贴身击毁也能看见掉落）
         msgs.extend(self.process_combat_messages(bullet_outcome.messages));
@@ -1316,6 +1570,18 @@ impl RoomManager {
     ) -> Option<broadcast::Receiver<ServerMessage>> {
         let rooms = self.rooms.read().await;
         rooms.get(room_id).map(|h| h.broadcast.subscribe())
+    }
+
+    /// 地图是否有存活房间（对局中）
+    pub async fn has_active_room(&self, map_id: &str) -> bool {
+        let rooms = self.rooms.read().await;
+        rooms.contains_key(map_id)
+    }
+
+    /// 二次编辑后失效缓存，下次进房重新读盘
+    pub async fn invalidate_map_cache(&self, map_id: &str) {
+        let mut cache = self.map_cache.write().await;
+        cache.remove(map_id);
     }
 }
 

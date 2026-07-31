@@ -83,12 +83,16 @@ export interface EditorConfig {
   maxNameLength: number;
   autoIdPrefix: string;
   saveSuccessHint: string;
+  /** 二次编辑覆盖保存成功提示 */
+  saveUpdateSuccessHint?: string;
   ui: {
     title: string;
+    editTitle?: string;
     backLabel: string;
     sizeStepLabel: string;
     brushStepLabel: string;
     saveLabel: string;
+    updateLabel?: string;
     namePlaceholder: string;
     panHint: string;
   };
@@ -99,6 +103,7 @@ export interface MapSelectConfig {
   emptyHint: string;
   editorButtonLabel: string;
   playHint: string;
+  editMapLabel?: string;
 }
 
 export interface ShopItemDef {
@@ -161,6 +166,8 @@ export interface WeaponDef {
   id: string;
   name: string;
   type: "melee" | "ranged";
+  /** primary | secondary | melee */
+  slot?: string;
   damage: number;
   range: number;
   fireRate: number;
@@ -170,6 +177,8 @@ export interface WeaponDef {
   reloadSec?: number;
   ammoGrant?: number;
   meleeRange?: number;
+  /** 瞄准散布半角（度）；0/缺省=直射。冲锋枪等用不稳定弹道（逻辑待接） */
+  aimSpreadDeg?: number;
 }
 
 export interface InvincibleFxConfig {
@@ -241,7 +250,13 @@ export interface GameConfig {
   shop: ShopUiConfig;
   inventory: InventoryUiConfig;
   visuals: {
-    projectile: { localColor: string; remoteColor: string; sizePx: number };
+    projectile: {
+      localColor: string;
+      remoteColor: string;
+      outlineColor?: string;
+      outlineWidth?: number;
+      sizePx: number;
+    };
     drops: {
       goldColor: string;
       goldSizeScale: number;
@@ -274,6 +289,14 @@ export interface GameConfig {
       arcColor: string;
       arcAlpha: number;
       durationMs: number;
+      depth: number;
+    };
+    /** 物资轰炸预警圆 */
+    resourceBomb?: {
+      color: string;
+      fillAlpha: number;
+      lineAlpha: number;
+      lineWidth: number;
       depth: number;
     };
     defaultGroundColor: string;
@@ -326,6 +349,10 @@ export interface HudState {
   speedBuffUntil?: number;
   /** 当前武器是否远程（HUD 弹药显示） */
   weaponRanged?: boolean;
+  weaponSlot?: number;
+  killStreak?: number;
+  killBuffStacks?: number;
+  berserk?: boolean;
 }
 
 export interface GameCallbacks {
@@ -358,6 +385,11 @@ export interface PlayerSnapshot {
   gold: number;
   food: number;
   weaponId: string;
+  /** 1 主 / 2 副 / 3 近战 */
+  weaponSlot?: number;
+  primaryWeaponId?: string;
+  secondaryWeaponId?: string;
+  meleeWeaponId?: string;
   aimAngle: number;
   /** 无敌结束时间（服务端毫秒）；0 或缺失表示无 */
   invincibleUntil?: number;
@@ -368,6 +400,9 @@ export interface PlayerSnapshot {
   reloadingUntil?: number;
   speedBuffUntil?: number;
   accessories?: string[];
+  killStreak?: number;
+  killBuffStacks?: number;
+  berserk?: boolean;
 }
 
 export interface DropSnapshot {
@@ -396,6 +431,7 @@ export type ClientMessage =
   | { type: "shopToggle" }
   | { type: "shopDoorEnter"; shopId: string }
   | { type: "shopBuy"; itemId: string }
+  | { type: "selectWeaponSlot"; slot: number }
   | { type: "leaveRoom" }
   | { type: "ping"; clientTime: number };
 
@@ -424,6 +460,22 @@ export type ServerMessage =
       /** 若服务端已生成掉落，权威 id（与 dropSpawned / dropRemoved 一致） */
       dropId?: string;
     }
+  | {
+      type: "mapCellRestored";
+      x: number;
+      y: number;
+      colorKey: string;
+    }
+  | {
+      type: "resourceBombWarning";
+      bombId: string;
+      /** 圆心（格） */
+      x: number;
+      y: number;
+      /** 半径（格） */
+      radius: number;
+      endsAt: number;
+    }
   | { type: "dropSpawned"; drop: DropSnapshot }
   | { type: "dropRemoved"; dropId: string }
   | {
@@ -434,6 +486,8 @@ export type ServerMessage =
       y: number;
       vx: number;
       vy: number;
+      /** 最大飞行距离（格），与武器 range 一致 */
+      range: number;
       isOwnerLocal?: boolean;
     }
   | { type: "projectileRemoved"; bulletId: string }

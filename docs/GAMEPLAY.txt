@@ -6,6 +6,7 @@
 1. 操作（对局）
 --------------------------------------------------------------------------------
 WASD           移动
+1 / 2 / 3      主武器 / 副武器 / 近战
 空格           镜头尽量居中到角色；贴边时尽可能靠近中心并保证在视野内
 左键           攻击（近战挥砍 / 远程射击；选点阶段改为点空地出生）
 滚轮           缩放
@@ -39,17 +40,28 @@ F              近商店门时门禁引导；店内站在启用分区时打开�
 --------------------------------------------------------------------------------
 3. 战斗与破坏
 --------------------------------------------------------------------------------
-- 默认武器 knife（近战）: 固定 meleeRange；伤害=目标当前 HP（一击必杀）；meleeSwing 动画
-- 远程 pistol/rifle/sniper: 弹匣 ammoInMag + 备弹 ammoReserve；空匣不能射；R 换弹
-- 客户端发 attack / reload；服务端校验
+- 默认近战武器 knife（近战位）: 固定 meleeRange；伤害=目标当前 HP（一击必杀）；meleeSwing 动画
+- 武器位: 1 主 / 2 副 / 3 近战（协议 selectWeaponSlot；购买进入对应 slot）
+- 远程: pistol(副) / smg·rifle·slug_shotgun·sniper(主)（见 weapons.json）
+  - 各远程位独立备弹；当前位 ammoInMag + ammoReserve；空匣不能射；R 换弹
+  - 冲锋枪 aimSpreadDeg：弹道随机偏角（配置已加，射击散布逻辑待接）
+  - 独头弹霰弹枪：短距高伤，范围伤害同刀（配置已加，范围命中逻辑待接）
+- 客户端发 attack / reload / selectWeaponSlot；服务端校验
 - 命中玩家: damageEvent；hp<=0 进入选点
+  - 击杀奖励 economy.killGoldReward 金币（默认 10）；不转移死者背包
+  - 连杀叠层与走火入魔见 kill_streak.json / docs/PLAYBOOK.txt
+  - 复活等同新进局: 仅默认近战、无弹药；清空连杀/走火入魔
 - 命中可破坏格: 扣格 HP，归零 → mapCellDestroyed + 可能掉落
 - 掉落: colors.json 每 tile 的 dropType/dropAmount（gold/food/none）
   → 击毁后在地面生成掉落物；走近拾取入账（服务端权威）
   → 拾取宽限见 server.json pickup.pickupGraceMs
   → 「直接发给击毁者」为后期预留，现行未启用（见 docs/REQUIREMENTS.txt）
+- 经济再生: 每 economy.regenIntervalSec 规划团块 → bombWarningSec 浅红外接圆预警
+  → 落地 mapCellRestored；被物资格盖住的玩家死亡（无掉落、无击杀赏金）
+  → 预算 = clamp(开局缺口 − 击杀赏金 + 弹药购买金, 0, 开局缺口)
+  → 硬顶为开局资源密度；表现见 game.json visuals.resourceBomb
 - 靠近自动拾取；食物进背包计数
-- 店内玩家不可攻击、不可被攻击
+- 店内玩家不可攻击、不可被攻击；最长停留 shop.maxStaySec；世界占地有碰撞（门可走）
 
 --------------------------------------------------------------------------------
 4. 背包与消耗品
@@ -75,7 +87,8 @@ Tab 打开背包（DOM）:
 --------------------------------------------------------------------------------
 不得出现在地图 PNG 与 colors.json 的 tile colorKey 中
 （见 server.json map.reservedColors / game.json reservedColors）
-典型: 玩家绿/红、子弹黄/粉等表现色
+典型: 出生标记绿、本地弹琥珀、远端弹粉、玩家红等表现色
+  （本地弹勿用纯黄 #FFFF00：白空地上几乎看不见）
 
 --------------------------------------------------------------------------------
 7. HUD

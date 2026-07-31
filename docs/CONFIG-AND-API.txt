@@ -11,7 +11,7 @@
 - 客户端: 不要直接读磁盘；经 HTTP API 拿已解析 JSON
 - 改 server.json / weapons.json / editor.json / shop.json / colors.json
   后需重启服务端；改 game.json 后重启服务端并刷新页面
-- maps.json：POST 保存会写盘；GET /api/maps 每次读盘
+- maps.json：POST/PUT 保存会写盘；GET /api/maps 每次读盘
 
 --------------------------------------------------------------------------------
 2. 配置文件一览
@@ -24,7 +24,8 @@ server.json
   movement       速度、碰撞半径、角边距
   combat         子弹命中半径、子步数、近战扇形半角
   pickup         拾取半径、掉落偏移、拾取宽限 pickupGraceMs
-  shop           静置/双路径引导秒、门交互半径、面积比例、数量档
+  shop           静置/双路径引导秒、门交互半径、面积比例、数量档、maxStaySec
+  economy        击杀赏金、再生间隔、再生物资名列表、团块边长、bombWarningSec
   consumables    食物使用：回血、移速倍率、持续毫秒
   map            alpha 空地阈值、空地名、保留色
   room           broadcast 通道大小
@@ -43,8 +44,13 @@ colors.json
   当前常见: 墙黑、砖灰、草绿、树深绿、水蓝、木箱棕、空地白
 
 weapons.json
-  id, name, type(melee|ranged), damage, range, fireRate, bulletSpeed?,
-  supportsHold, magazineSize?, reloadSec?, ammoGrant?, meleeRange?
+  id, name, type(melee|ranged), slot(primary|secondary|melee), damage, range, fireRate,
+  bulletSpeed?, supportsHold, magazineSize?, reloadSec?, ammoGrant?, meleeRange?,
+  aimSpreadDeg?（瞄准散布半角度，0=直射；冲锋枪等用，射击逻辑待接）
+
+kill_streak.json
+  击杀叠层 / 走火入魔（enabled, maxStacks, stacks[], berserkAtKills, berserk{}）
+  改数值后重启服务端；详见 docs/PLAYBOOK.txt
 
 game.json
   tileSize、camera、player、mapRendering、network、sync、spawn 文案/无敌特效、
@@ -52,16 +58,19 @@ game.json
 
 shop.json
   zones[]: id, regionIndex, label, items[]
-  item: id, name, description, priceGold, effectType, effectValue, weaponId?
-  effectType: heal | heal_food | weapon | accessory
+  item: id, name, description, priceGold（整数）, effectType, effectValue, weaponId?
+  effectType: heal | heal_food | weapon | accessory | ammo
+  ammo: effectValue=发数；须已装备 weaponId 到主/副位
 
 --------------------------------------------------------------------------------
 3. HTTP API
 --------------------------------------------------------------------------------
 GET  /health
 GET  /api/maps                         地图列表
-POST /api/maps                         保存地图
+POST /api/maps                         新建地图
        body: { id?, name?, width, height, pngBase64 }
+PUT  /api/maps/{mapId}                 覆盖已有地图（尺寸不可改；对局中禁止）
+       body: 同 POST
 GET  /api/map/info?mapId=              宽高、mapUrl、mapId
 GET  /api/map/colors                   色板
 GET  /api/config/game                  game.json
@@ -92,13 +101,18 @@ GET  /assets/*                         静态资源（含 /assets/maps/*.png）
   roomState      全量快照 + shops[]（含 worldX/Y/doors）
   playerState    周期位置/属性（含弹药、buff）
   playerJoin / playerLeave
-  mapCellDestroyed（含 dropType/dropAmount，可选 sourceId 预留、dropId 与掉落对齐） / dropSpawned / dropRemoved
+  mapCellDestroyed（含 dropType/dropAmount，可选 sourceId 预留、dropId 与掉落对齐）
+  mapCellRestored（经济再生落地：x,y,colorKey）
+  resourceBombWarning（物资轰炸预警：bombId,x,y,radius,endsAt；格坐标）
+  dropSpawned / dropRemoved
   dropSpawned.drop: { id, dropType, amount, x, y, colorKey? }（格坐标；颜色用被击毁 tile）
-  projectileSpawned / projectileRemoved
+  projectileSpawned（含 range 格） / projectileRemoved
+  selectWeaponSlot（客户端→服务端，slot=1|2|3）
   meleeSwing     近战挥砍表现
   damageEvent
   spawnPhase     selecting | countdown | alive
-  shopPhase      idle | stillReady | channeling | inside | cancelled
+  shopPhase      idle | stillReady | channeling | inside | cancelled（inside 可带 endsAt=最长停留截止）
+  playerState    含 weaponSlot / 三位武器 id / killStreak / killBuffStacks / berserk
   error / pong
 
 PlayerSnapshot 含 shopId?、ammoInMag、ammoReserve、reloadingUntil、speedBuffUntil；

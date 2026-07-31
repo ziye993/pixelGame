@@ -3,14 +3,18 @@ import {
   createMap,
   fetchEditorConfig,
   fetchMapColors,
+  fetchMaps,
+  updateMap,
 } from "../game/network/api";
-import type { ColorDef, EditorConfig } from "../game/types";
+import type { ColorDef, EditorConfig, MapListItem } from "../game/types";
 import { MapCanvas, type MapCanvasHandle } from "./MapCanvas";
 import { imageDataToPngBase64 } from "./exportPng";
 import "./editor.css";
 
 interface MapEditorPageProps {
   onBack: () => void;
+  /** 二次编辑：传入已有地图 id */
+  editMapId?: string | null;
 }
 
 type Step = "size" | "paint";
@@ -22,7 +26,7 @@ function resolveTileIndex(tiles: ColorDef[], name: string, fallback: (t: ColorDe
   return byProp >= 0 ? byProp : 0;
 }
 
-export function MapEditorPage({ onBack }: MapEditorPageProps) {
+export function MapEditorPage({ onBack, editMapId }: MapEditorPageProps) {
   const [config, setConfig] = useState<EditorConfig | null>(null);
   const [tiles, setTiles] = useState<ColorDef[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -33,7 +37,11 @@ export function MapEditorPage({ onBack }: MapEditorPageProps) {
   const [mapName, setMapName] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveHint, setSaveHint] = useState<string | null>(null);
+  const [editingEntry, setEditingEntry] = useState<MapListItem | null>(null);
+  const [loadingEdit, setLoadingEdit] = useState(Boolean(editMapId));
   const canvasHandle = useRef<MapCanvasHandle | null>(null);
+
+  const isEditMode = Boolean(editMapId && editingEntry);
 
   useEffect(() => {
     let cancelled = false;
@@ -50,14 +58,33 @@ export function MapEditorPage({ onBack }: MapEditorPageProps) {
           (t) => !t.blocksMovement,
         );
         setSelectedTile(groundIdx);
+
+        if (editMapId) {
+          const list = await fetchMaps();
+          if (cancelled) return;
+          const entry = list.maps.find((m) => m.id === editMapId);
+          if (!entry) {
+            setError(`地图不存在: ${editMapId}`);
+            setLoadingEdit(false);
+            return;
+          }
+          setEditingEntry(entry);
+          setSize(entry.width);
+          setMapName(entry.name);
+          setStep("paint");
+          setLoadingEdit(false);
+        }
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : "加载编辑器配置失败");
+        if (!cancelled) {
+          setError(e instanceof Error ? e.message : "加载编辑器配置失败");
+          setLoadingEdit(false);
+        }
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [editMapId]);
 
   const borderWallIndex = useMemo(() => {
     if (!config || tiles.length === 0) return 0;
@@ -82,13 +109,23 @@ export function MapEditorPage({ onBack }: MapEditorPageProps) {
       const imageData = canvasHandle.current.getImageData();
       const pngBase64 = await imageDataToPngBase64(imageData);
       const name = mapName.trim().slice(0, config.maxNameLength);
-      await createMap({
-        name: name || undefined,
-        width: size,
-        height: size,
-        pngBase64,
-      });
-      setSaveHint(config.saveSuccessHint);
+      if (isEditMode && editMapId) {
+        await updateMap(editMapId, {
+          name: name || undefined,
+          width: size,
+          height: size,
+          pngBase64,
+        });
+        setSaveHint(config.saveUpdateSuccessHint ?? "已覆盖保存，刷新选地图页后可见");
+      } else {
+        await createMap({
+          name: name || undefined,
+          width: size,
+          height: size,
+          pngBase64,
+        });
+        setSaveHint(config.saveSuccessHint);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "保存失败");
     } finally {
@@ -109,15 +146,18 @@ export function MapEditorPage({ onBack }: MapEditorPageProps) {
     );
   }
 
-  if (!config) {
+  if (!config || loadingEdit) {
     return (
       <div className="map-editor">
-        <p className="map-editor-loading">加载编辑器…</p>
+        <p className="map-editor-loading">{loadingEdit ? "加载地图…" : "加载编辑器…"}</p>
       </div>
     );
   }
 
   const ui = config.ui;
+  const title = isEditMode
+    ? `${ui.editTitle ?? "编辑地图"} · ${editingEntry?.id ?? ""}`
+    : ui.title;
 
   return (
     <div className="map-editor">
@@ -125,14 +165,14 @@ export function MapEditorPage({ onBack }: MapEditorPageProps) {
         <button type="button" className="map-editor-back" onClick={onBack}>
           {ui.backLabel}
         </button>
-        <h1 className="map-editor-title">{ui.title}</h1>
+        <h1 className="map-editor-title">{title}</h1>
         <div className="map-editor-header-spacer" />
       </header>
 
       {error && <p className="map-editor-error">{error}</p>}
       {saveHint && <p className="map-editor-success">{saveHint}</p>}
 
-      {step === "size" && (
+      {step === "size" && !isEditMode && (
         <section className="map-editor-size">
           <h2>{ui.sizeStepLabel}</h2>
           <div className="map-editor-size-grid">
@@ -162,6 +202,11 @@ export function MapEditorPage({ onBack }: MapEditorPageProps) {
         <div className="map-editor-workspace">
           <aside className="map-editor-toolbar">
             <h2>{ui.brushStepLabel}</h2>
+            {isEditMode && (
+              <p className="map-editor-hint">
+                二次编辑 · {size}×{size}（尺寸不可改）
+              </p>
+            )}
             <div className="map-editor-tiles">
               {tiles.map((tile, i) => (
                 <button
@@ -210,15 +255,21 @@ export function MapEditorPage({ onBack }: MapEditorPageProps) {
               disabled={saving}
               onClick={() => void onSave()}
             >
-              {saving ? "保存中…" : ui.saveLabel}
+              {saving
+                ? "保存中…"
+                : isEditMode
+                  ? (ui.updateLabel ?? "覆盖保存")
+                  : ui.saveLabel}
             </button>
-            <button type="button" className="map-editor-secondary" onClick={() => setStep("size")}>
-              重选尺寸
-            </button>
+            {!isEditMode && (
+              <button type="button" className="map-editor-secondary" onClick={() => setStep("size")}>
+                重选尺寸
+              </button>
+            )}
           </aside>
           <div className="map-editor-canvas-wrap">
             <MapCanvas
-              key={size}
+              key={`${editMapId ?? "new"}-${size}`}
               width={size}
               height={size}
               tiles={tiles}
@@ -227,6 +278,7 @@ export function MapEditorPage({ onBack }: MapEditorPageProps) {
               config={config}
               borderWallIndex={borderWallIndex}
               groundIndex={groundIndex}
+              initialMapUrl={isEditMode ? editingEntry?.mapUrl : null}
               canvasRef={canvasHandle}
             />
           </div>

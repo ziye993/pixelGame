@@ -49,6 +49,7 @@
 坐落:
   随机 worldX/Y（避开最外边界墙、店与店不重叠）
   清占地格为地面（空地）
+  占地碰撞：矩形内非门格挡移动（可走门格进门交互）；口袋内部仍是独立空间
   四门：优先各边中心；若门格或店外接近格被不可摧毁物遮挡，
         则取该边距中心最近的合法格（可摧毁物不算遮挡）；兜底仍保证 4 门
 
@@ -65,7 +66,11 @@
 
 站在启用区按 F → 左侧菜单；未启用区 F 无效。
 商品: shop.json → zones[].regionIndex / items
-effectType: heal | heal_food | weapon | accessory
+effectType: heal | heal_food | weapon | accessory | ammo
+ammo: effectValue=发数（整数），weaponId=对应武器；须已装备该武器到主/副位；priceGold 整数
+
+店内最长停留: server.json → shop.maxStaySec（默认 20；0=不限制）
+超时强制出店（error code=shop_timeout）；进店时 shopPhase.inside.endsAt 为截止时刻。
 
 --------------------------------------------------------------------------------
 6. 进店 / 出店状态机
@@ -79,8 +84,8 @@ WorldAlive
   └─ 近门 ≤ doorInteractRadius ──F──► Channeling(doorChannelSec)
                                                            │
                                                            ▼ 满引导且有空位
-                                                         InShop
-                                                           │ P
+                                                         InShop（最长 maxStaySec）
+                                                           │ P 或超时
                                                            ▼
 出店: 原位合法？是 → 回世界(+无敌)
       否 → 随机合法点 + spawn.invincibleMs
@@ -88,10 +93,12 @@ WorldAlive
 静置: |moveX|+|moveY| < stillMoveEpsilon 持续 stillSec（仅位移打断）
 引导: 移动/攻击/被攻击打断；服务端冻结位移；客户端 ChannelRing 进度
 容量: 引导开始前校验；引导结束再占坑
+超时: 进店后累计停留 ≥ maxStaySec → 强制 exit（与 P 出店同路径）
 
 协议:
   客户端 shopToggle / shopDoorEnter / shopBuy
   服务端 shopPhase / roomState.shops（含 worldX/Y/doors）/ PlayerSnapshot.shopId
+  mapCellRestored（经济再生格）
 
 键位: game.json → shop.enterKey / menuKey / doorKey（默认 P / F / F）
 
@@ -99,9 +106,11 @@ WorldAlive
 7. 代码位置
 --------------------------------------------------------------------------------
 server/src/room/systems/shop.rs
+server/src/room/systems/regen.rs（占地碰撞 + 经济再生）
 server/src/room/mod.rs（接线）
 ui/src/game/systems/ShopRenderer.ts（口袋内）
 ui/src/game/systems/WorldShopMarkers.ts（世界占地+门）
+ui/src/game/systems/MapRuntime.ts（商店占地碰撞预测 / restoreCell）
 ui/src/game/systems/ChannelRing.ts
 ui/src/game/scenes/GameScene.ts
 ui/src/components/Hud.tsx
@@ -109,7 +118,8 @@ ui/src/components/Hud.tsx
 --------------------------------------------------------------------------------
 8. 验收要点
 --------------------------------------------------------------------------------
-- 商店画在地图上，占地已清格，四门可见
+- 商店画在地图上，占地已清格，四门可见；占地非门格不可穿行
 - 静置 3s 才可 P；近门可 F；引导环形进度
 - 引导期移动打断且角色不位移；满员无法进
-- 店内不能互打；F 分区可买；P 出店回原位或随机点+无敌
+- 店内不能互打；F 分区可买药/武器/弹药；P 出店；超时强制出店
+- 店内剩余停留时间提示（endsAt）

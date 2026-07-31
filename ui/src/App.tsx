@@ -9,23 +9,24 @@ import "./styles/global.css";
 
 type AppView = "select" | "editor" | "game";
 
-function viewFromUrl(): { view: AppView; mapId: string | null } {
+function viewFromUrl(): { view: AppView; mapId: string | null; editMapId: string | null } {
   const params = new URLSearchParams(window.location.search);
   if (params.get("view") === "editor") {
-    return { view: "editor", mapId: null };
+    return { view: "editor", mapId: null, editMapId: params.get("edit") };
   }
   const mapId = params.get("map");
   if (mapId) {
-    return { view: "game", mapId };
+    return { view: "game", mapId, editMapId: null };
   }
-  return { view: "select", mapId: null };
+  return { view: "select", mapId: null, editMapId: null };
 }
 
-function setUrl(view: AppView, mapId?: string) {
+function setUrl(view: AppView, mapId?: string, editMapId?: string) {
   const url = new URL(window.location.href);
   url.search = "";
   if (view === "editor") {
     url.searchParams.set("view", "editor");
+    if (editMapId) url.searchParams.set("edit", editMapId);
   } else if (view === "game" && mapId) {
     url.searchParams.set("map", mapId);
   }
@@ -48,6 +49,7 @@ export default function App() {
   const initial = viewFromUrl();
   const [view, setView] = useState<AppView>(initial.view);
   const [mapId, setMapId] = useState<string | null>(initial.mapId);
+  const [editMapId, setEditMapId] = useState<string | null>(initial.editMapId);
   const [hud, setHud] = useState<HudState>(initialHud);
   const buyRef = useRef<((itemId: string) => void) | null>(null);
   const closeMenuRef = useRef<(() => void) | null>(null);
@@ -63,6 +65,7 @@ export default function App() {
       const next = viewFromUrl();
       setView(next.view);
       setMapId(next.mapId);
+      setEditMapId(next.editMapId);
       if (next.view !== "game") {
         setHud(initialHud);
       }
@@ -75,31 +78,46 @@ export default function App() {
     setUrl("select");
     setView("select");
     setMapId(null);
+    setEditMapId(null);
     setHud(initialHud);
   };
 
-  const goEditor = () => {
-    setUrl("editor");
+  const goEditor = (id?: string) => {
+    setUrl("editor", undefined, id);
+    setEditMapId(id ?? null);
     setView("editor");
   };
 
   const goPlay = (id: string) => {
     setUrl("game", id);
     setMapId(id);
+    setEditMapId(null);
     setView("game");
     setHud(initialHud);
   };
 
   if (view === "select") {
-    return <MapSelectPage onPlay={goPlay} onOpenEditor={goEditor} />;
+    return (
+      <MapSelectPage
+        onPlay={goPlay}
+        onOpenEditor={() => goEditor()}
+        onEditMap={(id) => goEditor(id)}
+      />
+    );
   }
 
   if (view === "editor") {
-    return <MapEditorPage onBack={goSelect} />;
+    return <MapEditorPage key={editMapId ?? "new"} onBack={goSelect} editMapId={editMapId} />;
   }
 
   if (!mapId) {
-    return <MapSelectPage onPlay={goPlay} onOpenEditor={goEditor} />;
+    return (
+      <MapSelectPage
+        onPlay={goPlay}
+        onOpenEditor={() => goEditor()}
+        onEditMap={(id) => goEditor(id)}
+      />
+    );
   }
 
   return (

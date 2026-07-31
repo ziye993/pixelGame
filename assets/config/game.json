@@ -72,7 +72,8 @@
     "title": "选择地图",
     "emptyHint": "暂无地图，请用右上角地图编辑器创建",
     "editorButtonLabel": "地图编辑器",
-    "playHint": "点击地图进入对局（同图玩家联机）"
+    "playHint": "点击缩略图进入对局；点「编辑」可二次修改地图",
+    "editMapLabel": "编辑"
   },
 
   "sync": {
@@ -143,10 +144,13 @@
   "visuals": {
     "projectile": {
       // 本地 / 远端子弹颜色（十六进制）
-      "localColor": "#FFFF00",
+      // 注意：空地是纯白 #FFFFFF，纯黄 #FFFF00 对比极弱会看成「白色」；用琥珀色 + 描边
+      "localColor": "#FFB000",
       "remoteColor": "#FF4466",
+      "outlineColor": "#1A1A1A",
+      "outlineWidth": 2,
       // 子弹精灵边长（像素）
-      "sizePx": 6
+      "sizePx": 8
     },
     "drops": {
       // 回退色（有 colorKey 时用被击毁元素原色）；尺寸约为上一版的 1/4，无描边
@@ -191,6 +195,15 @@
       "durationMs": 120,
       "depth": 8
     },
+    // 物资轰炸预警圆（类 PUBG；数值权威在服务端 bombWarningSec）
+    "resourceBomb": {
+      // 浅红色填充/描边
+      "color": "#FF6B6B",
+      "fillAlpha": 0.22,
+      "lineAlpha": 0.55,
+      "lineWidth": 2,
+      "depth": 9
+    },
     // 找不到空地 tile 时的 fallback 颜色
     "defaultGroundColor": "#808080"
   },
@@ -202,11 +215,12 @@
 
   "hud": {
     "title": "像素大乱斗 · M2",
-    "controlsHint": "WASD 移动 · 空格定位角色 · 左键攻击 · R 换弹 · Tab 背包 · 滚轮缩放 · 鼠标贴边移动视角",
+    "controlsHint": "WASD 移动 · 1主武器 2副武器 3近战 · 空格定位 · 左键攻击 · R 换弹 · Tab 背包 · 滚轮缩放 · 鼠标贴边平移",
     // HUD 显示的玩家 ID 截断长度
     "playerIdDisplayLength": 8
   },
 
   // 保留色：不得出现在地图 PNG 与 colors.json 的 tile 定义中
-  "reservedColors": ["#00FF00", "#FFFF00", "#FF0000", "#FF4466", "#FF5566"]
+  // 含：出生标记绿、本地弹琥珀、玩家红、远端弹粉等
+  "reservedColors": ["#00FF00", "#FFB000", "#FFFF00", "#FF0000", "#FF4466", "#FF5566"]
 }

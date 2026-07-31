@@ -128,6 +128,7 @@ pub fn try_attack(
     if let Some(p) = players.get_mut(attacker_id) {
         p.last_attack_ms = now_ms;
         p.ammo_in_mag = p.ammo_in_mag.saturating_sub(1);
+        p.persist_active_ammo_to_slot();
     }
 
     let dir_x = aim_angle.cos();
@@ -143,6 +144,7 @@ pub fn try_attack(
         y: start_y,
         vx,
         vy,
+        range: weapon_range,
         is_owner_local: None,
     });
 
@@ -384,6 +386,7 @@ pub fn process_reloads(players: &mut HashMap<String, PlayerState>, settings: &Ga
             pl.ammo_in_mag += take;
             pl.ammo_reserve -= take;
             pl.reloading_until_ms = 0;
+            pl.persist_active_ammo_to_slot();
         }
     }
 }

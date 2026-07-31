@@ -61,6 +61,8 @@ export class MapRuntime {
   private ground: CellTemplate;
   private destroyed = new Set<number>();
   private hpOverrides = new Map<number, number>();
+  /** 商店占地挡移动（门格除外） */
+  private shopBlocked = new Set<number>();
 
   constructor(width: number, height: number, typeIdx: Uint8Array, colorDefs: ColorDef[]) {
     this.width = width;
@@ -92,6 +94,9 @@ export class MapRuntime {
   }
 
   blocksMovement(x: number, y: number): boolean {
+    if (!this.inBounds(x, y)) return true;
+    const idx = y * this.width + x;
+    if (this.shopBlocked.has(idx)) return true;
     return this.getCell(x, y)?.blocksMovement ?? false;
   }
 
@@ -99,11 +104,42 @@ export class MapRuntime {
     return this.getCell(x, y)?.blocksProjectile ?? false;
   }
 
+  /** 商店占地碰撞：矩形内非门格不可走（与服务端 shop_footprint_blocks 对齐） */
+  setShopFootprints(shops: { worldX: number; worldY: number; width: number; height: number; doors: { x: number; y: number }[] }[]): void {
+    this.shopBlocked.clear();
+    for (const s of shops) {
+      for (let dy = 0; dy < s.height; dy++) {
+        for (let dx = 0; dx < s.width; dx++) {
+          const x = s.worldX + dx;
+          const y = s.worldY + dy;
+          if (!this.inBounds(x, y)) continue;
+          const isDoor = s.doors.some((d) => d.x === x && d.y === y);
+          if (!isDoor) {
+            this.shopBlocked.add(y * this.width + x);
+          }
+        }
+      }
+    }
+  }
+
   markDestroyed(x: number, y: number): void {
     if (!this.inBounds(x, y)) return;
     const idx = y * this.width + x;
     this.destroyed.add(idx);
     this.hpOverrides.delete(idx);
+  }
+
+  /** 经济再生：在空地恢复/放置资源格 */
+  restoreCell(x: number, y: number, colorKey: string): void {
+    if (!this.inBounds(x, y)) return;
+    const idx = y * this.width + x;
+    this.destroyed.delete(idx);
+    this.hpOverrides.delete(idx);
+    const key = colorKey.toUpperCase();
+    const ti = this.typeTemplates.findIndex((t) => t.colorKey.toUpperCase() === key);
+    if (ti >= 0) {
+      this.typeIdx[idx] = ti;
+    }
   }
 
   setHp(x: number, y: number, hp: number): void {

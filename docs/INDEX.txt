@@ -8,13 +8,14 @@
 --------------------------------------------------------------------------------
 1. OVERVIEW.txt          项目是什么、有哪些功能、玩家主流程
 2. REQUIREMENTS.txt      产品/开发需求与禁改项（玩法以本文+当次说明为准）
-3. ARCHITECTURE.txt      目录、权威模型、前后端模块
-4. CONFIG-AND-API.txt    配置文件、HTTP/WS 接口
-5. GAMEPLAY.txt          出生/战斗/掉落/操作/背包/武器
-6. MAP-AND-EDITOR.txt    选地图、地图编辑器、房间=地图
-7. SHOP.txt              地图坐落商店（双路径进店/出店/购买）
-8. CHANGESET-2026-07-11.txt  本批战斗/商店/背包改造说明（实施对照）
-9. DEV-CONVENTIONS.txt   编码约定 + 变更日志（改完必更）
+3. PLAYBOOK.txt          现行玩法总览（武器位/连杀/走火入魔/人机方案备忘）
+4. ARCHITECTURE.txt      目录、权威模型、前后端模块
+5. CONFIG-AND-API.txt    配置文件、HTTP/WS 接口
+6. GAMEPLAY.txt          出生/战斗/掉落/操作/背包/武器
+7. MAP-AND-EDITOR.txt    选地图、地图编辑器、房间=地图
+8. SHOP.txt              地图坐落商店（双路径进店/出店/购买）
+9. CHANGESET-2026-07-11.txt  本批战斗/商店/背包改造说明（实施对照）
+10. DEV-CONVENTIONS.txt   编码约定 + 变更日志（改完必更）
 
 archive/                 历史设计稿（M1/M2），仅作背景，勿当现行规范
 

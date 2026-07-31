@@ -295,6 +295,150 @@ impl Default for ConsumablesSettings {
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct KillStackDef {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default = "default_stack_speed_pct")]
+    pub speed_bonus_pct: f32,
+    #[serde(default = "default_stack_heal")]
+    pub heal_amount: i32,
+    #[serde(default = "default_stack_heal_interval")]
+    pub heal_interval_sec: f32,
+    #[serde(default = "default_stack_duration")]
+    pub duration_sec: f32,
+}
+
+fn default_stack_speed_pct() -> f32 {
+    0.05
+}
+fn default_stack_heal() -> i32 {
+    5
+}
+fn default_stack_heal_interval() -> f32 {
+    5.0
+}
+fn default_stack_duration() -> f32 {
+    30.0
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BerserkDef {
+    #[serde(default = "default_berserk_food_id")]
+    pub food_id: String,
+    #[serde(default)]
+    pub food_name: String,
+    #[serde(default = "default_berserk_weapon_id")]
+    pub weapon_id: String,
+    #[serde(default)]
+    pub weapon_name: String,
+    #[serde(default = "default_berserk_hp_on_kill")]
+    pub hp_on_kill: i32,
+    #[serde(default = "default_berserk_melee_mult")]
+    pub melee_kill_hp_mult: f32,
+    #[serde(default = "default_berserk_speed_flat")]
+    pub speed_bonus_flat: f32,
+    #[serde(default = "default_true")]
+    pub lock_melee_only: bool,
+}
+
+fn default_berserk_food_id() -> String {
+    "berserk_food".into()
+}
+fn default_berserk_weapon_id() -> String {
+    "berserk_knife".into()
+}
+fn default_berserk_hp_on_kill() -> i32 {
+    30
+}
+fn default_berserk_melee_mult() -> f32 {
+    2.0
+}
+fn default_berserk_speed_flat() -> f32 {
+    30.0
+}
+fn default_true() -> bool {
+    true
+}
+
+impl Default for BerserkDef {
+    fn default() -> Self {
+        Self {
+            food_id: default_berserk_food_id(),
+            food_name: "走火入魔-(食物)".into(),
+            weapon_id: default_berserk_weapon_id(),
+            weapon_name: "走火入魔-(武器)".into(),
+            hp_on_kill: default_berserk_hp_on_kill(),
+            melee_kill_hp_mult: default_berserk_melee_mult(),
+            speed_bonus_flat: default_berserk_speed_flat(),
+            lock_melee_only: true,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KillStreakSettings {
+    #[serde(default = "default_true")]
+    pub enabled: bool,
+    #[serde(default = "default_max_stacks")]
+    pub max_stacks: u8,
+    #[serde(default)]
+    pub stacks: Vec<KillStackDef>,
+    #[serde(default = "default_berserk_at")]
+    pub berserk_at_kills: u32,
+    #[serde(default)]
+    pub berserk: BerserkDef,
+}
+
+fn default_max_stacks() -> u8 {
+    3
+}
+fn default_berserk_at() -> u32 {
+    10
+}
+
+impl Default for KillStreakSettings {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            max_stacks: 3,
+            stacks: vec![
+                KillStackDef {
+                    id: "kill_food_1".into(),
+                    name: "击杀热血-I".into(),
+                    speed_bonus_pct: 0.05,
+                    heal_amount: 5,
+                    heal_interval_sec: 5.0,
+                    duration_sec: 30.0,
+                },
+                KillStackDef {
+                    id: "kill_food_2".into(),
+                    name: "击杀热血-II".into(),
+                    speed_bonus_pct: 0.05,
+                    heal_amount: 10,
+                    heal_interval_sec: 7.0,
+                    duration_sec: 30.0,
+                },
+                KillStackDef {
+                    id: "kill_food_3".into(),
+                    name: "击杀热血-III".into(),
+                    speed_bonus_pct: 0.05,
+                    heal_amount: 15,
+                    heal_interval_sec: 10.0,
+                    duration_sec: 30.0,
+                },
+            ],
+            berserk_at_kills: 10,
+            berserk: BerserkDef::default(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PickupSettings {
     #[serde(default = "default_pickup_radius")]
     pub radius: f32,
@@ -394,6 +538,9 @@ pub struct ShopGameplaySettings {
     pub min_side: u32,
     #[serde(default = "default_shop_max_side")]
     pub max_side: u32,
+    /// 店内最长停留秒数；0=不限制
+    #[serde(default = "default_shop_max_stay_sec")]
+    pub max_stay_sec: f32,
     #[serde(default = "default_shop_count_by_side")]
     pub count_by_side: Vec<ShopCountBySide>,
 }
@@ -428,6 +575,9 @@ fn default_shop_min_side() -> u32 {
 fn default_shop_max_side() -> u32 {
     256
 }
+fn default_shop_max_stay_sec() -> f32 {
+    20.0
+}
 fn default_shop_count_by_side() -> Vec<ShopCountBySide> {
     vec![
         ShopCountBySide { side: 100, count: 1 },
@@ -460,7 +610,69 @@ impl Default for ShopGameplaySettings {
             occupancy_ratio: default_shop_occupancy_ratio(),
             min_side: default_shop_min_side(),
             max_side: default_shop_max_side(),
+            max_stay_sec: default_shop_max_stay_sec(),
             count_by_side: default_shop_count_by_side(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EconomySettings {
+    #[serde(default = "default_kill_gold")]
+    pub kill_gold_reward: u32,
+    #[serde(default = "default_true")]
+    pub regen_enabled: bool,
+    #[serde(default = "default_regen_interval")]
+    pub regen_interval_sec: f32,
+    /// 单一回退名；regenTileNames 非空时优先从列表随机
+    #[serde(default = "default_regen_tile")]
+    pub regen_tile_name: String,
+    /// 可再生物资名称列表（须在 colors.json）；每团块随机选一种
+    #[serde(default = "default_regen_tiles")]
+    pub regen_tile_names: Vec<String>,
+    #[serde(default = "default_min_clump")]
+    pub min_clump_side: u32,
+    #[serde(default = "default_max_clump")]
+    pub max_clump_side: u32,
+    /// 物资落地前预警秒数（外接圆）；0=立即落地
+    #[serde(default = "default_bomb_warning")]
+    pub bomb_warning_sec: f32,
+}
+
+fn default_kill_gold() -> u32 {
+    10
+}
+fn default_regen_interval() -> f32 {
+    20.0
+}
+fn default_regen_tile() -> String {
+    "木箱".into()
+}
+fn default_regen_tiles() -> Vec<String> {
+    vec!["木箱".into(), "草".into(), "砖块".into()]
+}
+fn default_min_clump() -> u32 {
+    2
+}
+fn default_max_clump() -> u32 {
+    8
+}
+fn default_bomb_warning() -> f32 {
+    3.0
+}
+
+impl Default for EconomySettings {
+    fn default() -> Self {
+        Self {
+            kill_gold_reward: default_kill_gold(),
+            regen_enabled: true,
+            regen_interval_sec: default_regen_interval(),
+            regen_tile_name: default_regen_tile(),
+            regen_tile_names: default_regen_tiles(),
+            min_clump_side: default_min_clump(),
+            max_clump_side: default_max_clump(),
+            bomb_warning_sec: default_bomb_warning(),
         }
     }
 }
@@ -506,6 +718,8 @@ pub struct ServerConfigFile {
     #[serde(default)]
     pub shop: ShopGameplaySettings,
     #[serde(default)]
+    pub economy: EconomySettings,
+    #[serde(default)]
     pub map: MapLoadSettings,
     #[serde(default)]
     pub room: RoomExtraSettings,
@@ -523,6 +737,7 @@ impl Default for ServerConfigFile {
             pickup: PickupSettings::default(),
             consumables: ConsumablesSettings::default(),
             shop: ShopGameplaySettings::default(),
+            economy: EconomySettings::default(),
             map: MapLoadSettings::default(),
             room: RoomExtraSettings::default(),
         }
@@ -538,11 +753,13 @@ pub struct GameplaySettings {
     pub pickup: PickupSettings,
     pub consumables: ConsumablesSettings,
     pub shop: ShopGameplaySettings,
+    pub economy: EconomySettings,
     pub map: MapLoadSettings,
     pub room: RoomExtraSettings,
     pub maps_catalog: MapsCatalogSettings,
     pub weapons: HashMap<String, WeaponDef>,
     pub shop_catalog: crate::models::ShopCatalog,
+    pub kill_streak: KillStreakSettings,
 }
 
 impl GameplaySettings {
@@ -550,6 +767,7 @@ impl GameplaySettings {
         server: &ServerConfigFile,
         weapons: Vec<WeaponDef>,
         shop_catalog: crate::models::ShopCatalog,
+        kill_streak: KillStreakSettings,
     ) -> Self {
         let weapons_map: HashMap<String, WeaponDef> =
             weapons.into_iter().map(|w| (w.id.clone(), w)).collect();
@@ -561,11 +779,13 @@ impl GameplaySettings {
             pickup: server.pickup.clone(),
             consumables: server.consumables.clone(),
             shop: server.shop.clone(),
+            economy: server.economy.clone(),
             map: server.map.clone(),
             room: server.room.clone(),
             maps_catalog: server.maps_catalog.clone(),
             weapons: weapons_map,
             shop_catalog,
+            kill_streak,
         }
     }
 
@@ -613,6 +833,12 @@ pub struct WeaponDef {
     pub ammo_grant: u32,
     #[serde(default)]
     pub melee_range: f32,
+    /// 瞄准散布半角（度）；0=直射。冲锋枪等用不稳定弹道；战斗逻辑待接。
+    #[serde(default)]
+    pub aim_spread_deg: f32,
+    /// 武器位：primary | secondary | melee（缺省：近战→melee，手枪倾向 secondary，其它 ranged→primary）
+    #[serde(default)]
+    pub slot: String,
 }
 
 fn default_reload_sec() -> f32 {
@@ -647,6 +873,28 @@ impl WeaponDef {
             12
         }
     }
+
+    /// 解析武器位：1 主 / 2 副 / 3 近战
+    pub fn slot_index(&self) -> u8 {
+        let s = self.slot.to_ascii_lowercase();
+        if s == "secondary" || s == "2" {
+            return 2;
+        }
+        if s == "melee" || s == "3" || self.is_melee() {
+            return 3;
+        }
+        if s == "primary" || s == "1" {
+            return 1;
+        }
+        // 缺省：手枪进副武器，其它远程进主武器
+        if self.id == "pistol" {
+            2
+        } else if self.is_melee() {
+            3
+        } else {
+            1
+        }
+    }
 }
 
 pub fn load_all_gameplay(assets_root: &Path) -> GameplaySettings {
@@ -673,20 +921,24 @@ pub fn load_all_gameplay(assets_root: &Path) -> GameplaySettings {
                 reload_sec: 0.0,
                 ammo_grant: 0,
                 melee_range: 1.5,
+                aim_spread_deg: 0.0,
+                slot: "melee".into(),
             },
             WeaponDef {
                 id: "pistol".to_string(),
                 name: "手枪".to_string(),
                 weapon_type: "ranged".to_string(),
                 damage: 10,
-                range: 16.0,
-                fire_rate: 6.0,
-                bullet_speed: 14.0,
+                range: 40.0,
+                fire_rate: 1.0,
+                bullet_speed: 35.0,
                 supports_hold: false,
-                magazine_size: 12,
-                reload_sec: 2.0,
-                ammo_grant: 90,
+                magazine_size: 10,
+                reload_sec: 0.5,
+                ammo_grant: 60,
                 melee_range: 0.0,
+                aim_spread_deg: 0.0,
+                slot: "secondary".into(),
             },
         ]
     });
@@ -697,5 +949,11 @@ pub fn load_all_gameplay(assets_root: &Path) -> GameplaySettings {
         crate::models::ShopCatalog::default()
     });
 
-    GameplaySettings::from_server_file(&server, weapons, shop_catalog)
+    let kill_path = assets_root.join("config/kill_streak.json");
+    let kill_streak = loader::load_json::<KillStreakSettings>(&kill_path).unwrap_or_else(|e| {
+        tracing::warn!("Failed to load kill_streak.json ({}), using defaults", e);
+        KillStreakSettings::default()
+    });
+
+    GameplaySettings::from_server_file(&server, weapons, shop_catalog, kill_streak)
 }

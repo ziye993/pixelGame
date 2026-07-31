@@ -15,11 +15,12 @@ interface Bullet {
 export class ProjectileManager {
   private scene: Phaser.Scene;
   private bullets = new Map<string, Bullet>();
-  private maxRange: number;
+  /** 协议缺 range 时的回退（格） */
+  private fallbackRangeTiles: number;
 
-  constructor(_scene: Phaser.Scene, _bulletSpeedTiles: number, maxRangeTiles: number) {
+  constructor(_scene: Phaser.Scene, _bulletSpeedTiles: number, fallbackRangeTiles = 40) {
     this.scene = _scene;
-    this.maxRange = maxRangeTiles * gameSettings.tileSize;
+    this.fallbackRangeTiles = fallbackRangeTiles > 0 ? fallbackRangeTiles : 40;
   }
 
   spawnFromServer(
@@ -30,10 +31,12 @@ export class ProjectileManager {
     tileY: number,
     vxTiles: number,
     vyTiles: number,
+    rangeTiles?: number,
   ): void {
     if (this.bullets.has(bulletId)) return;
 
-    const { localColor, remoteColor, sizePx } = gameSettings.visuals.projectile;
+    const { localColor, remoteColor, outlineColor, outlineWidth, sizePx } =
+      gameSettings.visuals.projectile;
     const ts = gameSettings.tileSize;
     const isLocal = ownerId === selfId;
     const color = hexToNumber(isLocal ? localColor : remoteColor);
@@ -41,11 +44,16 @@ export class ProjectileManager {
     const wy = tileY * ts;
     const vx = vxTiles * ts;
     const vy = vyTiles * ts;
+    const range =
+      (rangeTiles != null && rangeTiles > 0 ? rangeTiles : this.fallbackRangeTiles) * ts;
 
     const sprite = this.scene.add
       .rectangle(wx, wy, sizePx, sizePx, color)
       .setOrigin(0.5)
       .setDepth(8);
+    if (outlineColor && (outlineWidth ?? 0) > 0) {
+      sprite.setStrokeStyle(outlineWidth ?? 2, hexToNumber(outlineColor), 1);
+    }
 
     this.bullets.set(bulletId, {
       id: bulletId,
@@ -54,7 +62,7 @@ export class ProjectileManager {
       y: wy,
       vx,
       vy,
-      rangeLeft: this.maxRange,
+      rangeLeft: range,
     });
   }
 

@@ -51,6 +51,9 @@ pub enum ClientMessage {
         #[serde(rename = "itemId")]
         item_id: String,
     },
+    /// 切换武器位：1 主 / 2 副 / 3 近战
+    #[serde(rename = "selectWeaponSlot")]
+    SelectWeaponSlot { slot: u8 },
     #[serde(rename = "leaveRoom")]
     LeaveRoom,
     #[serde(rename = "ping")]
@@ -73,6 +76,15 @@ pub struct PlayerSnapshot {
     pub food: u32,
     #[serde(rename = "weaponId")]
     pub weapon_id: String,
+    /// 当前武器位 1/2/3
+    #[serde(rename = "weaponSlot", default)]
+    pub weapon_slot: u8,
+    #[serde(rename = "primaryWeaponId", default, skip_serializing_if = "String::is_empty")]
+    pub primary_weapon_id: String,
+    #[serde(rename = "secondaryWeaponId", default, skip_serializing_if = "String::is_empty")]
+    pub secondary_weapon_id: String,
+    #[serde(rename = "meleeWeaponId", default, skip_serializing_if = "String::is_empty")]
+    pub melee_weapon_id: String,
     #[serde(rename = "aimAngle")]
     pub aim_angle: f32,
     #[serde(rename = "invincibleUntil", default)]
@@ -90,6 +102,12 @@ pub struct PlayerSnapshot {
     pub speed_buff_until: u64,
     #[serde(rename = "accessories", default, skip_serializing_if = "Vec::is_empty")]
     pub accessories: Vec<String>,
+    #[serde(rename = "killStreak", default)]
+    pub kill_streak: u32,
+    #[serde(rename = "killBuffStacks", default)]
+    pub kill_buff_stacks: u8,
+    #[serde(rename = "berserk", default)]
+    pub berserk: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -186,6 +204,27 @@ pub enum ServerMessage {
         #[serde(rename = "dropId", default, skip_serializing_if = "Option::is_none")]
         drop_id: Option<String>,
     },
+    /// 经济再生：在空地重新出现的资源格
+    #[serde(rename = "mapCellRestored")]
+    MapCellRestored {
+        x: u32,
+        y: u32,
+        #[serde(rename = "colorKey")]
+        color_key: String,
+    },
+    /// 物资轰炸预警：落地前浅红外接圆（格坐标圆心 + 半径）
+    #[serde(rename = "resourceBombWarning")]
+    ResourceBombWarning {
+        #[serde(rename = "bombId")]
+        bomb_id: String,
+        /// 圆心（格）
+        x: f32,
+        y: f32,
+        /// 半径（格）
+        radius: f32,
+        #[serde(rename = "endsAt")]
+        ends_at: u64,
+    },
     #[serde(rename = "dropSpawned")]
     DropSpawned { drop: DropSnapshot },
     #[serde(rename = "dropRemoved")]
@@ -203,6 +242,8 @@ pub enum ServerMessage {
         y: f32,
         vx: f32,
         vy: f32,
+        /// 剩余最大飞行距离（格），与武器 range 一致；客户端表现用
+        range: f32,
         #[serde(rename = "isOwnerLocal", skip_serializing_if = "Option::is_none")]
         is_owner_local: Option<bool>,
     },

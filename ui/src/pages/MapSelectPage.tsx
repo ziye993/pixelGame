@@ -7,9 +7,10 @@ import "./mapSelect.css";
 interface MapSelectPageProps {
   onPlay: (mapId: string) => void;
   onOpenEditor: () => void;
+  onEditMap: (mapId: string) => void;
 }
 
-export function MapSelectPage({ onPlay, onOpenEditor }: MapSelectPageProps) {
+export function MapSelectPage({ onPlay, onOpenEditor, onEditMap }: MapSelectPageProps) {
   const [maps, setMaps] = useState<MapListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -60,27 +61,38 @@ export function MapSelectPage({ onPlay, onOpenEditor }: MapSelectPageProps) {
           <p className="map-select-hint">{ui.playHint}</p>
           <div className="map-select-grid">
             {maps.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                className="map-select-card"
-                onClick={() => onPlay(m.id)}
-              >
-                <div className="map-select-thumb-wrap">
-                  <img
-                    className="map-select-thumb"
-                    src={m.thumbnailUrl}
-                    alt={m.name}
-                    loading="lazy"
-                  />
-                </div>
-                <div className="map-select-meta">
-                  <span className="map-select-name">{m.name}</span>
-                  <span className="map-select-size">
-                    {m.width}×{m.height}
-                  </span>
-                </div>
-              </button>
+              <div key={m.id} className="map-select-card">
+                <button
+                  type="button"
+                  className="map-select-card-main"
+                  onClick={() => onPlay(m.id)}
+                >
+                  <div className="map-select-thumb-wrap">
+                    <img
+                      className="map-select-thumb"
+                      src={m.thumbnailUrl}
+                      alt={m.name}
+                      loading="lazy"
+                    />
+                  </div>
+                  <div className="map-select-meta">
+                    <span className="map-select-name">{m.name}</span>
+                    <span className="map-select-size">
+                      {m.width}×{m.height}
+                    </span>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  className="map-select-edit-btn"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onEditMap(m.id);
+                  }}
+                >
+                  {ui.editMapLabel ?? "编辑"}
+                </button>
+              </div>
             ))}
           </div>
         </>

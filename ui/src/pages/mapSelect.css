@@ -73,7 +73,6 @@
   border: 1px solid #333350;
   background: #1e1e32;
   color: inherit;
-  cursor: pointer;
   border-radius: 6px;
   overflow: hidden;
   text-align: left;
@@ -82,6 +81,34 @@
 .map-select-card:hover {
   border-color: #5a5a8a;
   background: #242440;
+}
+
+.map-select-card-main {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+}
+
+.map-select-edit-btn {
+  border: none;
+  border-top: 1px solid #333350;
+  background: #252540;
+  color: #c8c8e0;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.map-select-edit-btn:hover {
+  background: #303058;
+  color: #fff;
 }
 
 .map-select-thumb-wrap {

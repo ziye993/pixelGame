@@ -18,11 +18,25 @@ interface MapCanvasProps {
   config: EditorConfig;
   borderWallIndex: number;
   groundIndex: number;
+  /** 二次编辑：已有地图 PNG URL，加载后按 colorKey 映射到 tile 索引 */
+  initialMapUrl?: string | null;
   canvasRef?: React.MutableRefObject<MapCanvasHandle | null>;
 }
 
 function clamp(v: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, v));
+}
+
+function rgbToTileIndex(
+  r: number,
+  g: number,
+  b: number,
+  tiles: ColorDef[],
+  fallback: number,
+): number {
+  const hex = [r, g, b].map((n) => n.toString(16).padStart(2, "0")).join("").toUpperCase();
+  const idx = tiles.findIndex((t) => t.colorKey.replace("#", "").toUpperCase() === hex);
+  return idx >= 0 ? idx : fallback;
 }
 
 /**
@@ -38,6 +52,7 @@ export function MapCanvas({
   config,
   borderWallIndex,
   groundIndex,
+  initialMapUrl,
   canvasRef,
 }: MapCanvasProps) {
   const viewRef = useRef<HTMLCanvasElement>(null);
@@ -118,48 +133,137 @@ export function MapCanvas({
     ctx.restore();
   }, [config.displayTileSize]);
 
-  // 初始化网格与离屏画布
+  // 初始化网格与离屏画布（新建填空地，或从已有 PNG 导入）
   useEffect(() => {
-    const grid = new Uint16Array(width * height);
-    const ox = document.createElement("canvas");
-    ox.width = width;
-    ox.height = height;
-    const ctx = ox.getContext("2d");
-    if (!ctx) return;
+    let cancelled = false;
 
-    const ground = tiles[groundIndex];
-    const wall = tiles[borderWallIndex];
-    const [gr, gg, gb] = ground ? parseHexRgb(ground.colorKey) : [128, 128, 128];
-    const [wr, wg, wb] = wall ? parseHexRgb(wall.colorKey) : [0, 0, 0];
+    const finishInit = (grid: Uint16Array, ox: HTMLCanvasElement) => {
+      if (cancelled) return;
+      gridRef.current = grid;
+      offscreenRef.current = ox;
 
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        const border = x === 0 || y === 0 || x === width - 1 || y === height - 1;
-        const idx = border ? borderWallIndex : groundIndex;
-        grid[y * width + x] = idx;
-        ctx.fillStyle = border ? `rgb(${wr},${wg},${wb})` : `rgb(${gr},${gg},${gb})`;
-        ctx.fillRect(x, y, 1, 1);
+      const view = viewRef.current;
+      if (view) {
+        const cssW = view.clientWidth || 800;
+        const cssH = view.clientHeight || 600;
+        const fit = Math.min(
+          cssW / (width * config.displayTileSize),
+          cssH / (height * config.displayTileSize),
+        );
+        const zoom = clamp(fit * 0.9, config.zoomMin, config.zoomMax);
+        const scale = config.displayTileSize * zoom;
+        panRef.current = {
+          zoom,
+          x: (cssW - width * scale) / 2,
+          y: (cssH - height * scale) / 2,
+        };
       }
+      redrawView();
+    };
+
+    const fillBlank = () => {
+      const grid = new Uint16Array(width * height);
+      const ox = document.createElement("canvas");
+      ox.width = width;
+      ox.height = height;
+      const ctx = ox.getContext("2d");
+      if (!ctx) return;
+
+      const ground = tiles[groundIndex];
+      const wall = tiles[borderWallIndex];
+      const [gr, gg, gb] = ground ? parseHexRgb(ground.colorKey) : [128, 128, 128];
+      const [wr, wg, wb] = wall ? parseHexRgb(wall.colorKey) : [0, 0, 0];
+
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const border = x === 0 || y === 0 || x === width - 1 || y === height - 1;
+          const idx = border ? borderWallIndex : groundIndex;
+          grid[y * width + x] = idx;
+          ctx.fillStyle = border ? `rgb(${wr},${wg},${wb})` : `rgb(${gr},${gg},${gb})`;
+          ctx.fillRect(x, y, 1, 1);
+        }
+      }
+      finishInit(grid, ox);
+    };
+
+    const loadFromUrl = async (url: string) => {
+      try {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        await new Promise<void>((resolve, reject) => {
+          img.onload = () => resolve();
+          img.onerror = () => reject(new Error("加载地图图片失败"));
+          img.src = url;
+        });
+        if (cancelled) return;
+
+        const src = document.createElement("canvas");
+        src.width = width;
+        src.height = height;
+        const sctx = src.getContext("2d");
+        if (!sctx) {
+          fillBlank();
+          return;
+        }
+        sctx.imageSmoothingEnabled = false;
+        sctx.drawImage(img, 0, 0, width, height);
+        const data = sctx.getImageData(0, 0, width, height);
+
+        const grid = new Uint16Array(width * height);
+        const ox = document.createElement("canvas");
+        ox.width = width;
+        ox.height = height;
+        const ctx = ox.getContext("2d");
+        if (!ctx) {
+          fillBlank();
+          return;
+        }
+
+        for (let y = 0; y < height; y++) {
+          for (let x = 0; x < width; x++) {
+            const border = x === 0 || y === 0 || x === width - 1 || y === height - 1;
+            const i = (y * width + x) * 4;
+            const r = data.data[i] ?? 0;
+            const g = data.data[i + 1] ?? 0;
+            const b = data.data[i + 2] ?? 0;
+            let idx = border
+              ? borderWallIndex
+              : rgbToTileIndex(r, g, b, tiles, groundIndex);
+            if (border) idx = borderWallIndex;
+            grid[y * width + x] = idx;
+            const tile = tiles[idx];
+            const [tr, tg, tb] = tile
+              ? parseHexRgb(tile.colorKey)
+              : ([r, g, b] as [number, number, number]);
+            ctx.fillStyle = `rgb(${tr},${tg},${tb})`;
+            ctx.fillRect(x, y, 1, 1);
+          }
+        }
+        finishInit(grid, ox);
+      } catch {
+        if (!cancelled) fillBlank();
+      }
+    };
+
+    if (initialMapUrl) {
+      void loadFromUrl(initialMapUrl);
+    } else {
+      fillBlank();
     }
 
-    gridRef.current = grid;
-    offscreenRef.current = ox;
-
-    const view = viewRef.current;
-    if (view) {
-      const cssW = view.clientWidth || 800;
-      const cssH = view.clientHeight || 600;
-      const fit = Math.min(cssW / (width * config.displayTileSize), cssH / (height * config.displayTileSize));
-      const zoom = clamp(fit * 0.9, config.zoomMin, config.zoomMax);
-      const scale = config.displayTileSize * zoom;
-      panRef.current = {
-        zoom,
-        x: (cssW - width * scale) / 2,
-        y: (cssH - height * scale) / 2,
-      };
-    }
-    redrawView();
-  }, [width, height, tiles, borderWallIndex, groundIndex, config, redrawView]);
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    width,
+    height,
+    tiles,
+    borderWallIndex,
+    groundIndex,
+    config,
+    redrawView,
+    initialMapUrl,
+  ]);
 
   useEffect(() => {
     const handle: MapCanvasHandle = {
