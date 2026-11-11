@@ -1,0 +1,15 @@
+playerId=dev-b3f2f1a55b553b48
+x=2.5
+y=2.5
+hp=0
+gold=0
+satiety=0
+inside=false
+shop=
+tick=959
+commandSeq=1096
+seen=bot-00000001
+current=
+seenHp=
+seenDrops=
+errors=spawn_not_allowed

@@ -1,0 +1,1 @@
+LOAD mode=move clients=1 connected=1 rejected=0 visions=1546 bytes_in=969078 reconnect_same=0 reconnect_differ=0 errors=

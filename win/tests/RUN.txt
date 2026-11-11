@@ -1,0 +1,8 @@
+在仓库根目录执行：
+
+py -3 win/tests/check_step00.py
+
+这台机器上的 python 命令是 Microsoft Store 别名，直接执行会退出 9009，不能当作本步的验证命令。
+通过时打印 PASS，进程退出码 0。
+失败时打印 FAIL 和原因，进程退出码 1。
+检查内容：目录存在、协议版本为 1、配置 schema 版本为 1 且没有 default 数值、合法信封通过、错误版本、过短 playerId、eventSeq 0 被拒绝、缺少来源的基线小节被拒绝、基线文件必须是 UTF-8 中文、win/baseline/rules.txt 的每个规定小节含有「来源:」或「未知:」、兼容说明含有版本策略。

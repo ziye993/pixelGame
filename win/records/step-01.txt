@@ -1,0 +1,29 @@
+步骤 01 交接
+日期：2026-11-03
+阶段：权威世界核心已在 win/server 实现，并用测试核对空房生命周期。存档恢复没有做。
+
+代码
+win/server 是独立 crate win-world。World 是唯一写入者。意图走 WorldCommand，模拟步进只由 World::tick 执行，时钟只由 World::advance_millis 推进。
+固定步长是 1/60 秒。tick_rate_hz 是 60。tick 从 0 起，每完成一次模拟加 1。event 序号从 1 起。
+空房规则按 2026-11-03 的确认，对照 server/src/room/mod.rs 的 sync_bot_population、tick 开头和 run_room 的 TTL 判断：
+普通房 human_count 为 0 时，这一拍的 Bot 计划清空并移除 Bot。配置里的 roster 还在，真人回来后下一拍再按「每名真人少养一名」补。
+players 为空则这一拍不增加再生计数。
+无会话且空闲秒数大于 room_ttl_sec 就停止世界。已连接的真人即使空闲也不因这条拆除。
+只有 self_play_room 且 self_play_on 同时为真才跳过拆除，并按旧 desired_bot_count 维持 Bot。人数至少为 2。开关关闭的自对弈房仍会拆除。
+软断线：Alive 且 hp>0，或 Countdown，保留身体。Selecting 的软断线移除身体。硬断线移除身体。同 id 再连接不新开 life_token。
+
+证据
+在仓库根目录执行 cargo test --manifest-path win/server/Cargo.toml。
+结果：13 passed，0 failed。其中包含硬离开后清 Bot 且不再生、活着软断线仍保留身体和 Bot、空玩家表不再生、无会话超过 TTL 拆除且随后 tick 被拒绝、有连接时空闲不拆除、自对弈开关打开不拆除、开关关闭仍拆除、重连保持生命、非法命令和停止后的命令不改模拟状态。
+同一次也跑过 py -3 win/tests/check_step00.py，结果见本次记录末尾。
+
+限制
+这不是旧 server 进程，也没有把旧房间循环换掉。旧目录没有接上 win-world。
+再生只记录「这一拍有没有通过玩家表这道门」。轰炸团块、20 秒预算和 mapCellRestored 都没有搬。
+Bot 没有寻路、购物、ONNX。id 用递增的 bot-xxxxxxxx，不是 Uuid。
+ActivateSpawn 把阶段设为 Alive、hp 设为 100，不检查出生格。
+Health.recovery 固定是 NotAvailable。没有快照、事件日志回放或重启恢复。那是步骤 02。
+没有兴趣区域、网关和 Godot 客户端。
+
+下一步
+步骤 02 尚未开始。恢复能力仍然没有。

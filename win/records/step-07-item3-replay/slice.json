@@ -1,0 +1,201 @@
+{
+  "gameplay": {
+    "worldId": "map_test",
+    "tick": 838,
+    "nowNs": 13966666108,
+    "players": {
+      "dev-b3f2f1a55b553b48": {
+        "x": 4.0,
+        "y": 4.0,
+        "aim": 0.0,
+        "moveX": 0.0,
+        "moveY": 0.0,
+        "hp": 100,
+        "gold": 0,
+        "phase": "Alive",
+        "countdownUntilMs": 3349,
+        "invincibleUntilMs": 6349,
+        "connected": false,
+        "activeSlot": 3,
+        "primary": "",
+        "secondary": "",
+        "ammoInMag": 0,
+        "ammoReserve": 0,
+        "primaryMag": 0,
+        "primaryReserve": 0,
+        "secondaryMag": 0,
+        "secondaryReserve": 0,
+        "lastAttackMs": 0,
+        "reloadingUntilMs": 0,
+        "weaponSwitchUntilMs": 0,
+        "weaponSwitchSlot": 0,
+        "pack": {
+          "grass": 0,
+          "wood": 0,
+          "apple": 0,
+          "brick": 0,
+          "iron": 0,
+          "food": 0,
+          "pie": 0,
+          "wine": 0,
+          "bakedApple": 0,
+          "head": "",
+          "body": "",
+          "satiety": 0,
+          "satietyDueMs": 0,
+          "moveLockUntilMs": 0,
+          "useItem": "",
+          "useRequiredMs": 0,
+          "useElapsedMs": 0,
+          "useAttackMark": 0,
+          "appleNextMs": 0,
+          "pieSpeedLeftMs": 0,
+          "pieHealLeftMs": 0,
+          "pieHealAccMs": 0,
+          "wineSpeedLeftMs": 0,
+          "wineDotLeftMs": 0,
+          "wineDotAccMs": 0,
+          "wineMeleeLeftMs": 0,
+          "foodSpeed": 0.0
+        },
+        "shopId": "shop_0",
+        "inside": true,
+        "channelUntilMs": 0,
+        "enteredMs": 4349,
+        "returnX": 11.5,
+        "returnY": 6.5,
+        "stillSinceMs": null,
+        "stillReady": false
+      },
+      "dev-fe478b8bccbd7c06": {
+        "x": 2.5,
+        "y": 2.5,
+        "aim": 0.0,
+        "moveX": 0.0,
+        "moveY": 0.0,
+        "hp": 100,
+        "gold": 0,
+        "phase": "Alive",
+        "countdownUntilMs": 3616,
+        "invincibleUntilMs": 6616,
+        "connected": false,
+        "activeSlot": 3,
+        "primary": "",
+        "secondary": "",
+        "ammoInMag": 0,
+        "ammoReserve": 0,
+        "primaryMag": 0,
+        "primaryReserve": 0,
+        "secondaryMag": 0,
+        "secondaryReserve": 0,
+        "lastAttackMs": 0,
+        "reloadingUntilMs": 0,
+        "weaponSwitchUntilMs": 0,
+        "weaponSwitchSlot": 0,
+        "pack": {
+          "grass": 0,
+          "wood": 0,
+          "apple": 0,
+          "brick": 0,
+          "iron": 0,
+          "food": 0,
+          "pie": 0,
+          "wine": 0,
+          "bakedApple": 0,
+          "head": "",
+          "body": "",
+          "satiety": 0,
+          "satietyDueMs": 0,
+          "moveLockUntilMs": 0,
+          "useItem": "",
+          "useRequiredMs": 0,
+          "useElapsedMs": 0,
+          "useAttackMark": 0,
+          "appleNextMs": 0,
+          "pieSpeedLeftMs": 0,
+          "pieHealLeftMs": 0,
+          "pieHealAccMs": 0,
+          "wineSpeedLeftMs": 0,
+          "wineDotLeftMs": 0,
+          "wineDotAccMs": 0,
+          "wineMeleeLeftMs": 0,
+          "foodSpeed": 0.0
+        },
+        "shopId": "",
+        "inside": false,
+        "channelUntilMs": 0,
+        "enteredMs": 0,
+        "returnX": 0.0,
+        "returnY": 0.0,
+        "stillSinceMs": 3616,
+        "stillReady": true
+      }
+    },
+    "damages": [],
+    "notes": [],
+    "cells": [
+      {
+        "x": 5,
+        "y": 2,
+        "kind": "crate",
+        "hp": 2
+      },
+      {
+        "x": 6,
+        "y": 4,
+        "kind": "iron",
+        "hp": 5
+      },
+      {
+        "x": 4,
+        "y": 6,
+        "kind": "water",
+        "hp": 0
+      },
+      {
+        "x": 5,
+        "y": 6,
+        "kind": "brick",
+        "hp": 3
+      }
+    ],
+    "bullets": [],
+    "rng": 11400714819323198485,
+    "nextBullet": 1,
+    "drops": [],
+    "nextDrop": 1,
+    "shops": [
+      {
+        "id": "shop_0",
+        "x": 7,
+        "y": 7,
+        "w": 8,
+        "h": 8,
+        "maxOccupants": 32,
+        "doors": [
+          {
+            "x": 11,
+            "y": 7,
+            "side": 0
+          },
+          {
+            "x": 14,
+            "y": 11,
+            "side": 1
+          },
+          {
+            "x": 11,
+            "y": 14,
+            "side": 2
+          },
+          {
+            "x": 7,
+            "y": 11,
+            "side": 3
+          }
+        ]
+      }
+    ]
+  },
+  "nextEventSeq": 1560
+}

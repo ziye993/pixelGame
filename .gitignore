@@ -1,14 +1,11 @@
-# Rust build
-/target/
-server/target/
+# Windows project build and local runtime output
+/win/server/target/
+/win/tools/godot/
+/win/client/.godot/
+/win/client/build/
+/win/run/server-session/
 
-# Node / frontend
-node_modules/
-dist/
-ui/dist/
-*.tsbuildinfo
-
-# Logs & OS
+# Logs and OS metadata
 *.log
 .DS_Store
 

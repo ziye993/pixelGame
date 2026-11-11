@@ -1,0 +1,74 @@
+步骤 08 追加交接
+日期：2026-11-03
+阶段：追加项已逐项做完能做的部分。步骤 08 没有全部验收通过。步骤 09 尚未开始。人机暂停，已有 Bot 代码和记录没有删除。没有 Steam。画面仍是 TEMPORARY。
+
+总则
+win/records/step-08.txt 里的调试构建短时测量仍是历史记录。下面的 100、200、500 数字来自本次 release，不能和那次混用。
+
+补充项 1：世界生命周期。已完成，按已确认的旧规则，没有改成无人持续运行。
+来源：2026-11-03 需求方选择「普通房 human_count 为 0 就清空 Bot 计划；players 为空则 tick 不再排再生；无 WebSocket 且空闲超过 roomTtlSec 就拆掉房间。只有打开的自对弈房例外。」写在 win/baseline/rules.txt。assets/config/server.json 的 roomTtlSec 是 300。开发服务器带 --slice-dir 时空闲停机也是 300 秒。
+已有测试再次通过：last_human_hard_leave_clears_bots_and_skips_regen、empty_player_table_does_not_schedule_regen、reconnect_keeps_the_living_body、idle_room_without_sessions_expires_and_a_later_tick_does_not_change_it、a_connected_idle_human_does_not_expire_the_room，以及 slice 里的 empty_player_table_does_not_schedule_regen、reconnect_keeps_the_body_and_replay_matches_the_snapshot、roster_shrinks_by_humans_and_a_hard_leave_clears_the_bots。
+本次空房 release：端口 17710，5 秒，0 个客户端。快照 players=0、alive=0、bots=0、tick=299、hp>0 的格子=366、pending=0。tick 在走，空表没有排再生。这符合已确认规则，不能当成再生仍在跑的证据。
+
+补充项 2：真实地图。服务端路径已完成。两个原生窗口的手动游玩没有做。
+运行路径是 decode_grid、terrain_codes、SliceOp::LoadMap。边长 16 被拒绝。terrain 为空时仍用 16×16 占位，旧日志不受影响。客户端只画服务端 type=map；大于 2 的格子码发成 0，避免把可破坏物画出来。
+地图 assets/maps/map_20260731_121503.png，id 同文件名，100×100。测试 a_sixteen_map_is_rejected_and_a_published_map_reloads：商店边长 22，两人持刀打木箱，视野一致，快照恢复通过；删掉 slice.json 后恢复失败，replay.prev.log 仍在。
+300、500、1000 的整图一行会超过 65536 字节，没有分片，这次没有进运行路径。商店位置用 slice 的 xorshift，不是旧的 rand，这是为了回放。
+
+补充项 3：玩家操作与界面。部分完成。
+win/client/main.gd 在没有 PIXELGAME_DEV_PORT 时显示连接面板，不自动连接。左键出生或攻击，鼠标瞄准，R 换弹，1/2/3 切枪，Tab 背包，F 进门，P 开关商店。购买和食用走按钮。失败留在窗口里，只有 PIXELGAME_PROOF=1 才退出进程。PIXELGAME_ATTACK=1 和 PIXELGAME_PROBE=1 仍是调试开关。
+导出：Godot 4.7.2 Windows Desktop，绝对路径 win/client/build/pixelgame.exe，退出码 0。
+没有用两个原生窗口手动走完出生、采集、购买、交战、死亡再选、重连。所以这项验收没有通过。
+
+补充项 4：预测、插值和表现。部分完成。
+预测器是同一个对象，记 inputSeq，确认后重放未确认输入。远程角色延迟 80 毫秒，子弹 40 毫秒，样本间隔超过 500 毫秒就对齐。Godot 无界面脚本打印 MOTION_CHECK_OK 和 MODULE_CHECK_OK。命中和死亡是一段标了 TEMPORARY 的 8 位蜂鸣。雾是服务端过滤，客户端不记已探索格子。
+没有做一场带记录延迟和抖动的双客户端实网。伤害和金币仍只在服务端结算。
+
+补充项 5：非 Bot 玩法复核。部分完成。没有为了测试改数值。
+武器表在 win/server/src/slice.rs，与 assets/config/weapons.json 的伤害和射速一致：刀 50/4，手枪 10/1，步枪 20/3.333，冲锋枪 5/10，狙击枪 110/0.4，独头 200/5，霰弹枪 40/5。开局不读这份 JSON。
+商店价在 shop_offer，与 assets/config/shop.json 一致：面包 6，手枪 12。开局不读这份 JSON。击杀金币 KILL_GOLD=4，再生间隔 20000 毫秒，预算比例 0.7，对应 server.json 的 killGoldReward、regenIntervalSec、regenBudgetRatio。
+玩家能走到的路径：攻击、换弹、切枪、背包使用、商店购买。护甲和制作通过购买进入，服务端已有这些条目。Bot 寻路、购物、换弹、闪避、瞄准和 ONNX 没有做，也没有删已有 Bot 代码。容量运行和普通运行不传 --roster，日志打印 BOTS off。无界面压测客户端不是游戏人机。
+
+补充项 6：队列、连接和日志。部分完成。
+视野队列是 sync_channel(2)。满了就 mark_view_stale，下一次对该观察者发完整快照。测试 a_replaced_vision_is_marked_full 通过。握手超过 10 秒不 Join。断开保留身体，身体不是一条活连接。
+compact_verified 先核对快照，再把 replay.log 改名为 replay.prev.log，新日志以 Resume 开头。SliceLog::rotate 在 8 MiB、每 600 tick 检查。删掉未核对的旧日志之前不会清掉 prev。本次 120 秒运行的日志是 1365944 字节，没有触发轮转。
+慢读 10 人见补充项 7。没有单独统计这次压测里有多少次队列满。
+
+补充项 7：当前版本的容量测量。已测量。没有容量达标结论。120 秒不能证明长期稳定。
+预算写在测量之前：win/records/step-08-addendum-measure/budget.txt。构建是 win/server/target/release。机器：Intel Core i7-14700KF，内存 31.8 GB，rustc 1.95.0。地图同上，Bot 关闭。
+速率线：完成 tick 数小于墙钟秒数乘 50 则该档失败。落后线：单拍 tick 或带发布的循环超过 16666666 纳秒记一次。
+WorkingSet 每 2 秒采样。进程退出后的 Get-Process 失败把 WS_MIN 写成 0，这个 0 不是真实最小值。下面只写采样次数和最大样本。CPU 时间没有写入。最大样本不是已证明的峰值。
+连接数、客户端曾看到自己 hp>0 的人数、快照里 hp>0 的人数分开写。LOAD 行的 alive 会被不含自己的增量视野清掉，所以不用它当存活普查。普查以退出时 slice.json 为准。测量之后已改 load-client：只有视野里真的出现自己且 hp 不大于 0 才清掉 alive。这次数字仍是改之前的。
+
+空房 empty，端口 17710，服务端 5 秒。tick=299。速率通过（299 不少于 250）。落后 0。采样 3 次，最大工作集 5984256。日志 24267 字节。快照 0 人。
+移动 100，17711，服务端 28 秒。tick=1679。速率通过。落后 0。采样 15 次，最大工作集 17870848。日志 163547。LOAD：连接 79，拒绝 21，曾看到自己存活 49。快照：100 具身体，60 具 hp>0。拒绝计数和身体数不一致，是因为服务端已 Join、客户端仍把超时记成拒绝。
+移动 200，17712，28 秒。tick=1679。速率通过。循环落后 2 次，落后线不通过。采样 15 次，最大工作集 28307456。LOAD：连接 148，拒绝 52，曾看到自己存活 93。快照：200 具身体，126 具 hp>0。
+移动 500，17713，32 秒。tick=1919。速率通过。tick 落后 1 次，循环落后 15 次，落后线不通过。采样 17 次，最大工作集 141369344。LOAD：连接 324，拒绝 176，曾看到自己存活 62，错误里有 invalid_spawn:3。快照：500 具身体，302 具 hp>0。表里有 500 人，不能写成 500 人完成了移动。
+攻击 100，17714，28 秒。tick=1679。速率通过。落后 0。采样 15 次，最大工作集 18169856。LOAD：连接 81，拒绝 19，曾看到自己存活 73。快照：100 具身体，80 具 hp>0。结束时 live_cells 仍是 366，drops=0。这是玩家之间的攻击，不是拆格子。
+重连 20，17715，12 秒。tick=719。速率通过。落后 0。LOAD：连接 20，拒绝 0，reconnect_same=20，reconnect_differ=0。这个模式不出生，快照 20 具身体、0 具 hp>0。
+慢读 10，17716，16 秒。tick=959。速率通过。落后 0。采样 9 次，最大工作集 6553600。LOAD：连接 10，曾看到自己存活 1。快照 10 具身体全部 hp>0。服务端没有被慢读拖过落后线。
+20 人移动 120 秒，17717，服务端 130 秒。tick=5978。5978 小于 130 乘 50，速率线失败。循环落后 2 次。单拍 tick 的 p50 是 413600 纳秒，循环 p50 是 580900 纳秒；墙钟只有约 46 次每秒，差在主循环的锁和每次 1 毫秒睡眠，不在单次 tick 计算。采样 66 次，最大工作集 9437184。日志 1365944 字节，小于预算 33554432，日志预算通过。没有轮转。快照 20 具身体全部 hp>0。LOAD 的 alive=6 是增量视野误清，不采用。
+没有单独的购买压测，也没有单独的有赤字再生场景。
+恢复：复制 move100 目录，删掉 slice.json，用同一 release 的 dev-server --replay，退出码 0，打出的 tick=1679，与该档 HEALTH 一致。这条日志没有 Resume，走的是整段回放。
+
+测试
+cargo test --manifest-path win/server/Cargo.toml --offline --lib：76 passed，0 failed。随后只改了 load-client 的存活计数，cargo check --offline --bins 通过。
+py -3 win/tests/check_step00.py：PASS。
+
+仍未验证
+两个原生窗口的手动全流程。带延迟和抖动的双客户端实网。购买和有赤字再生的 release 场景。300 及以上地图的运行时下发。120 秒以上的持续运行。这次压测里队列满的次数。CPU 时间。工作集的真实最小值。
+
+碰撞表现修复（2026-11-03）
+--------------------------
+客户端此前每帧直接把本地表现坐标沿输入方向推进，没有读取地图、资源格、商店或其他角色的碰撞；服务端拒绝越界移动后，快照会把该表现位置拉回，造成靠近碰撞体时的回弹和抖动。
+win/client/prediction/local_collision.gd 现以与服务端 movement 相同的碰撞常量和 X 后 Y 子步顺序做本地预测：cornerMargin=0.28、collisionRadius=0.32、最大子步 0.2/16。它阻止已知地图墙水、资源格、商店边界和同场景存活角色；因此客户端在接触点停住或沿边滑动，服务端仍保留最终裁决。
+win/client/tests/check_motion.gd 增加墙体和角色阻挡的无界面检查。尝试使用现有 win/client/build/pixelgame.exe 运行该脚本时，程序报 `compiled without support for path overrides`，因此本次未能实际执行新的 Godot 测试；工作区未发现独立 Godot 编辑器/命令行二进制。需要安装或提供可执行 Godot 后，运行 `godot --headless --path win/client --script res://tests/check_motion.gd`。
+
+本地启动器（2026-11-03）
+------------------------
+win/server/src/bin/pixelgame_launcher.rs 新增 Windows 启动器。release 构建产物复制为 win/PixelGameLauncher.exe 后，双击会检查客户端、服务端与默认地图，启动本地 127.0.0.1:17660 服务，再以开发连接参数启动客户端。服务已在该端口运行时只打开客户端。持久化数据及服务日志放在 win/run/launcher-session；首次启动导入默认地图，后续启动从该目录恢复，避免对已有世界重复 LoadMap。启动器不替代发行包、身份系统或 Steam 接入。
+实际验证：`cargo build --manifest-path win/server/Cargo.toml --release --bin pixelgame-launcher` 成功；复制产物后执行 `win/PixelGameLauncher.exe --check` 完成，确认现有客户端、服务端、根目录 assets 的默认地图及颜色配置均可被启动器定位。未在本次验证中打开全屏客户端或长期运行服务端。
+修复：最初启动器遗漏 `--seconds`，使开发服务端沿用 12 秒默认上限。日志实际记录服务在 tick=719 后退出，客户端仍打开时自然无法 Connect。启动器现传 `--seconds 86400`；正常的无连接 300 秒回收规则不变。
+恢复处理：已保留的 win/run/launcher-session 在一次重新启动时被服务端拒绝为 `replay_mismatch`。启动器不删除、覆盖或移动该目录；检测到该错误时改在 win/run/launcher-session-recovery 建立并使用一个独立的本地会话。原会话的日志和存档仍留作恢复问题排查。
+连接参数修复：当前导出的客户端 HUD 手动 Connect 默认填写 127.0.0.1:17697、slice-alpha。原启动器却启动 17660、laptop-key；自动连接可用，但手动点击会覆盖连接并失败，表现为 tick 停在旧快照。启动器现使用 HUD 默认值，自动和手动连接统一。
+客户端碰撞导出：此前 local_collision.gd 仅改到源码，旧 win/client/build/pixelgame.exe 没有重新导出，故实际橘色角色仍使用旧的无本地碰撞表现。现以 win/tools/godot/editor/Godot_v4.7.2-stable_win64_console.exe 实际运行 check_motion.gd（MOTION_CHECK_OK）与 check_modules.gd（MODULE_CHECK_OK），并导出 win/client/build/pixelgame-launcher-client.exe；导出日志包含 prediction/local_collision.gdc。启动器改为启动这个已导出的新客户端，避免仍在运行的旧 pixelgame.exe 阻止覆盖。

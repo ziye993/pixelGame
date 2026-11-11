@@ -1,0 +1,15 @@
+﻿READY=True
+SAMPLES=17
+WS_MIN=0
+WS_MAX=141369344
+LOG_BYTES=159759
+IN_LINES player=dev-166822ec2d8ad5e0 count=135
+IN_LINES player=dev-166baaec2d8df2cf count=127
+IN_LINES player=dev-0482cfec233e4c66 count=125
+IN_LINES player=dev-da8b03ec0bda9043 count=127
+IN_LINES player=dev-163f22ec2d67d0cc count=132
+TICK_NS max=84701300 p50=974800 p99=1733700 LOOP_NS max=94474300 p50=1608000 p99=11508300 behind_ticks=1 behind_loops=15
+HEALTH tick=1919 humans=500 bots=0 drops=0 bullets=0 live_cells=366 pending=0
+SLICE_SAVED tick=1919 players=500
+LOAD mode=move clients=500 connected=324 rejected=176 entered=62 alive=32 visions=34815 bytes_in=33515149 reconnect_same=0 reconnect_differ=0 errors=invalid_spawn:3,move_blocked:36961,rate_limited:1472
+

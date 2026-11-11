@@ -1,0 +1,5 @@
+dev-server listening 127.0.0.1:17680 world map_test slice C:\Users\ziye993\AppData\Local\Temp\win-step08\empty
+TICK_NS max=2964000 LOOP_NS max=3001100 behind_ticks=0 behind_loops=0
+HEALTH tick=300 humans=0 bots=0 drops=0 bullets=0 live_cells=3 pending=0
+SLICE_SAVED tick=300 players=0
+LOG_LINES=300 LOG_BYTES=4200

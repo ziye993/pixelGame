@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "win/shared/protocol.schema.json",
+  "title": "win protocol envelope",
+  "protocolVersion": 1,
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["protocolVersion", "worldId", "tick", "eventSeq", "type"],
+  "properties": {
+    "protocolVersion": { "const": 1 },
+    "worldId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "playerId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{8,64}$"
+    },
+    "entityId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "tick": { "type": "integer", "minimum": 0 },
+    "eventSeq": { "type": "integer", "minimum": 1 },
+    "type": {
+      "enum": [
+        "joinRoom",
+        "input",
+        "attack",
+        "reload",
+        "useItem",
+        "selectSpawn",
+        "shopToggle",
+        "shopDoorEnter",
+        "shopBuy",
+        "selectWeaponSlot",
+        "cheatGrant",
+        "leaveRoom",
+        "ping",
+        "roomState",
+        "playerJoin",
+        "playerLeave",
+        "vision",
+        "playerState",
+        "mapCellDestroyed",
+        "mapCellRestored",
+        "resourceBombWarning",
+        "dropSpawned",
+        "dropRemoved",
+        "projectileSpawned",
+        "projectileRemoved",
+        "meleeSwing",
+        "damageEvent",
+        "spawnPhase",
+        "shopPhase",
+        "serverClosing",
+        "roomClosed",
+        "error",
+        "pong"
+      ]
+    }
+  }
+}

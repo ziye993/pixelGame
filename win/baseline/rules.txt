@@ -1,0 +1,122 @@
+步骤 00 玩法基线
+只记录已经读到的旧代码、旧配置或旧文档。数字不在这里另立一套。
+「来源」是读过的位置。「未知」是没有找到依据的点。冲突写在文末，这一步不改旧行为。
+
+2026-11-10 整理说明：下文的 `server/`、`assets/` 与 `docs/` 路径是已退役浏览器 demo 的迁移证据，不再是仓库可访问路径；当前实现以 `win/server/`、`win/assets/` 和 `win/docs/` 为准。
+
+## 出生
+来源: server/src/room/mod.rs 的 LifePhase、handle_select_spawn、activate_spawn、enter_selecting_spawn；assets/config/server.json 的 spawn 与 player；docs/GAMEPLAY.txt 第 2 节。
+状态是 SelectingSpawn、SpawnCountdown、Alive。进房后阶段为 selecting，hp 置 0。客户端发 selectSpawn {x,y}。is_tile_spawnable 失败则错误码 invalid_spawn，不进入倒计时。
+倒计时长度是 spawn.countdownSec，当前文件值为 3，换算成毫秒后加到 server_time_ms 上。坐标记在格子中心，x+0.5 与 y+0.5。
+倒计时结束时若格子不再可出生，错误码 spawn_blocked，回到 selecting。通过则 Alive，hp 取 player.initialHp，maxHp 取 player.maxHp，金币和食物取 initialGold、initialFood，当前文件里这四项是 100、100、0、0。无敌截止时间是当前毫秒加 spawn.invincibleMs，当前文件值 3000。
+复活走 activate_spawn，注释写明等同新进局：清空配件，reset_life，再 init_default_loadout。真人死亡后留在局里自己选点，不会自动落地。
+同 clientId 且角色未死亡时，handle_join 恢复原角色，不重回选点。clientId 规则见 win/shared/COMPATIBILITY.txt。
+未知: is_tile_spawnable 的全部否决条件没有在这一步逐行摘完。已确认失败时返回「障碍或已被占用」。
+
+## 移动
+来源: server/src/room/systems/movement.rs 的 apply_movement、move_speed；assets/config/server.json 的 movement、deployment.tickRateHz；server/src/room/mod.rs 的 tick 与 run_room。
+输入 moveX、moveY 先夹到 [-1, 1]，再归一化。基础速度是 movement.speed，当前文件值 5.0，单位是格/秒。有效速度是基础速度乘以 (1 + 百分比之和)，百分比来自护甲、饱腹和 food_state.speed_percent，结果不小于 0。
+一步位移超过 0.2 格时拆成子步，子步数夹在 1 到 16。先试 X，再试 Y。店内用商店宽高和 can_occupy_shop；世界里用 can_occupy。
+hp<=0、商店或门引导中的 is_channeling、以及 move_lock_until_ms 未到，这三种情况本 tick 不移动。
+模拟节拍是 deployment.tickRateHz。旧 server.json 的文件值是 20，dt = 1 / tickRateHz，循环间隔是 1000 / tickRateHz 毫秒。win/server 的固定节拍是 60 Hz，一步是 1/60 秒。旧代码没有保存递增的 tick 序号。server_time_ms 是 Unix 毫秒。
+未知: 客户端预测和软校正只在 docs/GAMEPLAY.txt 第 5 节看到，这一步没有逐行核对 ui 的校正阈值。
+
+## 碰撞
+来源: movement.rs 的 can_occupy；server/src/room/systems/regen.rs 的 shop_footprint_blocks；assets/config/server.json 的 movement.collisionRadius、cornerMargin；assets/config/colors.json 的 blocksMovement。
+世界碰撞看角色周围四角。角点偏移是 cornerMargin，当前文件值 0.28。角点落在地图外、grid.blocks_movement 为真、或落在商店占地内，则该轴移动被拒绝。
+玩家之间用 collisionRadius，当前文件值 0.32，并且只和同一空间的玩家比较，函数是 collides_same_space。
+商店占地是整个矩形都挡移动，含四门格。regen.rs 的注释写明门只用于交互，不能走入。
+水和墙、砖、草、树、铁矿、木箱在 colors.json 里 blocksMovement 都是 true。空地是 false。
+未知: can_occupy_shop 的店内边界公式没有逐行摘出。
+
+## 武器
+来源: assets/config/weapons.json；server/src/room/systems/loadout.rs 的 init_default_loadout；server/src/room/systems/combat.rs 的 try_attack、shot_angles、try_reload；assets/config/server.json 的 player.defaultWeaponId、combat.weaponSwitchMs。
+出生默认武器 id 是 knife，放在近战位，active_slot = 3。主武器位 1，副武器位 2，近战位 3。协议名是 selectWeaponSlot。
+weapons.json 现有 id：knife、pistol、rifle、smg、slug_shotgun、shotgun、sniper。伤害、射程、射速、弹匣以该文件为准，这里不重抄。
+knife 的 type 是 melee，damage 是 50。商店购买路径拒绝出售 knife，错误文案是「初始刀不出售」，见 shop.rs apply_purchase。
+远程攻击要求 ammo_in_mag > 0。一次 try_attack 只扣 1 发，再按 pellet 数量生成多颗子弹。shotgun 的 pelletCount 是 6，pelletFanDeg 是 60。单发武器的偏角用 aimSpreadDeg，smg 的值是 10，随机区间是闭区间。换弹要求不在店内、不在引导中、不是近战、弹匣未满且备弹大于 0。换武器时长配置是 weaponSwitchMs，当前文件值 500。换弹或换武器未完成时 try_attack 直接返回。
+未知: 各枪 ammoGrant 与弹药只补给对应枪的分支没有在这一步逐项对完 shop.rs。价格仍以 shop.json 为准。
+
+## 伤害
+来源: combat.rs 的 try_attack、try_melee、step_bullets；server/src/room/systems/armor.rs 的 settle_damage、PIECES、REDUCTION_CAP；assets/config/server.json 的 spawn.damageMultiplier、combat.meleeHalfAngle、combat.bulletHitRadius、consumables.satiety、consumables.foods。
+近战距离用武器的 meleeRange，knife 文件里是 1.5。半角用 combat.meleeHalfAngle，当前文件值 0.9，单位是弧度，代码没有把它换成角度。近战一次只打中循环里第一个满足距离和夹角的活人，然后用当前格子血量去打最近的一格可破坏物。
+远程命中半径是 bulletHitRadius，当前文件值 0.5。命中玩家、打到可破坏格、被商店外壳挡住、被 blocksProjectile 挡住、飞出地图或射程耗尽后，该子弹从列表移除，并发 projectileRemoved。同一颗子弹不会留在 remaining 里继续飞。无敌目标被跳过，子弹可以继续飞。店内玩家不会被选为命中目标。
+伤害顺序在代码里是：基础伤害先乘攻击者系数，再乘护甲保留比例。攻击者系数含出生无敌时的 damageMultiplier，当前文件值 0.3，以及饱腹高档的 outgoing_damage_scale。近战再乘 food.rs 的 melee_multiplier。近战调用 settle_melee，护甲减伤传 0。远程调用 settle_ranged，减伤是头甲加身甲后夹到 REDUCTION_CAP 0.60。四舍五入用 f32 round，结果至少为 1，除非结算值小于等于 0 则伤害为 0。
+护甲表在 armor.rs 的 PIECES，不在 JSON：头 1/2/3 减伤 0.10/0.20/0.33，移速 -0.02/-0.04/-0.07；身 1/2/3 减伤 0.10/0.20/0.33，移速 -0.04/-0.06/-0.09。同一槽位后写入的一件生效。
+远程扣血是 target.hp -= dealt，没有再夹到 0。近战扣血用 max(0)。因此远程的 newHp 可以是负数。死亡判定看 newHp <= 0。
+对格子：ColorDef.applied_hit_damage 在 hit_damage > 0 时忽略武器伤害，改扣 hit_damage。铁矿在 colors.json 里 hitDamage 是 1，maxHp 是 5。try_melee 虽把当前格血量传进 damage_cell，铁矿仍然每次只掉 1。
+未知: 饱腹各档的具体乘子这一步只确认读取 consumables.satiety，没有把 satiety.rs 的每个分支再抄成第二张表。现行数字以 server.json 的 satiety 对象为准。
+
+## 死亡
+来源: server/src/room/mod.rs 的 process_deaths、crush_players_by_regen、wipe_loadout_on_death、enter_selecting_spawn；assets/config/server.json 的 economy.killGoldReward。
+DamageEvent 的 newHp <= 0 且目标阶段是 Alive 时处理死亡。击杀者不是自己，且 killGoldReward > 0 时，击杀者获得该金币。当前文件值是 4。不转移死者背包。
+wipe_loadout_on_death 清金币、食物、青草、木头、苹果、派、果酒、烤苹果、砖块、铁矿和配件，然后 reset_life，再装上默认近战。随后 enter_selecting_spawn：hp=0，阶段 SelectingSpawn，无敌清零，离开商店。
+再生落地盖住世界中的活人时，crush_players_by_regen 同样清背包并回到选点。这条路径不发击杀金币。店内玩家不会被这条路径压死。
+未知: 环境伤害以外的其它致死来源没有全部列出。无 sourceId 或击杀者就是自己时，不会进入加金币分支。
+
+## 掉落
+来源: server/src/room/systems/economy.rs 的 spawn_drop、grant_loot_to_player、check_pickups；assets/config/colors.json；assets/config/server.json 的 pickup；docs/REQUIREMENTS.txt 第 1 节。
+可破坏格血量归零后生成地面掉落。colors.json 现行对应：木箱 gold，数量 2；草 grass，数量 1；树的 drops 同时是 wood 1 和 apple 1；砖块 brick 1；铁矿 iron 1；墙、水、空地是 none。REQUIREMENTS 第 1 节写明 drops 非空时以 drops 为准。
+拾取半径是 pickup.radius，当前文件值 1.5。生成后 pickupGraceMs 内不捡，当前文件值 500。距离用掉落实体位置或被毁格中心，任一进入半径即可。店内玩家和 hp<=0 不捡。入账类型是 gold、food、grass、wood、apple、brick、iron。其它类型只打日志，不入账。
+grant_loot_to_player 只在拾取时调用。击毁消息里的 sourceId 不直接给击毁者发物资。REQUIREMENTS 第 1 节把直接发放标为未启用。
+掉落物 id 是 Uuid v4。表现位置在格心附近加 dropOffsetSpread 随机偏移，当前文件值 0.4。
+未知: 一格多种掉落时，多件之间的位置偏移没有把调用处逐行读完。
+
+## 背包
+来源: server/src/room/mod.rs 的 PlayerState；server/src/room/systems/food.rs 的 begin_use、tick_channel、interrupt、complete、drain；assets/config/server.json 的 consumables.foods。
+计数是 gold、food、grass、wood、apple、brick、iron，以及 food_state 里的 pie、wine、baked_apple。没有读到单独的容量上限。合成只在产物计数等于 u32::MAX 时拒绝。
+使用入口接受 apple、pie、wine、bakedApple。不接受名字 food。开始使用不立刻扣物品。移动输入绝对值大于 0.01，或 last_attack_ms 相对开始时发生变化，就打断。苹果打断后保留剩余时间并加上 interruptPenaltyMs，再夹到 minMs 与 maxMs。当前文件里这三项是 500、1000、5000，使用基础时长 useMs 是 5000。其它食物打断后进度作废。只有 complete 才扣 1 个并给饱腹或效果。
+三级身体甲不改变使用所需毫秒。效果剩余时间在 body_level == 3 时按墙钟的 2 倍减少，见 food.rs 的 drain。治疗脉冲仍按墙钟间隔累计。
+2026-11-03 确认：吃苹果时可以移动。food.rs 检测到移动或攻击后打断进度。movement.rs 不因此锁定位移。
+砖块和铁矿只在 economy.rs 里增加，在死亡时清零。server/src 里没有读到它们的消耗入口。
+未知: food 这个旧计数字段还有没有界面使用路径。begin_use 不接受它。colors.json 当前 tiles 没有 dropType food。
+
+## 商店
+来源: server/src/room/mod.rs 的 handle_shop_buy、process_shop_tick；server/src/room/systems/shop.rs 的 apply_purchase；assets/config/server.json 的 shop；assets/config/shop.json 的 effectType 注释。
+不在 ShopPresence::Inside 时购买被拒绝，错误码 not_in_shop。商品不存在是 unknown_item。金币不足由 apply_purchase 拒绝。
+effectType 注释列出 heal、heal_food、weapon、accessory、ammo、armor、craft。这一步确认了 heal、heal_food、weapon、craft 的入口存在；armor 的数值表在 armor.rs，售价行在 shop.json。
+店内最长停留是 shop.maxStaySec。当前文件值 2000，大于 0 时超时踢出。stillSec、stillChannelSec、doorChannelSec 的当前文件值是 3、3、1。2026-11-03 确认：近门按 F，引导 doorChannelSec（1 秒）；否则静置 stillSec（3 秒）后按 P，引导 stillChannelSec（3 秒）。门格不能走入。
+店内或引导中不能攻击，见 try_attack。店内玩家不会被近战或子弹选为命中目标。
+未知: 静置进店和门口进店的全部阶段转移没有逐行复述。shopPhase 的字符串在 messages.rs 注释里是 idle、stillReady、channeling、inside、cancelled、doorReady。
+
+## 合成
+来源: server/src/room/systems/craft.rs 的 apply；shop.rs 里 effectType craft 调用 craft::apply；assets/config/shop.json 的 craft 区。
+一次调用先检查产物名、材料、金币和 u32 上限，任一失败则不扣任何东西。成功时先扣金币，再扣材料，再给 1 个产物。材料只认 grass、apple、wood。产物只认 pie、wine、bakedApple。
+shop.json 当前三条是：craft_pie 用 grass 2 加 apple 1，产出 pie，priceGold 1；craft_wine 用 apple 1，产出 wine，priceGold 1；craft_baked 用 wood 1 加 apple 1，产出 bakedApple，priceGold 1。这和 docs/REQUIREMENTS.txt 4.4 的三条配方以及每次 1 金币一致。
+未知: shop.json 是带注释的 JSONC。旧服务端如何去掉注释后再解析，这一步没有读去掉注释的实现。
+
+## 再生
+来源: server/src/room/systems/regen.rs 的 EconomyTracker、take_regen_budget；server/src/room/mod.rs 的 tick 里 schedule_economy_regen 与 resolve_pending_regen；assets/config/server.json 的 economy。
+房间创建时记下初始资源格。每轮预算是 deficit - 本轮击杀金币 + 本轮弹药金币，再夹到 0 与 deficit 之间。击杀金币和弹药金币在取值后清零。
+regenEnabled、regenIntervalSec、bombWarningSec、regenBudgetRatio、regenTileNames 都以 server.json 的 economy 为准。当前文件里 regenIntervalSec 是 20，bombWarningSec 是 3，regenTileNames 是木箱、草、砖块。
+预警落地发 mapCellRestored。盖住世界中的活人则走死亡里的 crush 路径。
+tick 在 players 为空时，同步完人机数量后直接返回，不再排再生。见 mod.rs tick 开头。2026-11-03 确认这是要保留的规则，不改成无人继续再生。
+未知: 团块边长和轰炸区个数的抽样细节没有逐行摘出。配置键 maxClumpSide、minClumpSide、bombWidthDivisor 在 server.json，算法仍以 regen.rs 为准。
+
+## Bot
+来源: server/src/room/mod.rs 的 spawn_match_bot、sync_bot_population、tick_bot_respawns、drive_bot_intents、is_empty；server/src/room/systems/bot.rs 的 new_bot_id、equip_bot_weapon；assets/config/server.json 的 bots；docs/ARCHITECTURE.txt 第 3 节。
+人机是 PlayerState，is_bot 为真，没有自己的 WebSocket。id 形如 bot- 加 8 位十六进制。等级夹到 1 到 10。死亡后进入 SelectingSpawn，tick_bot_respawns 抽一个出生格并直接 activate_spawn，不经过真人的倒计时点击。
+普通房间：human_count 为 0 时清空补人计划。每有一名真人，计划少养一名。human_count 统计的是玩家表里的非人机，软断线但身体还在的真人也算。自对弈房在 self_play 打开时按 bots.selfPlay 维持数量，不按真人离开就清空这条走。
+意图经 drive_bot_intents 进入与真人相同的处理。useOnnx 为真且有对应等级模型时允许 ONNX。无限弹药由 bots.infiniteAmmo 控制，当前文件值是 false。
+空房回收：is_empty 的定义是 connections 为空，不是玩家表为空。非自对弈房在无连接且 idle 超过 roomTtlSec 时退出房间循环。当前 roomTtlSec 是 300。自对弈且开关打开时刷新 last_active，不因无连接关房。2026-11-03 确认普通房继续按这套旧逻辑，不改成无人继续养 Bot。
+未知: Bot 的寻路、购物和各等级伤害修正没有在这一步逐项核对。docs/BOT-AI-IL.txt 没有当作现行规则读完。
+
+## 地图
+来源: docs/ARCHITECTURE.txt 第 3、5 节；assets/config/colors.json 文件头；assets/config/server.json 的 map 与 mapsCatalog；server/src/map/catalog.rs 的 PNG 写入路径。
+逻辑单位是格。地图 PNG 的 1 个像素是 1 格，颜色对应 colors.json 的 colorKey。同一种 colorKey 加载时先出现的定义优先，依据 colors.json 文件头。
+房间 id 等于地图 id。不同 mapId 不串房。首次有人进入该 mapId 时创建房间。允许边长在 mapsCatalog.allowedSizes，当前是 100、300、500、1000。自动 id 前缀是 map_。边界墙使用 borderWallTileName，当前是墙。
+保留色在 server.json 的 map.reservedColors，不得当作 tile colorKey。当前列出 #00FF00、#FFB000、#FFFF00、#FF0000、#FF4466、#FF5566。
+水 blocksProjectile 为 false，其余实心障碍为 true。商店外壳另由 shop_footprint_blocks 挡子弹，且不可摧毁。
+来源: server/src/room/systems/vision.rs 的 BASE_ANGLE_DEG、BASE_RANGE、NEAR_CLEAR、vision_profile、can_see_point、visible_cell_indices；server/src/room/mod.rs 的 sees_player、visible_projectiles、push_vision；server/src/room/systems/shop.rs 的 same_space、in_shop；docs/REQUIREMENTS.txt 第 4.1 节。
+无头甲张角 120 度、距离 30 格。头甲 1 和 2 是 114 度、33 格。头甲 3 是 84 度、30 格。观察者周围 1 格不看朝向、不被遮挡。墙、树、砖、商店外壳挡住视线，遮挡格本身可见。水不挡。不保留已探索区域。店内只看同一商店，不套世界扇形。别人看不见的玩家、掉落、子弹不下发坐标。格子查询在距离外再取 1 格，来自 visible_cell_indices 的 reach = ceil(range) + 1。精确判定仍用 can_see_point。win/server 按这些规则裁剪，不信任客户端可见性。
+
+## 已确认决定
+2026-11-03 由需求方确认。这些决定不改旧玩法代码。
+
+1. 空房、Bot 和再生按旧代码。普通房 human_count 为 0 就清空 Bot 计划。players 为空则 tick 不再排再生。无 WebSocket 且空闲超过 roomTtlSec 就拆掉房间。只有打开的自对弈房例外。这取代早先「无人时仍模拟资源再生与既有 Bot、无空房回收」。
+
+2. 商店门格不能走入。shop_footprint_blocks 让整个矩形挡移动。进店有两条：到门附近按 F，引导 doorChannelSec，当前配置是 1 秒；否则连续静置 stillSec（当前配置 3 秒）后按 P，引导 stillChannelSec，当前配置是 3 秒。
+
+3. 吃苹果时可以移动。food.rs 在检测到移动或攻击后打断进度。movement.rs 不因此锁定位移。
+
+4. 食物效果以 food.rs 为准。读条完成才扣物品并给予效果，使用过程中不提前生效。

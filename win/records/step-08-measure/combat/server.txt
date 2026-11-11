@@ -1,0 +1,8 @@
+dev-server listening 127.0.0.1:17695 world map_test slice C:\Users\ziye993\AppData\Local\Temp\win-step08-after\combat
+IN_LINES player=dev-fd2d2cec1f7709bf count=56
+IN_LINES player=dev-fd2d2bec1f77080c count=73
+TICK_NS max=5302300 LOOP_NS max=5855000 behind_ticks=0 behind_loops=0
+HEALTH tick=599 humans=2 bots=0 drops=0 bullets=0 live_cells=3 pending=0
+SLICE_SAVED tick=599 players=2
+SLICE_BODY playerId=dev-fd2d2bec1f77080c x=1.5 y=1.5 hp=100 gold=4 phase=Alive
+SLICE_BODY playerId=dev-fd2d2cec1f7709bf x=2.5 y=1.5 hp=0 gold=0 phase=Selecting

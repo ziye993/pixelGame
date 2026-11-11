@@ -1,0 +1,8 @@
+dev-server listening 127.0.0.1:17687 world map_test slice C:\Users\ziye993\AppData\Local\Temp\win-step08\regen
+BEHIND kind=tick tick=762 ns=146599100
+BEHIND kind=loop tick=762 ns=149447200
+TICK_NS max=146599100 LOOP_NS max=149447200 behind_ticks=1 behind_loops=1
+HEALTH tick=1559 humans=1 bots=0 drops=0 bullets=0 live_cells=3 pending=0
+SLICE_SAVED tick=1559 players=1
+SLICE_BODY playerId=dev-fd2d2bec1f77080c x=4.6666665 y=2.5 hp=100 gold=0 phase=Alive
+LOG_LINES=1563 LOG_BYTES=22046

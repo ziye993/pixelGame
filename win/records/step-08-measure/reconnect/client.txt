@@ -1,0 +1,1 @@
+LOAD mode=reconnect clients=10 connected=10 rejected=0 visions=0 bytes_in=3120 reconnect_same=10 reconnect_differ=0 errors=

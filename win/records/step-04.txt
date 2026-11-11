@@ -1,0 +1,26 @@
+步骤 04 交接
+日期：2026-11-03
+阶段：开发身份、会话和连接检查已在 win/server 实现。没有套接字，没有 Steam 登录。
+
+代码
+DevelopmentIdentity 把本地密钥收成稳定的 player id，标签是 development，secure 为 false。同一个密钥两次解析结果相同。空密钥是 invalid_credential。
+SessionIssuer 把这个身份和 world id 绑成会话。令牌前缀是 dev-。签发时若提供者不是 development，或 secure 为 true，返回 not_a_security_scheme。
+Gateway 在交给世界之前检查原始字节。顺序是：会话是否存在、频率、长度、JSON、protocolVersion、必填字段和 type、世界是否一致、playerId 是否冒充。
+频率和长度由宿主传入。测试里用的是 256 字节、1000 毫秒内 2 条。这不是正式上限，旧代码里没有对应数字，schema 也不写默认值。
+displayName 和 role 可以出现在版本 1 信封里，通过结果里的显示名是空，privileged 是 false。
+SteamIdentity 只返回 steam_not_authorized。
+
+证据
+在仓库根目录执行 cargo test --manifest-path win/server/Cargo.toml。
+结果：36 passed，0 failed。其中包含同一密钥重连到同一玩家和世界、坏 JSON、版本 2、超长正文、超频率、冒充 playerId、串世界、未知令牌、Steam 拒绝，以及 Cargo.toml 不含 steam 和 godot。
+通过网关的消息没有把 World.tick 从 0 改掉。观察者连接用的是会话里的 player id。
+py -3 win/tests/check_step00.py 结果 PASS。
+
+限制
+没有监听端口，也没有 WebSocket 帧。调用方把字节交给 Gateway::accept。
+开发令牌没有签名。这一步没有撤销。不能把它当成正式登录。
+频率用调用方传入的 now_ms，网关自己不读墙钟。
+没有把旧 axum 路由换掉。
+
+下一步
+步骤 05 尚未开始。

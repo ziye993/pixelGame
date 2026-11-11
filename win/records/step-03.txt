@@ -1,0 +1,26 @@
+步骤 03 交接
+日期：2026-11-03
+阶段：兴趣区域和差量同步已在 win/server 实现。没有网关，没有把旧房间循环换掉。
+
+代码
+win/server/src/vision.rs 按 server/src/room/systems/vision.rs 保留扇形、距离、近身 1 格和射线遮挡。张角和距离仍是无头甲 120 度 / 30 格，头甲 1 和 2 为 114 度 / 33 格，头甲 3 为 84 度 / 30 格。
+win/server/src/interest.rs 的 Interest 按观察者单独出包。空间网格只按格子取出候选。查询半径是 visible_cell_indices 里的 ceil(range) + 1 格，多出来的那一格是查询缓冲，过不了 can_see_point 的实体不会写进消息。
+店内沿用 same_space：只看同一商店，不套世界扇形。墙、树、砖和商店外壳挡视线。水不挡。
+消息 type 仍是 vision，protocolVersion 仍是 1。eventSeq 在这个世界里严格递增。viewSeq 是这一名观察者自己的序号。第一包和重连、序号对不上时是完整可见集。其后是差量。离开区域只带 id，不带新坐标。
+客户端声称看得见不会改变结果。Interest 不写入存档。玩法坐标由宿主写入，这一步不模拟移动和射击。
+
+证据
+在仓库根目录执行 cargo test --manifest-path win/server/Cargo.toml。
+结果：32 passed，0 failed。其中包含距离和张角边界、隐藏实体不出现在 JSON、离开不带新坐标、差量序号、错误序号后强制完整包、重连、商店和遮挡不串到另一名观察者、转向后格子离开。
+同一次负载样本，调试构建，地图 80×80，1 名观察者，405 个演员里 5 个可见：完整包 3853 字节，其中可见格 746；下一拍无变化的差量 249 字节；这一次完整包的同步耗时 894300 纳秒。命令是 cargo test --manifest-path win/server/Cargo.toml -- --nocapture load_scene，输出行以 AOI_MEASURE 开头。这不是容量结论。
+py -3 win/tests/check_step00.py 结果 PASS。
+
+限制
+没有 WebSocket，也没有步骤 04 的网关。传输结果是每名观察者一份 JSON。
+兴趣链接不在快照里。进程重启后要重新 connect，第一包是完整可见集。
+视野外的演员还在 Interest 里，只是不进消息。它们的移动这一步不会自己发生。
+实测只说明这一次调试构建的字节数和耗时。不能用来声称几百人已经达标。
+旧 server.json 和旧 server 代码没有改。
+
+下一步
+步骤 04 尚未开始。

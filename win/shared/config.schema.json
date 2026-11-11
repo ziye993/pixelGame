@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "win/shared/config.schema.json",
+  "title": "win config shape for the step 00 baseline",
+  "configSchemaVersion": 1,
+  "x-numberAuthority": "assets/config/server.json, assets/config/weapons.json, assets/config/colors.json, assets/config/shop.json, and the cited Rust constants. This schema records types and source paths. It does not copy gameplay numbers.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["configSchemaVersion"],
+  "properties": {
+    "configSchemaVersion": { "const": 1 },
+    "deployment": {
+      "type": "object",
+      "x-source": "assets/config/server.json deployment",
+      "properties": {
+        "tickRateHz": { "type": "integer", "minimum": 1 },
+        "roomTtlSec": { "type": "integer", "minimum": 0 },
+        "maxPlayersPerRoom": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "movement": {
+      "type": "object",
+      "x-source": "assets/config/server.json movement",
+      "properties": {
+        "speed": { "type": "number" },
+        "collisionRadius": { "type": "number" },
+        "cornerMargin": { "type": "number" }
+      }
+    },
+    "spawn": {
+      "type": "object",
+      "x-source": "assets/config/server.json spawn",
+      "properties": {
+        "countdownSec": { "type": "number", "minimum": 0 },
+        "damageMultiplier": { "type": "number" },
+        "invincibleMs": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "player": {
+      "type": "object",
+      "x-source": "assets/config/server.json player",
+      "properties": {
+        "defaultWeaponId": { "type": "string" },
+        "initialHp": { "type": "integer" },
+        "maxHp": { "type": "integer" },
+        "initialGold": { "type": "integer", "minimum": 0 },
+        "initialFood": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "pickup": {
+      "type": "object",
+      "x-source": "assets/config/server.json pickup",
+      "properties": {
+        "radius": { "type": "number" },
+        "pickupGraceMs": { "type": "integer", "minimum": 0 },
+        "dropOffsetSpread": { "type": "number" }
+      }
+    },
+    "economy": {
+      "type": "object",
+      "x-source": "assets/config/server.json economy",
+      "properties": {
+        "killGoldReward": { "type": "integer", "minimum": 0 },
+        "regenEnabled": { "type": "boolean" },
+        "regenIntervalSec": { "type": "number" },
+        "regenBudgetRatio": { "type": "number" },
+        "bombWarningSec": { "type": "number" },
+        "regenTileNames": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "combat": {
+      "type": "object",
+      "x-source": "assets/config/server.json combat",
+      "properties": {
+        "meleeHalfAngle": { "type": "number" },
+        "bulletHitRadius": { "type": "number" },
+        "bulletSubsteps": { "type": "integer", "minimum": 1 },
+        "weaponSwitchMs": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "shop": {
+      "type": "object",
+      "x-source": "assets/config/server.json shop; prices in assets/config/shop.json",
+      "properties": {
+        "maxStaySec": { "type": "number" },
+        "stillSec": { "type": "number" },
+        "stillChannelSec": { "type": "number" },
+        "doorChannelSec": { "type": "number" }
+      }
+    },
+    "consumables": {
+      "type": "object",
+      "x-source": "assets/config/server.json consumables",
+      "properties": {
+        "foods": { "type": "object" },
+        "satiety": { "type": "object" }
+      }
+    },
+    "weapons": {
+      "type": "array",
+      "x-source": "assets/config/weapons.json",
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "slot", "damage"],
+        "properties": {
+          "id": { "type": "string" },
+          "type": { "enum": ["melee", "ranged"] },
+          "slot": { "enum": ["primary", "secondary", "melee"] },
+          "damage": { "type": "integer" }
+        }
+      }
+    },
+    "tiles": {
+      "type": "array",
+      "x-source": "assets/config/colors.json tiles",
+      "items": {
+        "type": "object",
+        "required": ["colorKey", "name", "blocksMovement", "blocksProjectile"],
+        "properties": {
+          "colorKey": { "type": "string" },
+          "name": { "type": "string" },
+          "destructible": { "type": "boolean" },
+          "blocksMovement": { "type": "boolean" },
+          "blocksProjectile": { "type": "boolean" },
+          "dropType": { "type": "string" }
+        }
+      }
+    }
+  }
+}

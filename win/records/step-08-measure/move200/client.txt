@@ -1,0 +1,1 @@
+LOAD mode=move clients=200 connected=162 rejected=38 visions=70095 bytes_in=39116845 reconnect_same=0 reconnect_differ=0 errors=invalid_spawn:18,move_blocked:4668

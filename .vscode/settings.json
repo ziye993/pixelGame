@@ -1,5 +1,5 @@
 {
   "files.associations": {
-    "**/assets/config/*.json": "jsonc"
+    "**/win/assets/config/*.json": "jsonc"
   }
 }

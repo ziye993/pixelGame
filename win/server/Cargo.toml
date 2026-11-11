@@ -1,0 +1,31 @@
+[package]
+name = "win-world"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "dev-server"
+path = "src/bin/dev_server.rs"
+
+[[bin]]
+name = "load-client"
+path = "src/bin/load_client.rs"
+
+[[bin]]
+name = "pixelgame-launcher"
+path = "src/bin/pixelgame_launcher.rs"
+
+[[bin]]
+name = "pixelgame-server"
+path = "src/bin/pixelgame_server.rs"
+
+[[bin]]
+name = "pixelgame-dev-tools"
+path = "src/bin/pixelgame_dev_tools.rs"
+
+[dependencies]
+base64 = "0.22"
+image = { version = "0.25", default-features = false, features = ["png"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

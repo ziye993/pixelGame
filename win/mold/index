@@ -1,0 +1,22 @@
+# 模型映射：每行格式为“游戏键 模型路径 // 注释”。
+# 仅写游戏键与注释代表该对象没有外部模型，客户端继续使用现有占位外观。
+
+player_system /player/tripo_convert_c81009c9-3b01-461d-8413-8087608d5c1b.glb // 官方系统皮肤；本地与远端均优先展示，所有玩家一致可见
+player_local /player/characterMedium.fbx // 旧本地替换入口；只有官方系统皮肤缺失时才作为兼容兜底
+player_remote /player/characterMedium.fbx // 旧远端替换入口；只有官方系统皮肤缺失时才作为兼容兜底
+player /player/characterMedium.fbx // 兼容的通用旧键；只有官方系统皮肤缺失时才作为兼容兜底
+terrain_ground // 地面：程序生成平面，不使用模型
+terrain_wall /wall/fence-fortified.glb // 不可破坏墙
+terrain_water // 水面：程序生成水面，不使用模型
+cell_crate /crate/box.glb // 可破坏木箱
+cell_brick /brick/resource-stone-large.glb // 可破坏砖块
+cell_grass /grass/grass-large.glb // 可破坏草丛
+cell_tree /tree/tree.glb // 可破坏树
+cell_iron /iron/rock-b.glb // 可破坏铁矿
+cell_water // 水格：程序生成水面，不使用模型
+drop /drop/chest.glb // 地面掉落物
+projectile // 投射物：程序生成子弹，不使用模型
+bomb // 资源炸弹范围：程序生成特效，不使用模型
+shop_wall /shop_wall/structure-metal-wall.glb // 商店墙体
+shop_floor /shop_floor/structure-floor.glb // 商店地板
+shop_door /shop_door/structure-metal-doorway.glb // 商店门口

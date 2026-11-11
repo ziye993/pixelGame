@@ -1,0 +1,9 @@
+playerId=dev-b3f2f1a55b553b48
+x=2.5
+y=2.5
+hp=100
+gold=4
+tick=959
+commandSeq=1064
+seen=dev-fe478b8bccbd7c06
+errors=move_blocked,attack_blocked

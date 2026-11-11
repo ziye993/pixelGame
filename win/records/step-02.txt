@@ -1,0 +1,28 @@
+步骤 02 交接
+日期：2026-11-03
+阶段：本地存档与恢复已在 win/server 实现。外部存储没有接。
+
+代码
+win/server/src/persist.rs 的 Durable 把权威 World 写到本地目录。文件是 log.bin、snapshot.bin、snapshot.prev.bin、snapshot.tmp。
+日志一条记录包含 id、world_id、tick、seq、version、类型、载荷和 FNV-1a 64 完整性。id 与 seq 相同，从 1 递增。日志记的是已生效的操作（Start、Command、Tick、AdvanceMillis、Shutdown），不是对外事件。操作序号和 WorldEvent 序号分开。
+快照包含世界 id、tick、最后操作序号、格式版本 1、rng_state 和权威状态（身体、会话、名册、Bot 计划、时钟、life token、Bot 序号、阶段、停止原因）。不写预测位置，不写插值。
+确认点是追加日志并 File::sync_all 返回成功。在此之前只改了内存的操作，重启后不存在。非法命令在写入前拒绝。
+周期快照：先写 snapshot.tmp，读回并核对校验与版本，再把当前快照换成 prev，最后把 tmp 换成当前。校验失败或版本不是 1 时不替换当前文件。Windows 上替换前先删掉目标。加载时忽略 tmp。
+当前快照损坏或版本不受支持时改用 prev，再重放序号大于 prev 最后操作的日志。日志尾部不完整的记录丢掉。一条完整但校验失败的记录让恢复失败，不跳过中间记录。
+同一 seq 再追加一次，恢复时只应用一次。
+随机数是 xorshift64，只在真正完成的 tick 上前进一步。空房因超时在 tick 正文前停止时不推进随机数。
+快照里的 tick_rate_hz 必须与打开时的配置一致。win/server 的节拍是 60 Hz，一步是 1/60 秒。旧 server.json 的 20 没有改。
+
+证据
+在仓库根目录执行 cargo test --manifest-path win/server/Cargo.toml。
+结果：21 passed，0 failed。其中包含重启后状态一致且下一 tick 的随机数一致、未提交操作在打开后不存在、截断的日志尾被忽略、损坏快照回退并重放日志、失败的 tmp 不覆盖有效快照、版本 99 回退到上一份有效快照、重复事件只生效一次、快照正文没有 predict 或 interpolat。
+同一次也跑过 py -3 win/tests/check_step00.py，结果 PASS。
+
+限制
+这不是旧 server 进程，没有接上 WebSocket。会话标记会随快照恢复，套接字不会重新接上。
+World::health 的 recovery 仍是 NotAvailable。恢复走 Durable::open，内核本身不持有存储。
+没有云存储。格式版本只接受 1，没有编造的 v2 迁移。
+没有兴趣区域、网关、Godot，也没有把旧玩法系统搬进来。
+
+下一步
+步骤 03 尚未开始。

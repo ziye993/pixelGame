@@ -1,0 +1,8 @@
+dev-server listening 127.0.0.1:17681 world map_test slice C:\Users\ziye993\AppData\Local\Temp\win-step08\bots
+TICK_NS max=2309000 LOOP_NS max=4462900 behind_ticks=0 behind_loops=0
+HEALTH tick=599 humans=1 bots=2 drops=0 bullets=0 live_cells=2 pending=0
+SLICE_SAVED tick=599 players=3
+SLICE_BODY playerId=bot-00000001 x=7.648672 y=5.002707 hp=14 gold=4 phase=Alive
+SLICE_BODY playerId=bot-00000002 x=9.298079 y=5.267656 hp=100 gold=0 phase=Alive
+SLICE_BODY playerId=dev-fd2d2bec1f77080c x=2.5 y=2.5 hp=100 gold=0 phase=Alive
+LOG_LINES=603 LOG_BYTES=8563

@@ -1,0 +1,115 @@
+步骤 07 交接
+日期：2026-11-03
+阶段：第 1 项到第 6 项的服务端检查已分别验证。第 6 项是地图导入及编辑校验。导入图没有换进 16×16 占位房间，窗口仍画占位图。步骤 08 已另记在 win/records/step-08.txt，那里没有容量达标结论。
+
+代码
+来源是 assets/config/weapons.json、colors.json、server.json，以及旧 server/src/room/systems/combat.rs、loadout.rs、armor.rs。旧文件没有改。
+win/server/src/slice.rs 增加手枪、步枪、冲锋枪、狙击枪、霰弹枪和独头霰弹。出生仍只有刀，槽位 3，没有子弹。枪由开发服务器 --grant 写入 Grant，弹匣从 0 开始，备弹加上 ammoGrant，并立刻切到该槽。客户端信封里的 weaponId 不生效。
+开火间隔是 (1000 / fireRate) 取整毫秒，刀也是 250 毫秒。未命中同样进入冷却。换弹和切枪未完成时不开火。弹匣空时不开火，这一项没有商店，所以不返回 reload_blocked。换弹时长是 reloadSec 乘 1000，完成后取需要量和备弹的较小值。切枪 500 毫秒，空槽返回 empty_weapon_slot。
+子弹半径 0.5，每 tick 4 个子步。水挡移动，不挡子弹，不挡视线。墙挡子弹。命中按玩家 id 排序后的第一个活人。旧 HashMap 顺序不能回放。子弹编号是 b-N，散布用世界 xorshift，种子 0x9E3779B97F4A7C15。旧代码用 rand 和 UUID。这两处差异记在这里。
+远程伤害可以减成负数。死亡仍是新生命不大于 0。这一项没有护甲和饱食，攻击系数只有出生时的 0.3，否则是 1。settle_ranged 的减伤上限仍是 0.60，当前减伤是 0。
+木箱最大生命 2，按武器伤害扣除，挡移动和子弹。铁矿 hitDamage 是 1，不看武器伤害。砖块挡视线，草和树的数值在表里，这一项的起步格子没有放草和树。起步格子是木箱 (5,2)、铁矿 (6,4)、水 (4,6)、砖块 (5,6)。格子被打掉后不生成掉落，也不生成可拾取物。掉落属于第 2 项，不是把旧掉落规则改掉。
+刀在打到人之后，会再打范围内最近的可破坏格子。铁仍只掉 1 点。protocolVersion 仍是 1，用已有的 attack、reload、selectWeaponSlot。vision 继续带 commandSeq 和 viewerGold。
+每次 tick 的耗时只记在进程里，打印 TICK_NS max。它不写入 GameplayState，也不进快照，所以回放相等不包含它。
+win/server/src/interest.rs 增加 remove_projectile。子弹消失后从视野网格去掉。墙后的子弹不会出现在观察者的 JSON 里。
+
+证据
+cargo test --manifest-path win/server/Cargo.toml：52 passed，0 failed。其中包括空弹匣不开火、换弹后手枪打 10 点、远程伤害可以到负数、水让子弹穿过而墙挡住、墙后子弹不进视野、木箱被打破后不再挡移动、铁矿每发只掉 1 点，以及客户端声称的手枪不会在持刀时生效。
+py -3 win/tests/check_step00.py 结果 PASS。
+Godot 4.7.2.stable 导出 Windows Desktop 的 pixelgame.exe，退出码 0。客户端在 PIXELGAME_RELOAD=1 时发送一次 reload。攻击不再附带 weaponId。
+两个导出的客户端同时连接 127.0.0.1:17665，世界 map_test，--grant pistol，约 16 秒。密钥 slice-alpha 出生在格子 2,2，朝东射击并换弹。密钥 slice-beta 出生在格子 4,2，不攻击。两边都先发送了还没出生时的移动和攻击。
+alpha 是 dev-b3f2f1a55b553b48，证明文件 x=2.5 y=2.5 hp=100 gold=0 tick=959 commandSeq=1105，seenHp 里 beta 是 20，errors=move_blocked,attack_blocked。
+beta 是 dev-fe478b8bccbd7c06，证明文件 x=4.5 y=2.5 hp=20 gold=0 tick=959 commandSeq=1105，seenHp 里 alpha 是 100，errors 相同。两边都活着，所以金币仍是 0。
+dev-server --replay 同一目录 --ops 1105 打出的 x、y、hp、gold、tick 与两份证明相同。重启把日志加长之后，同一前缀仍然打出这组数。
+随后用同一目录再启动 2 秒。恢复后的身体仍是 alpha 生命 100、beta 生命 20，坐标不变，tick 从 959 继续到 1078。
+第一次运行打印 TICK_NS max=1677800。重启那次打印 TICK_NS max=1751000。
+这次的 replay.log、slice.json 和两份证明复制在 win/records/step-07-replay。slice.json 是重启之后的快照，tick 是 1078。证明对应的是日志前 1105 条。
+
+第 2 项
+来源是 docs/REQUIREMENTS.txt 第 1 节和第 4 节，assets/config/colors.json、server.json 的 pickup 与 consumables，以及旧 server 的 economy.rs、food.rs、satiety.rs、armor.rs、craft.rs。旧文件没有改。
+木箱归零后在地面生成金币 2。草、砖、铁各 1。树同时掉木头 1 和苹果 1。生成后 500 毫秒内不能捡。距离用掉落实体或格子中心，任一不超过 1.5 即入账。生命不大于 0 不捡。打破格子不直接把物品发给击毁者。
+食物只在读条完成时扣 1 个并生效。苹果 5 秒，移动或攻击打断，剩余时间加 500 毫秒，再夹到 1000 到 5000。派、果酒、烤苹果是 1 秒，打断后进度作废。饱腹、移速和伤害系数用 server.json 里的数。三级身体甲让增益剩余时间按 2 倍减少，使用秒数不变。
+护甲表与 armor.rs 相同。头甲和身体甲各一件。远程减伤先相加再限制到 60%。近战不吃护甲。移速是 5 乘以 (1 + 护甲 + 饱腹 + 食物百分比)，不小于 0。
+合成三条和 shop.json 一致：派是 2 青草加 1 苹果，果酒是 1 苹果，烤苹果是 1 木头加 1 苹果。每次先扣 1 金币，再扣材料，再给 1 个产物。不够则什么都不扣。
+商店进出是第 3 项。这一项不接受 shopBuy。护甲和合成由日志里的 Equip、Craft 调用，和发枪的 Grant 一样不是客户端信封。客户端可以发已有的 useItem。
+掉落编号是 d-N，不是 UUID。偏移用世界 xorshift，不是旧的线程随机数。拾取按玩家 id 排序后的第一个。食物读条用本世界时钟的增量，60Hz 下多数是 16 毫秒，进位时是 17。这些差异记在这里。
+死亡清空背包、饱腹、食物效果和护甲，再回到选点。不转移死者背包。
+
+证据
+cargo test --manifest-path win/server/Cargo.toml：58 passed，0 failed。其中包括宽限内金币仍是 0、宽限后金币是 2 且回放一致、墙后掉落不进 vision JSON、苹果打断保留惩罚且完成才扣苹果、材料不够时合成不扣金币、头 3 加身 3 时手枪 10 点变成 4、身 3 的一步移速是 5 乘 0.91、死亡清空苹果和头甲。
+py -3 win/tests/check_step00.py 结果 PASS。
+Godot 4.7.2.stable 无界面执行 check_modules.gd，输出 MODULE_CHECK_OK。导出 Windows Desktop 的 pixelgame.exe，退出码 0。客户端只画服务端发来的掉落坐标，不自己结算拾取。
+两个导出的客户端同时连接 127.0.0.1:17667，世界 map_test，--grant pistol，约 16 秒。alpha 出生在格子 4,2，朝东打木箱。beta 出生在格子 2,2，不攻击。
+alpha 是 dev-b3f2f1a55b553b48，证明文件 x=4.5 y=2.5 hp=100 gold=2 satiety=0 tick=959 commandSeq=1105，seenDrops=d-1。beta 在 alpha 身后，所以 alpha 的 seen 是空的。
+beta 是 dev-fe478b8bccbd7c06，证明文件 x=2.5 y=2.5 hp=100 gold=0 satiety=0 tick=959 commandSeq=1105，seen 里有 alpha，seenDrops=d-1。
+dev-server --replay 同一目录 --ops 1105 与两份证明的 x、y、hp、gold、satiety、tick 相同。重启后 alpha 金币仍是 2，tick 继续到 1078。同一前缀仍然打出这组数。
+这次打印 TICK_NS max=9854300。重启那次是 1589700。
+replay.log、slice.json 和两份证明复制在 win/records/step-07-item2-replay。slice.json 是重启之后的快照。
+
+第 3 项
+来源是 docs/SHOP.txt、assets/config/server.json 的 shop、assets/config/shop.json，以及旧 server 的 shop.rs。旧文件没有改。
+16x16 占位图按公式得到 1 间店，边长先算出 3，再夹到 minSide 8。合法起点在 1 到 7。店固定在 (7,7)，不用 rand。这个角落不盖住木箱、铁矿、水和砖。整块矩形挡移动、挡子弹、挡视线，门格也不能走入。
+近门按 F，引导 doorChannelSec，当前配置 1 秒。否则静置 stillSec 3 秒后按 P，引导 stillChannelSec 3 秒。移动或攻击取消引导。引导完成进入店内局部坐标 (4,4)。店内不能开火。P 或停留满 maxStaySec 2000 秒后回到进店前的位置，并给 3000 毫秒无敌。
+购买用 shop.json 的价格。手枪 12 金，须靠近武器商人。金币不够则不发枪。护甲和合成走第 2 项已经接上的函数。
+店内玩家不出现在店外观察者的视野里。店外玩家也不出现在店内观察者的视野里。
+
+证据
+cargo test --manifest-path win/server/Cargo.toml：60 passed，0 failed。其中包括未静置按 P 返回 shop_not_still、移动取消 1 秒门引导、进店后坐标是 4,4 且店外 JSON 没有这个人、开火不产生子弹、出店回到 11.5,6.5、回放与快照一致、11 金买手枪失败、12 金后副武器是手枪且备弹 60。
+py -3 win/tests/check_step00.py 结果 PASS。
+Godot 4.7.2.stable 输出 MODULE_CHECK_OK，并导出 pixelgame.exe，退出码 0。
+两个客户端连接 127.0.0.1:17669，约 12 秒。alpha 出生在格子 11,6，活着后发送 shopDoorEnter。beta 出生在格子 2,2。
+alpha 是 dev-b3f2f1a55b553b48，证明 x=4.0 y=4.0 hp=100 gold=0 inside=true shop=shop_0 tick=719 commandSeq=810。回放打印 x=4 y=4 inside=true，数值相同。beta 当时的 current 里没有 alpha。
+重启后 alpha 仍在店内 x=4 y=4，tick 继续到 838。日志前 810 条仍然打出进店时的这组数。
+这次打印 TICK_NS max=6494600。重启那次是 1648700。
+副本在 win/records/step-07-item3-replay。
+
+第 4 项
+来源是 docs/PLAYBOOK.txt、docs/GAMEPLAY.txt、assets/config/server.json 的 economy，以及旧 server 的 regen.rs。旧文件没有改。
+开局资源格是木箱、铁矿、砖块，共 3。水不算。每 20 秒结算一次。缺口是开局数减当前数。本轮再生数是 floor(clamp(缺口 - 击杀金币 + 弹药金币, 0, 缺口) * 0.7)。击杀金币和弹药金币在取值后清零。
+预警 3 秒，期间不放格子。到点才放。盖住店外活人就死亡，清背包，不掉东西，也不发击杀金币。店内的人不被压。玩家表为空时这一拍不排再生。
+团块边长 1 到 2，保留概率 0.72，轰炸区个数是 1 再加 0 或 1。物资只在木箱、草、砖块里抽。不占边界、x=8 的墙、商店占地和还挡路的格子。
+抽样用切片自己的 xorshift，不用 rand。这样回放稳定。概率和范围跟 regen.rs 一样。
+
+证据
+cargo test --manifest-path win/server/Cargo.toml：64 passed，0 failed。其中包括空玩家表不排再生、击杀 4 金让缺口 2 这一轮不刷、弹药 6 金把这一轮重新刷出来、预警之后落地、回放与快照一致、被盖住的人死亡且没有击杀金、店内的人还活着、墙后的点看不见。
+py -3 win/tests/check_step00.py 结果 PASS。
+两个客户端连接 127.0.0.1:17672，约 32 秒。alpha 从格子 5,1 向南走并挥刀。结束时金币是 2，说明木箱金币已经入账。快照里活着的资源格是铁矿 6,4 生命 5，以及新长出的草 2,1 生命 1。预警已经落地，pending 是 0。
+alpha 证明 tick=1919 commandSeq=3091 hp=100 gold=2。回放打出同一组 hp、gold、tick。beta 在 2.5,2.5。
+重启后草仍在 2,1，alpha 金币仍是 2，tick 继续到 2038。日志前 3091 条仍然打出这组数。
+这次打印 TICK_NS max=4582700。重启那次是 1022400。
+副本在 win/records/step-07-item4-replay。
+
+第 5 项
+来源是 assets/config/server.json 的 bots，docs/PLAYBOOK.txt 第 8 节，旧 server/src/room/mod.rs 的人口和复活，以及 server/src/room/systems/bot.rs 的 strike_profile_level。旧文件没有改。server.json 也没有改。
+占位图没有地图编组。maxBots 是 0，所以没有编组的普通房间不出生机器人。演示用的 --roster 5,5 写成日志里的 SetRoster，不是改配置。一个真人会从编组末尾去掉一个名额，所以剩下一个 5 级机器人。
+真人数量按还在玩家表里的非机器人计算，软断线也算。真人数量为 0 时清空当前计划，编组本身还留着。HardLeave 把真人从表里拿走，下一拍机器人消失。自我对战要另外打开，当前配置的开关是关的。打开之后、没有真人时保留 6 个 10 级机器人；关掉之后下一拍清空。空玩家表仍然不排再生。
+机器人编号是 bot- 加 8 位十六进制序号，从 1 开始。不是 UUID。出生点用切片的 xorshift 抽 80 次，不行再逐格找。不走真人的 3 秒倒计时，死亡后的下一拍直接活过来，刀，金币 0，无敌 3 秒。
+没有 ONNX 模型，所以不走 ONNX，也不记强化学习奖励。思考间隔和近战伤害按 strike_profile_level。等级 1 到 9 的近战是 round(8 + t * 78)，t 是 (等级 - 1) / 9。等级 10 用刀的 50。等级 5 的思考间隔约 0.72 秒。
+动作在 tick 里算出来，再走同一套移动和攻击。3.6 格内有活人就朝他走，近战距离内才挥刀。否则走向 48 格内最近的资源格。没有目标就站住。没有旧的短距寻路、进店、换弹、躲子弹和瞄准误差。这些差异记在这里。
+SetRoster、SetSelfPlay、HardLeave 不是客户端信封。protocolVersion 仍是 1。
+
+证据
+cargo test --manifest-path win/server/Cargo.toml：70 passed，0 failed。其中包括空编组不出生、编组减去真人数、硬离开后机器人消失且回放一致、无人的自我对战保留 6 个 10 级、死亡后下一拍复活且没有倒计时、1 级近战打 8 点、墙另一侧的视野包没有这个机器人。
+py -3 win/tests/check_step00.py 结果 PASS。
+一个客户端连接 127.0.0.1:17674，密钥 slice-alpha，出生格子 2,2，--roster 5,5，约 16 秒。机器人是 bot-00000001。结束时真人在 2.5,2.5，生命 0，阶段 Selecting。机器人在 4.427663,8.9549885，生命 100，金币 6，阶段 Alive。金币 6 是木箱的 2 加上击杀的 4。木箱、铁矿、砖块的生命都是 0。
+证明 tick=959 commandSeq=1096，seen=bot-00000001。回放 --ops 1096 打出同一组坐标、生命、金币和 tick。证明里的错误是 spawn_not_allowed。日志里成功的选点只有一次，坐标 2,2。
+软断线没有把真人移出表，所以机器人还在。重启 127.0.0.1:17675 约 3 秒，tick 继续到 1138，机器人金币仍是 6，人仍在选点。资源已经打完，死掉的人不是目标，所以这 3 秒机器人站着没动。日志前 1096 条仍然打出 tick 959 的那组数。
+第一次 TICK_NS max=2491200。重启那次是 1291000。
+副本在 win/records/step-07-item5-replay。slice.json 是重启之后的快照，tick 是 1138。证明对应的是日志前 1096 条。
+
+第 6 项
+来源是 docs/MAP-AND-EDITOR.txt，assets/config/server.json 的 map 与 mapsCatalog，assets/config/colors.json，以及旧 server/src/map/catalog.rs、loader.rs 和 routes/map.rs 的对局中拦截。旧文件没有改。
+允许边长是 100、300、500、1000。必须是正方形。保存时最外一圈改成边界墙，当前名称是墙，须不可破坏且挡移动。自动编号前缀是 map_。id 最长 64，名称最长 32，上传上限 33554432 字节。透明低于 128 的像素当空地。同一种颜色先出现的定义优先。保留色是 #00FF00、#FFB000、#FFFF00、#FF0000、#FF4466、#FF5566，不能当 tile 的 colorKey，也不能出现在像素上。目录里没有的 PNG 不进列表。二次编辑不能改尺寸。对局中不能覆盖，对局或自对弈中不能删除。
+这些检查写在 win/server/src/map_import.rs。目录写到调用方给的目录，不写 assets/maps，也不写 assets/config/maps.json。返回的是英文代码，对应旧接口里的中文句子：size_not_allowed、not_square、in_match、in_match_or_self_play、size_locked、reserved_color、reserved_pixel。这是和切片其他错误码一样的写法。
+占位房间仍是 16×16，不在允许边长里，所以没有用导入结果替换它的墙、商店和碰撞。客户端没有改，窗口仍画这间占位图。
+
+证据
+cargo test --manifest-path win/server/Cargo.toml：74 passed，0 failed。其中包括 16 被拒绝、边界被刷成墙、砖块仍在内部、水挡移动但不挡子弹也不挡视线、未登记的 PNG 不出现在列表、对局中覆盖不改文件、墙后的点看不见、二次编辑改尺寸被拒绝、自对弈中不能删、同色先出现的定义生效、未知色和透明像素变成空地、保留色像素被拒绝。colors.json 去掉注释后能读，里面没有保留色。
+py -3 win/tests/check_step00.py 结果 PASS。
+没有新的双客户端对局。占位房间的回放没有改。
+
+限制
+导入图没有进当前这间 16×16 房间，客户端也没有画出一张 100 的图。机器人仍不会进店，也不会绕路。窗口里的方块仍标 TEMPORARY。没有 Steam，没有 ONNX，没有 /api/maps。
+
+下一步
+步骤 08 已另记在 win/records/step-08.txt，那里没有容量达标结论。追加记在 win/records/step-08-addendum.txt，步骤 09 尚未开始。

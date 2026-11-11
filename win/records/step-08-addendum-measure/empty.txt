@@ -1,0 +1,11 @@
+﻿READY=True
+SAMPLES=3
+WS_MIN=0
+WS_MAX=5984256
+LOG_BYTES=24267
+MAP file=C:\Users\ziye993\Desktop\workshop\pixelGame\assets\maps\map_20260731_121503.png id=map_20260731_121503 size=100x100
+dev-server listening 127.0.0.1:17710 world map_20260731_121503 slice C:\Users\ziye993\AppData\Local\Temp\win-step08b\empty
+BOTS off
+TICK_NS max=4088800 p50=425300 p99=1288700 LOOP_NS max=4261400 p50=592200 p99=2155100 behind_ticks=0 behind_loops=0
+HEALTH tick=299 humans=0 bots=0 drops=0 bullets=0 live_cells=366 pending=0
+SLICE_SAVED tick=299 players=0

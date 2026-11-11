@@ -1,0 +1,15 @@
+playerId=dev-fe478b8bccbd7c06
+x=2.5
+y=2.5
+hp=100
+gold=0
+satiety=0
+inside=false
+shop=
+tick=719
+commandSeq=810
+seen=
+current=
+seenHp=
+seenDrops=
+errors=move_blocked,attack_blocked

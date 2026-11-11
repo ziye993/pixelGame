@@ -1,0 +1,15 @@
+﻿READY=True
+SAMPLES=15
+WS_MIN=0
+WS_MAX=18169856
+LOG_BYTES=119837
+IN_LINES player=dev-fd2a27ec1f74cb69 count=140
+IN_LINES player=dev-fd26bcec1f71dfc1 count=141
+IN_LINES player=dev-fd26b7ec1f71d742 count=143
+IN_LINES player=dev-fd3439ec1f7d3e84 count=142
+IN_LINES player=dev-fd2a25ec1f74c803 count=144
+TICK_NS max=3690800 p50=461100 p99=1371700 LOOP_NS max=15366700 p50=889000 p99=11720700 behind_ticks=0 behind_loops=0
+HEALTH tick=1679 humans=100 bots=0 drops=0 bullets=0 live_cells=366 pending=0
+SLICE_SAVED tick=1679 players=100
+LOAD mode=attack clients=100 connected=81 rejected=19 entered=73 alive=35 visions=24098 bytes_in=21068391 reconnect_same=0 reconnect_differ=0 errors=attack_blocked:6342,rate_limited:130
+

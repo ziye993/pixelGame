@@ -1,0 +1,6 @@
+dev-server listening 127.0.0.1:17694 world map_test slice C:\Users\ziye993\AppData\Local\Temp\win-step08-attack5
+IN_LINES player=dev-fd2d2bec1f77080c count=53
+TICK_NS max=12011400 LOOP_NS max=12058600 behind_ticks=0 behind_loops=0
+HEALTH tick=479 humans=1 bots=0 drops=0 bullets=0 live_cells=2 pending=0
+SLICE_SAVED tick=479 players=1
+SLICE_BODY playerId=dev-fd2d2bec1f77080c x=4.5 y=2.5 hp=100 gold=2 phase=Alive

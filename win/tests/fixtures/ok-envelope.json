@@ -1,0 +1,9 @@
+{
+  "protocolVersion": 1,
+  "worldId": "map_20260730_023516",
+  "tick": 0,
+  "eventSeq": 1,
+  "type": "spawnPhase",
+  "playerId": "bot-0123abcd",
+  "note": "extra field stays legal inside protocolVersion 1"
+}

@@ -1,0 +1,226 @@
+{
+  "gameplay": {
+    "worldId": "map_test",
+    "tick": 2038,
+    "nowNs": 33966665308,
+    "players": {
+      "dev-b3f2f1a55b553b48": {
+        "x": 5.5,
+        "y": 14.666647,
+        "aim": 1.570796,
+        "moveX": 0.0,
+        "moveY": 1.0,
+        "hp": 100,
+        "gold": 2,
+        "phase": "Alive",
+        "countdownUntilMs": 3683,
+        "invincibleUntilMs": 6683,
+        "connected": false,
+        "activeSlot": 3,
+        "primary": "",
+        "secondary": "",
+        "ammoInMag": 0,
+        "ammoReserve": 0,
+        "primaryMag": 0,
+        "primaryReserve": 0,
+        "secondaryMag": 0,
+        "secondaryReserve": 0,
+        "lastAttackMs": 31699,
+        "reloadingUntilMs": 0,
+        "weaponSwitchUntilMs": 0,
+        "weaponSwitchSlot": 0,
+        "pack": {
+          "grass": 0,
+          "wood": 0,
+          "apple": 0,
+          "brick": 0,
+          "iron": 0,
+          "food": 0,
+          "pie": 0,
+          "wine": 0,
+          "bakedApple": 0,
+          "head": "",
+          "body": "",
+          "satiety": 0,
+          "satietyDueMs": 0,
+          "moveLockUntilMs": 0,
+          "useItem": "",
+          "useRequiredMs": 0,
+          "useElapsedMs": 0,
+          "useAttackMark": 0,
+          "appleNextMs": 0,
+          "pieSpeedLeftMs": 0,
+          "pieHealLeftMs": 0,
+          "pieHealAccMs": 0,
+          "wineSpeedLeftMs": 0,
+          "wineDotLeftMs": 0,
+          "wineDotAccMs": 0,
+          "wineMeleeLeftMs": 0,
+          "foodSpeed": 0.0
+        },
+        "shopId": "",
+        "inside": false,
+        "channelUntilMs": 0,
+        "enteredMs": 0,
+        "returnX": 0.0,
+        "returnY": 0.0,
+        "stillSinceMs": null,
+        "stillReady": false
+      },
+      "dev-fe478b8bccbd7c06": {
+        "x": 2.5,
+        "y": 2.5,
+        "aim": 0.0,
+        "moveX": 0.0,
+        "moveY": 0.0,
+        "hp": 100,
+        "gold": 0,
+        "phase": "Alive",
+        "countdownUntilMs": 3366,
+        "invincibleUntilMs": 6366,
+        "connected": false,
+        "activeSlot": 3,
+        "primary": "",
+        "secondary": "",
+        "ammoInMag": 0,
+        "ammoReserve": 0,
+        "primaryMag": 0,
+        "primaryReserve": 0,
+        "secondaryMag": 0,
+        "secondaryReserve": 0,
+        "lastAttackMs": 0,
+        "reloadingUntilMs": 0,
+        "weaponSwitchUntilMs": 0,
+        "weaponSwitchSlot": 0,
+        "pack": {
+          "grass": 0,
+          "wood": 0,
+          "apple": 0,
+          "brick": 0,
+          "iron": 0,
+          "food": 0,
+          "pie": 0,
+          "wine": 0,
+          "bakedApple": 0,
+          "head": "",
+          "body": "",
+          "satiety": 0,
+          "satietyDueMs": 0,
+          "moveLockUntilMs": 0,
+          "useItem": "",
+          "useRequiredMs": 0,
+          "useElapsedMs": 0,
+          "useAttackMark": 0,
+          "appleNextMs": 0,
+          "pieSpeedLeftMs": 0,
+          "pieHealLeftMs": 0,
+          "pieHealAccMs": 0,
+          "wineSpeedLeftMs": 0,
+          "wineDotLeftMs": 0,
+          "wineDotAccMs": 0,
+          "wineMeleeLeftMs": 0,
+          "foodSpeed": 0.0
+        },
+        "shopId": "",
+        "inside": false,
+        "channelUntilMs": 0,
+        "enteredMs": 0,
+        "returnX": 0.0,
+        "returnY": 0.0,
+        "stillSinceMs": 3366,
+        "stillReady": true
+      }
+    },
+    "damages": [],
+    "notes": [],
+    "cells": [
+      {
+        "x": 5,
+        "y": 2,
+        "kind": "crate",
+        "hp": 0
+      },
+      {
+        "x": 6,
+        "y": 4,
+        "kind": "iron",
+        "hp": 5
+      },
+      {
+        "x": 4,
+        "y": 6,
+        "kind": "water",
+        "hp": 0
+      },
+      {
+        "x": 5,
+        "y": 6,
+        "kind": "brick",
+        "hp": 0
+      },
+      {
+        "x": 2,
+        "y": 1,
+        "kind": "grass",
+        "hp": 1
+      }
+    ],
+    "bullets": [],
+    "rng": 3363491038161739523,
+    "nextBullet": 1,
+    "drops": [
+      {
+        "id": "d-2",
+        "dropType": "brick",
+        "amount": 1,
+        "x": 5.492235,
+        "y": 6.37558,
+        "tileX": 5,
+        "tileY": 6,
+        "spawnedAtMs": 4699
+      }
+    ],
+    "nextDrop": 3,
+    "shops": [
+      {
+        "id": "shop_0",
+        "x": 7,
+        "y": 7,
+        "w": 8,
+        "h": 8,
+        "maxOccupants": 32,
+        "doors": [
+          {
+            "x": 11,
+            "y": 7,
+            "side": 0
+          },
+          {
+            "x": 14,
+            "y": 11,
+            "side": 1
+          },
+          {
+            "x": 11,
+            "y": 14,
+            "side": 2
+          },
+          {
+            "x": 7,
+            "y": 11,
+            "side": 3
+          }
+        ]
+      }
+    ],
+    "economy": {
+      "initialResources": 3,
+      "killGoldPaid": 0,
+      "ammoGoldSpent": 0,
+      "lastRegenMs": 20383,
+      "pending": [],
+      "nextBomb": 1
+    }
+  },
+  "nextEventSeq": 6118
+}

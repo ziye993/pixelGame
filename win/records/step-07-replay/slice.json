@@ -1,0 +1,142 @@
+{
+  "gameplay": {
+    "worldId": "map_test",
+    "tick": 1078,
+    "nowNs": 17966665948,
+    "players": {
+      "dev-b3f2f1a55b553b48": {
+        "x": 2.5,
+        "y": 2.5,
+        "aim": 0.0,
+        "moveX": 0.0,
+        "moveY": 0.0,
+        "hp": 100,
+        "gold": 0,
+        "phase": "Alive",
+        "countdownUntilMs": 3649,
+        "invincibleUntilMs": 6649,
+        "connected": false,
+        "activeSlot": 2,
+        "primary": "",
+        "secondary": "pistol",
+        "ammoInMag": 0,
+        "ammoReserve": 50,
+        "primaryMag": 0,
+        "primaryReserve": 0,
+        "secondaryMag": 0,
+        "secondaryReserve": 50,
+        "lastAttackMs": 13666,
+        "reloadingUntilMs": 0,
+        "weaponSwitchUntilMs": 0,
+        "weaponSwitchSlot": 0
+      },
+      "dev-fe478b8bccbd7c06": {
+        "x": 4.5,
+        "y": 2.5,
+        "aim": 3.1415927,
+        "moveX": 0.0,
+        "moveY": 0.0,
+        "hp": 20,
+        "gold": 0,
+        "phase": "Alive",
+        "countdownUntilMs": 3366,
+        "invincibleUntilMs": 6366,
+        "connected": false,
+        "activeSlot": 2,
+        "primary": "",
+        "secondary": "pistol",
+        "ammoInMag": 0,
+        "ammoReserve": 60,
+        "primaryMag": 0,
+        "primaryReserve": 0,
+        "secondaryMag": 0,
+        "secondaryReserve": 60,
+        "lastAttackMs": 0,
+        "reloadingUntilMs": 0,
+        "weaponSwitchUntilMs": 0,
+        "weaponSwitchSlot": 0
+      }
+    },
+    "damages": [
+      {
+        "attacker": "dev-b3f2f1a55b553b48",
+        "target": "dev-fe478b8bccbd7c06",
+        "amount": 10,
+        "newHp": 90
+      },
+      {
+        "attacker": "dev-b3f2f1a55b553b48",
+        "target": "dev-fe478b8bccbd7c06",
+        "amount": 10,
+        "newHp": 80
+      },
+      {
+        "attacker": "dev-b3f2f1a55b553b48",
+        "target": "dev-fe478b8bccbd7c06",
+        "amount": 10,
+        "newHp": 70
+      },
+      {
+        "attacker": "dev-b3f2f1a55b553b48",
+        "target": "dev-fe478b8bccbd7c06",
+        "amount": 10,
+        "newHp": 60
+      },
+      {
+        "attacker": "dev-b3f2f1a55b553b48",
+        "target": "dev-fe478b8bccbd7c06",
+        "amount": 10,
+        "newHp": 50
+      },
+      {
+        "attacker": "dev-b3f2f1a55b553b48",
+        "target": "dev-fe478b8bccbd7c06",
+        "amount": 10,
+        "newHp": 40
+      },
+      {
+        "attacker": "dev-b3f2f1a55b553b48",
+        "target": "dev-fe478b8bccbd7c06",
+        "amount": 10,
+        "newHp": 30
+      },
+      {
+        "attacker": "dev-b3f2f1a55b553b48",
+        "target": "dev-fe478b8bccbd7c06",
+        "amount": 10,
+        "newHp": 20
+      }
+    ],
+    "notes": [],
+    "cells": [
+      {
+        "x": 5,
+        "y": 2,
+        "kind": "crate",
+        "hp": 0
+      },
+      {
+        "x": 6,
+        "y": 4,
+        "kind": "iron",
+        "hp": 5
+      },
+      {
+        "x": 4,
+        "y": 6,
+        "kind": "water",
+        "hp": 0
+      },
+      {
+        "x": 5,
+        "y": 6,
+        "kind": "brick",
+        "hp": 3
+      }
+    ],
+    "bullets": [],
+    "rng": 11400714819323198485,
+    "nextBullet": 11
+  },
+  "nextEventSeq": 2143
+}

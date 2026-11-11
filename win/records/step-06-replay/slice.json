@@ -1,0 +1,51 @@
+{
+  "gameplay": {
+    "worldId": "map_test",
+    "tick": 1078,
+    "nowNs": 17966665948,
+    "players": {
+      "dev-b3f2f1a55b553b48": {
+        "x": 2.5,
+        "y": 2.5,
+        "aim": 0.0,
+        "moveX": 0.0,
+        "moveY": 0.0,
+        "hp": 100,
+        "gold": 4,
+        "phase": "Alive",
+        "countdownUntilMs": 3333,
+        "invincibleUntilMs": 6333,
+        "connected": false
+      },
+      "dev-fe478b8bccbd7c06": {
+        "x": 3.5,
+        "y": 2.5,
+        "aim": 3.1415927,
+        "moveX": 0.0,
+        "moveY": 0.0,
+        "hp": 0,
+        "gold": 0,
+        "phase": "Selecting",
+        "countdownUntilMs": 3599,
+        "invincibleUntilMs": 0,
+        "connected": false
+      }
+    },
+    "damages": [
+      {
+        "attacker": "dev-b3f2f1a55b553b48",
+        "target": "dev-fe478b8bccbd7c06",
+        "amount": 50,
+        "newHp": 50
+      },
+      {
+        "attacker": "dev-b3f2f1a55b553b48",
+        "target": "dev-fe478b8bccbd7c06",
+        "amount": 50,
+        "newHp": 0
+      }
+    ],
+    "notes": []
+  },
+  "nextEventSeq": 2071
+}

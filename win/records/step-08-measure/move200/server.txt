@@ -1,0 +1,6 @@
+dev-server listening 127.0.0.1:17683 world map_test slice C:\Users\ziye993\AppData\Local\Temp\win-step08\move200
+BEHIND kind=loop tick=195 ns=53747000
+TICK_NS max=4336600 LOOP_NS max=67435200 behind_ticks=0 behind_loops=11
+HEALTH tick=674 humans=200 bots=0 drops=0 bullets=0 live_cells=3 pending=0
+SLICE_SAVED tick=674 players=200
+LOG_LINES=1379 LOG_BYTES=47272

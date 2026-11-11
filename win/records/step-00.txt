@@ -1,0 +1,36 @@
+步骤 00 交接
+日期：2026-11-02
+阶段：基线与契约已写出。永久世界、恢复、兴趣区域都没有开始。
+
+已确认的目录决定
+新说明不放进 docs，也不放进 win/docs。
+玩法基线：win/baseline/rules.txt
+契约：win/shared/protocol.schema.json、win/shared/config.schema.json、win/shared/COMPATIBILITY.txt
+校验入口：win/tests/check_step00.py，命令写在 win/tests/RUN.txt
+本交接：win/records/step-00.txt
+win/client、win/server、win/tools、win/infra、win/assets 只有占位文件，没有实现。
+
+证据
+在仓库根目录执行 py -3 win/tests/check_step00.py，退出码 0，输出 PASS。
+同一命令会拒绝 protocolVersion 2、过短 playerId、eventSeq 0，以及没有来源的基线小节。
+第一次把中文写成问号时，旧校验会误报通过。发现后重写了 UTF-8 文件，并让基线首行必须含「步骤 00」。上面的 PASS 是重写之后的结果。
+本机 python 命令退出 9009。没有用它当通过证据。
+没有运行旧 server 的 cargo test，也没有启动旧客户端。
+
+限制
+协议 schema 只约束信封、版本和标识，没有逐字段重写旧 ServerMessage。
+config schema 不复制数值。现行数字仍在 assets/config 与 armor.rs 的 PIECES。
+tick 序号和 eventSeq 是新定义。旧 server_time_ms 仍是墙上时钟，旧服务端没有这些字段。
+同一个 worldId 内 entityId 不重复，是新约束。旧实现尚未执行。
+规则里的「未知」小节仍然未知。不能把它们当成已经查清。
+
+已确认（2026-11-03）
+1. 空房按旧代码：无真人清空 Bot 计划；玩家表为空不再排再生；无连接超过 roomTtlSec 拆房；只有打开的自对弈房例外。
+2. 商店门格不可走入。近门按 F，引导 doorChannelSec，当前是 1 秒。否则静置 stillSec（当前 3 秒）后按 P，引导 stillChannelSec，当前是 3 秒。
+3. 吃苹果可以移动。移动或攻击打断进度，不锁位移。
+4. 食物以 food.rs 为准，读条完成才生效。
+
+2026-11-03 按确认改了文档，没有改玩法代码，也没有改 server.json。改动见 docs/DEV-CONVENTIONS.txt 当天条目。git status 里其余旧目录修改在此之前就已经存在。
+
+下一步
+空房策略和商店引导秒数已确认。步骤 01 可以按 win/docs/03-STEP-01-PERMANENT-WORLD-KERNEL.txt 开工。

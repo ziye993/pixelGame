@@ -1,0 +1,13 @@
+本地启动顺序
+
+1. 双击 PixelGameServer.exe。
+   它只启动本地后台服务，监听 127.0.0.1:17660。
+   每次启动都会清空 run/server-session/ 中的旧切片和回放，并按默认地图创建全新服务；不会恢复上次的地图状态或玩家数据。
+
+2. 确认服务启动后，双击 PixelGameClient.exe。
+   它只打开 Godot 游戏客户端，不会启动或重置服务端。
+
+兼容入口：PixelGameLauncher.exe 现在与 PixelGameClient.exe 相同，也只会打开客户端。
+如果服务未运行，客户端会提示先启动 PixelGameServer.exe。
+
+开发工具：双击 PixelGameDevTools.exe。它只用于本地开发，提供「重启本地服务」和「清空地图数据」；清空仅删除 run/server-session，不会删除 assets/maps 中的源地图。
