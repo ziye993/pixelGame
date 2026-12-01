@@ -20,6 +20,9 @@ pub struct ActorPose {
     pub x: f32,
     pub y: f32,
     pub aim: f32,
+    pub elevation: f32,
+    pub climb: i8,
+    pub running: bool,
     pub head_level: u8,
     pub hp: i32,
     pub alive: bool,
@@ -35,6 +38,7 @@ pub struct DropPose {
 
 #[derive(Clone, Debug)]
 pub struct ProjectilePose {
+    pub elevation: Option<f32>,
     pub id: String,
     pub x: f32,
     pub y: f32,
@@ -48,6 +52,9 @@ struct ActorWire {
     x: f32,
     y: f32,
     aim: f32,
+    elevation: f32,
+    climb: i8,
+    running: bool,
     hp: i32,
 }
 
@@ -62,6 +69,8 @@ struct DropWire {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct ShotWire {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    elevation: Option<f32>,
     id: String,
     x: f32,
     y: f32,
@@ -82,6 +91,8 @@ struct Wire<'a> {
     full: bool,
     actors: &'a [ActorWire],
     actor_leaves: &'a [String],
+    #[serde(skip_serializing_if = "<[String]>::is_empty")]
+    fallen_actors: &'a [String],
     drops: &'a [DropWire],
     drop_leaves: &'a [String],
     projectiles: &'a [ShotWire],
@@ -137,6 +148,7 @@ pub struct Interest {
     world_id: String,
     map_w: u32,
     map_h: u32,
+    no_fog: bool,
     next_event_seq: u64,
     actors: BTreeMap<String, ActorPose>,
     drops: BTreeMap<String, DropPose>,
@@ -154,6 +166,7 @@ impl Interest {
             world_id: world_id.into(),
             map_w,
             map_h,
+            no_fog: false,
             next_event_seq: 1,
             actors: BTreeMap::new(),
             drops: BTreeMap::new(),
@@ -164,6 +177,14 @@ impl Interest {
             blocked: BTreeSet::new(),
             links: BTreeMap::new(),
         }
+    }
+
+    pub fn set_no_fog(&mut self, enabled: bool) {
+        self.no_fog = enabled;
+    }
+
+    pub fn no_fog(&self) -> bool {
+        self.no_fog
     }
 
     pub fn actor_count(&self) -> usize {
@@ -327,6 +348,15 @@ impl Interest {
         }
     }
 
+    /// Builds an immediate acknowledgement view for one input sender.  The
+    /// room broadcaster uses `publish`; this narrow path prevents one player's
+    /// movement packet from serializing the entire room for every other player.
+    pub fn publish_viewer(&mut self, viewer_id: &str, tick: u64) -> Option<ViewPacket> {
+        self.links
+            .contains_key(viewer_id)
+            .then(|| self.publish_one(viewer_id, tick))
+    }
+
     fn publish_one(&mut self, viewer_id: &str, tick: u64) -> ViewPacket {
         let actors = self.visible_actors(viewer_id);
         let drops = self.visible_drops(viewer_id);
@@ -354,6 +384,9 @@ impl Interest {
         } else {
             diff_cells(&link.cells, &cells)
         };
+        let fallen_actors: Vec<String> = link.actors.keys().filter(|id| {
+            !actors.contains_key(*id) && self.actors.get(*id).is_some_and(|actor| actor.hp <= 0)
+        }).cloned().collect();
         link.actors = actors;
         link.drops = drops;
         link.shots = shots;
@@ -374,6 +407,7 @@ impl Interest {
             full,
             actors: &actor_rows,
             actor_leaves: &actor_leaves,
+            fallen_actors: &fallen_actors,
             drops: &drop_rows,
             drop_leaves: &drop_leaves,
             projectiles: &shot_rows,
@@ -431,7 +465,10 @@ impl Interest {
             let Some(target) = self.actors.get(&id) else {
                 continue;
             };
-            if sees_actor(viewer, target, &self.blocked) {
+            // No-fog removes occlusion, not the subscription radius.  Sending
+            // all 500 actors to every ordinary player every tick would turn a
+            // visual preference into an O(players²) transport cost.
+            if self.no_fog || sees_actor(viewer, target, &self.blocked) {
                 out.insert(id, actor_wire(target));
             }
         }
@@ -442,15 +479,16 @@ impl Interest {
         let Some(viewer) = self.actors.get(viewer_id) else {
             return BTreeMap::new();
         };
-        if !has_world_gaze(viewer) {
+        if viewer.shop_id.is_some() || (!self.no_fog && !has_world_gaze(viewer)) {
             return BTreeMap::new();
         }
         let mut out = BTreeMap::new();
-        for id in self.candidates(&self.drop_grid, viewer) {
+        let candidates = self.candidates(&self.drop_grid, viewer);
+        for id in candidates {
             let Some(drop) = self.drops.get(&id) else {
                 continue;
             };
-            if self.sees_point(viewer, drop.x, drop.y) {
+            if self.no_fog || self.sees_point(viewer, drop.x, drop.y) {
                 out.insert(
                     id,
                     DropWire {
@@ -468,18 +506,20 @@ impl Interest {
         let Some(viewer) = self.actors.get(viewer_id) else {
             return BTreeMap::new();
         };
-        if !has_world_gaze(viewer) {
+        if viewer.shop_id.is_some() || (!self.no_fog && !has_world_gaze(viewer)) {
             return BTreeMap::new();
         }
         let mut out = BTreeMap::new();
-        for id in self.candidates(&self.shot_grid, viewer) {
+        let candidates = self.candidates(&self.shot_grid, viewer);
+        for id in candidates {
             let Some(shot) = self.shots.get(&id) else {
                 continue;
             };
-            if !self.sees_point(viewer, shot.x, shot.y) {
+            if !self.no_fog && !self.sees_point(viewer, shot.x, shot.y) {
                 continue;
             }
-            let owner_known = shot.owner_id == viewer.id
+            let owner_known = self.no_fog
+                || shot.owner_id == viewer.id
                 || self
                     .actors
                     .get(&shot.owner_id)
@@ -488,6 +528,7 @@ impl Interest {
                 id,
                 ShotWire {
                     id: shot.id.clone(),
+                    elevation: shot.elevation,
                     x: shot.x,
                     y: shot.y,
                     owner_id: if owner_known {
@@ -553,6 +594,9 @@ fn actor_wire(actor: &ActorPose) -> ActorWire {
         x: actor.x,
         y: actor.y,
         aim: actor.aim,
+        elevation: actor.elevation,
+        climb: actor.climb,
+        running: actor.running,
         hp: actor.hp,
     }
 }
@@ -642,6 +686,9 @@ mod tests {
             x,
             y,
             aim: 0.0,
+            elevation: 0.0,
+            climb: 0,
+            running: false,
             head_level: 0,
             hp: 100,
             alive: true,
@@ -702,7 +749,23 @@ mod tests {
         assert!(!second.actor_ids.contains(&"walker01".into()));
         assert!(second.json.contains("walker01"));
         assert!(!second.json.contains("70.5"));
+        assert!(!second.json.contains("fallenActors"));
         assert!(area.actors.contains_key("walker01"));
+    }
+
+    #[test]
+    fn previously_visible_death_is_reported_once() {
+        let mut area = open_world();
+        area.upsert_actor(pose("viewer01", 5.0, 5.0));
+        let mut target = pose("walker01", 15.0, 5.0);
+        area.upsert_actor(target.clone());
+        area.connect("viewer01");
+        one(area.publish(1));
+        target.hp = 0;
+        area.upsert_actor(target);
+        let packet: serde_json::Value = serde_json::from_str(&one(area.publish(2)).json).unwrap();
+        assert_eq!(packet["fallenActors"], serde_json::json!(["walker01"]));
+        assert!(!one(area.publish(3)).json.contains("fallenActors"));
     }
 
     #[test]
@@ -771,6 +834,7 @@ mod tests {
             y: 10.0,
         });
         area.upsert_projectile(ProjectilePose {
+            elevation: None,
             id: "shot_see".into(),
             x: 15.0,
             y: 10.0,
@@ -877,5 +941,19 @@ mod tests {
             packet.actor_ids.len(),
             packet.cell_count
         );
+    }
+
+    #[test]
+    fn no_fog_removes_occlusion_but_keeps_distance_subscription() {
+        let mut area = open_world();
+        area.upsert_actor(pose("viewer01", 10.0, 10.0));
+        area.set_tile(12, 10, "墙", false);
+        area.upsert_actor(pose("near_wall", 14.0, 10.0));
+        area.upsert_actor(pose("far_body", 70.0, 10.0));
+        area.set_no_fog(true);
+        area.connect("viewer01");
+        let packet = one(area.publish(1));
+        assert!(packet.actor_ids.contains(&"near_wall".into()));
+        assert!(!packet.actor_ids.contains(&"far_body".into()));
     }
 }

@@ -16,13 +16,14 @@ func _init() -> void:
 		quit(1)
 		return
 	var predictor = load("res://prediction/predictor.gd").new()
+	# Both current movement implementations step at 2.5 tiles per second.
 	predictor.note_input(1, Vector2(1, 0), 0.05)
-	if abs(predictor.shown().x - 0.25) > 0.001:
+	if abs(predictor.shown().x - 0.125) > 0.001:
 		push_error("prediction did not advance")
 		quit(1)
 		return
 	predictor.confirm(Vector2.ZERO, 0)
-	if abs(predictor.shown().x - 0.25) > 0.001:
+	if abs(predictor.shown().x - 0.125) > 0.001:
 		push_error("unacked input was dropped")
 		quit(1)
 		return

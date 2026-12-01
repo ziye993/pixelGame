@@ -14,6 +14,7 @@ use std::time::Instant;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
+use crate::activity::Profession;
 use crate::interest::{ActorPose, Interest};
 use crate::world::{LifePhase, TICK_RATE_HZ};
 use crate::ViewPacket;
@@ -44,7 +45,10 @@ const MAX_CLUMP: u32 = 2;
 const BOMB_WIDTH_DIVISOR: u32 = 1000;
 const BOMB_EXTRA_MAX: u32 = 1;
 const CLUMP_KEEP: f32 = 0.72;
-const PICKUP_RADIUS: f32 = 1.5;
+pub(crate) const PICKUP_RADIUS: f32 = 1.5;
+const DEATH_BOX_RADIUS: f32 = 8.0;
+const DEATH_BOX_MAX_MS: u64 = 180_000;
+const DEATH_BOX_UNATTENDED_MS: u64 = 60_000;
 const PICKUP_GRACE_MS: u64 = 500;
 const DROP_SPREAD: f32 = 0.4;
 const INITIAL_HP: i32 = 100;
@@ -66,6 +70,14 @@ pub struct Fighter {
     pub aim: f32,
     pub move_x: f32,
     pub move_y: f32,
+    #[serde(default, skip_serializing_if = "client_pose_disabled")]
+    pub client_pose: bool,
+    #[serde(default, skip_serializing_if = "elevation_is_zero")]
+    pub elevation: f32,
+    #[serde(default, skip_serializing_if = "climb_is_zero")]
+    pub climb: i8,
+    #[serde(default, skip_serializing_if = "client_pose_disabled")]
+    pub running: bool,
     pub hp: i32,
     pub gold: i32,
     pub phase: LifePhase,
@@ -122,6 +134,8 @@ pub struct Fighter {
     pub still_since_ms: Option<u64>,
     #[serde(default)]
     pub still_ready: bool,
+    #[serde(default)]
+    pub activity_loadout: Option<ActivityLoadout>,
 }
 
 fn default_melee_slot() -> u8 {
@@ -131,6 +145,8 @@ fn default_melee_slot() -> u8 {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Pack {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spare: Option<Box<CrateContents>>,
     pub grass: u32,
     pub wood: u32,
     pub apple: u32,
@@ -158,11 +174,30 @@ pub struct Pack {
     pub wine_dot_acc_ms: u64,
     pub wine_melee_left_ms: u64,
     pub food_speed: f32,
+    #[serde(default)]
+    pub dog_suppressed: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ActivityLoadout {
+    pub hp: i32,
+    pub active_slot: u8,
+    pub primary: String,
+    pub secondary: String,
+    pub ammo_in_mag: u32,
+    pub ammo_reserve: u32,
+    pub primary_mag: u32,
+    pub primary_reserve: u32,
+    pub secondary_mag: u32,
+    pub secondary_reserve: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GroundDrop {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contents: Option<Box<CrateContents>>,
     pub id: String,
     pub drop_type: String,
     pub amount: u32,
@@ -171,6 +206,160 @@ pub struct GroundDrop {
     pub tile_x: i32,
     pub tile_y: i32,
     pub spawned_at_ms: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    death_box_timer: Option<DeathBoxTimer>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+struct DeathBoxTimer {
+    unattended_since_ms: Option<u64>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+pub struct CrateContents {
+    #[serde(default, skip_serializing_if = "is_zero_revision")]
+    revision: u64,
+    items: BTreeMap<String, u32>,
+    guns: Vec<(String, u32, u32)>,
+}
+
+fn is_zero_revision(value: &u64) -> bool { *value == 0 }
+
+impl CrateContents {
+    fn gun_index(&self, key: &str) -> Option<usize> {
+        if let Some(index) = key.strip_prefix('#') {
+            index.parse::<usize>().ok().filter(|i| *i < self.guns.len())
+        } else {
+            self.guns.iter().position(|(name, _, _)| name == key)
+        }
+    }
+
+    fn stow(&mut self, player: &mut Fighter, key: &str) -> Result<(), &'static str> {
+        if let Some(i) = self.gun_index(key) {
+            player.pack.spare.get_or_insert_with(Default::default).guns.push(self.guns.remove(i));
+        } else if key.starts_with("head_") || key.starts_with("body_") {
+            let count = self.items.get_mut(key).ok_or("loot_unavailable")?;
+            *count -= 1;
+            if *count == 0 { self.items.remove(key); }
+            *player.pack.spare.get_or_insert_with(Default::default).items.entry(key.to_owned()).or_default() += 1;
+        } else {
+            return self.take_selected(player, key);
+        }
+        player.pack.spare.as_mut().unwrap().revision += 1;
+        self.revision += 1;
+        Ok(())
+    }
+
+    fn take_selected(&mut self, player: &mut Fighter, key: &str) -> Result<(), &'static str> {
+        if let Some(index) = self.gun_index(key) {
+            let definition = weapon_by_id(&self.guns[index].0).ok_or("loot_unavailable")?;
+            persist_ammo(player);
+            let (weapon, mag, reserve) = if definition.slot == 2 {
+                (&mut player.secondary, &mut player.secondary_mag, &mut player.secondary_reserve)
+            } else {
+                (&mut player.primary, &mut player.primary_mag, &mut player.primary_reserve)
+            };
+            let entry = &mut self.guns[index];
+            std::mem::swap(weapon, &mut entry.0);
+            std::mem::swap(mag, &mut entry.1);
+            std::mem::swap(reserve, &mut entry.2);
+            if entry.0.is_empty() { self.guns.remove(index); }
+            if player.active_slot == definition.slot { player.reloading_until_ms = 0; }
+            sync_ammo(player);
+        } else {
+            let count = self.items.remove(key).ok_or("loot_unavailable")?;
+            if key.starts_with("head_") || key.starts_with("body_") {
+                let equipped = if key.starts_with("head_") { &mut player.pack.head } else { &mut player.pack.body };
+                let previous = std::mem::replace(equipped, key.to_owned());
+                if count > 1 { self.items.insert(key.to_owned(), count - 1); }
+                if !previous.is_empty() { *self.items.entry(previous).or_default() += 1; }
+            } else {
+                match key {
+                    "pie" => player.pack.pie = player.pack.pie.saturating_add(count),
+                    "wine" => player.pack.wine = player.pack.wine.saturating_add(count),
+                    "baked_apple" => player.pack.baked_apple = player.pack.baked_apple.saturating_add(count),
+                    _ => grant_loot(player, key, count),
+                }
+            }
+        }
+        self.revision += 1;
+        Ok(())
+    }
+}
+
+fn drop_inventory(player: &mut Fighter, drops: &mut Vec<GroundDrop>, next: &mut u64, now_ms: u64) {
+    if player.is_bot {
+        return;
+    }
+    let mut contents = *player.pack.spare.take().unwrap_or_default();
+    contents.revision = 0;
+    let pack = &mut player.pack;
+    for (name, slot) in [
+        ("wood", &mut pack.wood),
+        ("grass", &mut pack.grass),
+        ("brick", &mut pack.brick),
+        ("iron", &mut pack.iron),
+        ("apple", &mut pack.apple),
+        ("food", &mut pack.food),
+        ("pie", &mut pack.pie),
+        ("wine", &mut pack.wine),
+        ("baked_apple", &mut pack.baked_apple),
+    ] {
+        if *slot > 0 {
+            contents.items.insert(name.into(), std::mem::take(slot));
+        }
+    }
+    for slot in [&mut pack.head, &mut pack.body] {
+        if !slot.is_empty() {
+            *contents.items.entry(std::mem::take(slot)).or_default() += 1;
+        }
+    }
+    if player.gold > 0 {
+        contents
+            .items
+            .insert("gold".into(), std::mem::take(&mut player.gold) as u32);
+    }
+    persist_ammo(player);
+    for (slot, mag, reserve) in [
+        (
+            &mut player.primary,
+            &mut player.primary_mag,
+            &mut player.primary_reserve,
+        ),
+        (
+            &mut player.secondary,
+            &mut player.secondary_mag,
+            &mut player.secondary_reserve,
+        ),
+    ] {
+        if !slot.is_empty() {
+            contents.guns.push((
+                std::mem::take(slot),
+                std::mem::take(mag),
+                std::mem::take(reserve),
+            ));
+        }
+    }
+    sync_ammo(player);
+    let (x, y) = if player.inside {
+        (player.return_x, player.return_y)
+    } else {
+        (player.x, player.y)
+    };
+    let serial = (*next).max(1);
+    *next = serial.saturating_add(1);
+    drops.push(GroundDrop {
+        id: format!("box-{serial}"),
+        drop_type: "deathBox".into(),
+        amount: 1,
+        x,
+        y,
+        tile_x: x.floor() as i32,
+        tile_y: y.floor() as i32,
+        spawned_at_ms: now_ms,
+        death_box_timer: Some(DeathBoxTimer { unattended_since_ms: Some(now_ms) }),
+        contents: Some(Box::new(contents)),
+    });
 }
 
 #[derive(Clone, Copy)]
@@ -300,6 +489,98 @@ fn weapon_by_id(id: &str) -> Option<Weapon> {
             spread_deg: 0.0,
             pellets: 6,
             fan_deg: 60.0,
+        },
+        // Planet-defense loadouts stay separate from shop weapons so an
+        // activity profession never silently inherits a daily-match balance.
+        Weapon {
+            id: "activity_medic_smg",
+            slot: 1,
+            damage: 2,
+            range: 8.0,
+            melee: false,
+            fire_rate: 2.0,
+            bullet_speed: 38.0,
+            magazine: 20,
+            reload_sec: 2.0,
+            ammo_grant: 20,
+            spread_deg: 2.0,
+            pellets: 1,
+            fan_deg: 0.0,
+        },
+        Weapon {
+            id: "activity_heavy_gatling",
+            slot: 1,
+            damage: 200,
+            range: 10.0,
+            melee: false,
+            fire_rate: 4.0,
+            bullet_speed: 48.0,
+            magazine: 80,
+            reload_sec: 4.0,
+            ammo_grant: u32::MAX / 2,
+            spread_deg: 2.0,
+            pellets: 1,
+            fan_deg: 0.0,
+        },
+        Weapon {
+            id: "activity_technician_grenade",
+            slot: 1,
+            damage: 250,
+            range: 12.0,
+            melee: false,
+            fire_rate: 1.0,
+            bullet_speed: 30.0,
+            magazine: 6,
+            reload_sec: 3.0,
+            ammo_grant: 6,
+            spread_deg: 0.0,
+            pellets: 1,
+            fan_deg: 0.0,
+        },
+        Weapon {
+            id: "activity_engineer_laser",
+            slot: 1,
+            damage: 20,
+            range: 12.0,
+            melee: false,
+            fire_rate: 5.0,
+            bullet_speed: 36.0,
+            magazine: 40,
+            reload_sec: 1.5,
+            ammo_grant: 40,
+            spread_deg: 2.0,
+            pellets: 1,
+            fan_deg: 0.0,
+        },
+        Weapon {
+            id: "activity_engineer_hammer",
+            slot: 2,
+            damage: 0,
+            range: 2.0,
+            melee: true,
+            fire_rate: 4.0,
+            bullet_speed: 0.0,
+            magazine: 0,
+            reload_sec: 0.0,
+            ammo_grant: 0,
+            spread_deg: 0.0,
+            pellets: 1,
+            fan_deg: 0.0,
+        },
+        Weapon {
+            id: "activity_medic_heal_pistol",
+            slot: 2,
+            damage: 2,
+            range: 8.0,
+            melee: false,
+            fire_rate: 4.0,
+            bullet_speed: 38.0,
+            magazine: 20,
+            reload_sec: 2.0,
+            ammo_grant: 20,
+            spread_deg: 1.0,
+            pellets: 1,
+            fan_deg: 0.0,
         },
     ];
     GUNS.iter().copied().find(|weapon| weapon.id == id)
@@ -528,6 +809,10 @@ pub struct Bullet {
     pub range_left: f32,
     pub damage: i32,
     pub attacker_scale: f32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub client_launch: Option<[f32; 3]>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub flight: Option<[f32; 2]>, // launch height and pitch in radians
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -586,6 +871,9 @@ pub struct GameplayState {
     /// Row-major tile codes. Empty means the 16x16 stand-in used by older logs.
     #[serde(default)]
     pub terrain: Vec<u8>,
+    /// Activity preparation temporarily disables all combat resolution.
+    #[serde(default)]
+    pub ceasefire: bool,
 }
 
 fn default_serial() -> u64 {
@@ -602,6 +890,9 @@ pub enum SliceOp {
     Join {
         id: String,
     },
+    DevJoin {
+        id: String,
+    },
     Leave {
         id: String,
     },
@@ -616,11 +907,40 @@ pub enum SliceOp {
         move_y: f32,
         aim: f32,
     },
+    ClientPose {
+        id: String,
+        x: f32,
+        y: f32,
+        aim: f32,
+        moving: bool,
+        inside: bool,
+        #[serde(default, skip_serializing_if = "elevation_is_zero")]
+        elevation: f32,
+        #[serde(default, skip_serializing_if = "climb_is_zero")]
+        climb: i8,
+        running: bool,
+    },
     Melee {
         id: String,
     },
     Attack {
         id: String,
+    },
+    ClientAttack {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        sight: Option<[f32; 4]>,
+        id: String,
+        aim: f32,
+        target: Option<String>,
+        cell: Option<[i32; 2]>,
+        damage: i32,
+    },
+    ClientImpact {
+        id: String,
+        shot: String,
+        target: Option<String>,
+        cell: Option<[i32; 2]>,
+        damage: i32,
     },
     Reload {
         id: String,
@@ -695,6 +1015,8 @@ pub struct Slice {
     shown_shots: Vec<String>,
     shown_drops: Vec<String>,
     input_ack: BTreeMap<String, u64>,
+    /// Server-owned placement that a trusted client pose must not undo.
+    pose_anchor: BTreeMap<String, (f32, f32)>,
 }
 
 impl Slice {
@@ -722,6 +1044,7 @@ impl Slice {
                 map_h: 0,
                 map_id: String::new(),
                 terrain: Vec::new(),
+                ceasefire: false,
             },
             interest: Interest::new(world_id, MAP_SIZE as u32, MAP_SIZE as u32),
             applied_ops: 0,
@@ -729,6 +1052,7 @@ impl Slice {
             shown_shots: Vec::new(),
             shown_drops: Vec::new(),
             input_ack: BTreeMap::new(),
+            pose_anchor: BTreeMap::new(),
         }
     }
 
@@ -740,6 +1064,82 @@ impl Slice {
 
     pub fn ack_input(&self, id: &str) -> u64 {
         self.input_ack.get(id).copied().unwrap_or(0)
+    }
+
+    /// Room facts needed by the activity coordinator. The coordinator owns
+    /// activity-only entities, while Slice remains the map/player simulation.
+    pub fn activity_arena(&self) -> (i32, i32, usize) {
+        let (width, height) = self.map_span();
+        let active_players = self
+            .gameplay
+            .players
+            .values()
+            .filter(|fighter| !fighter.is_bot && fighter.connected)
+            .count();
+        (width, height, active_players)
+    }
+
+    /// Alive players the activity can aim at. Guardians are included here and
+    /// filtered by the activity, which owns the guardian list.
+    pub fn activity_combatants(&self) -> Vec<(String, i32, i32)> {
+        self.gameplay
+            .players
+            .iter()
+            .filter(|(_, fighter)| fighter.hp > 0 && fighter.phase == LifePhase::Alive)
+            .map(|(id, fighter)| {
+                (
+                    id.clone(),
+                    fighter.x.floor() as i32,
+                    fighter.y.floor() as i32,
+                )
+            })
+            .collect()
+    }
+
+    pub fn activity_candidates(&self) -> Vec<String> {
+        self.gameplay
+            .players
+            .iter()
+            .filter(|(_, fighter)| !fighter.is_bot && fighter.connected)
+            .map(|(id, _)| id.clone())
+            .collect()
+    }
+
+    /// Counts exactly the players used by the 10:00 construction-zone lock:
+    /// connected, currently alive human players, regardless of their role or
+    /// whether they are standing inside the ship area.
+    pub fn activity_alive_player_count(&self) -> usize {
+        self.gameplay
+            .players
+            .values()
+            .filter(|fighter| {
+                !fighter.is_bot
+                    && fighter.connected
+                    && fighter.phase == LifePhase::Alive
+                    && fighter.hp > 0
+            })
+            .count()
+    }
+
+    pub fn set_ceasefire(&mut self, active: bool) {
+        self.gameplay.ceasefire = active;
+        if active {
+            self.gameplay.bullets.clear();
+        }
+    }
+
+    pub fn activity_revive(&mut self, id: &str, x: i32, y: i32) {
+        let Some(fighter) = self.gameplay.players.get_mut(id) else {
+            return;
+        };
+        fighter.x = x as f32 + 0.5;
+        fighter.y = y as f32 + 0.5;
+        fighter.hp = INITIAL_HP;
+        fighter.phase = LifePhase::Alive;
+        fighter.countdown_until_ms = 0;
+        fighter.invincible_until_ms = 0;
+        fighter.ammo_in_mag = fighter.primary_mag.max(fighter.secondary_mag);
+        fighter.ammo_reserve = fighter.primary_reserve.max(fighter.secondary_reserve);
     }
 
     pub fn mark_view_stale(&mut self, id: &str) {
@@ -761,6 +1161,7 @@ impl Slice {
             shown_shots: Vec::new(),
             shown_drops: Vec::new(),
             input_ack: BTreeMap::new(),
+            pose_anchor: BTreeMap::new(),
         };
         slice.interest.restore_event_seq(next_event_seq);
         slice
@@ -782,6 +1183,9 @@ impl Slice {
             "width": width,
             "height": height,
             "tiles": tiles,
+            "shopCatalog": SHOP_OFFERS.iter().map(|&(id, price, effect, weapon, amount, merchant)| {
+                json!({"id": id, "price": price, "effect": effect, "weapon": weapon, "amount": amount, "merchant": merchant})
+            }).collect::<Vec<_>>(),
             "temporary": true,
         })
         .to_string()
@@ -827,8 +1231,298 @@ impl Slice {
         &self.gameplay
     }
 
+    pub fn activity_add_gold(&mut self, id: &str, amount: i32) {
+        if let Some(fighter) = self.gameplay.players.get_mut(id) {
+            fighter.gold = fighter.gold.saturating_add(amount.max(0));
+        }
+    }
+
+    pub fn activity_heal(&mut self, id: &str, amount: i32, max_hp: i32) -> u32 {
+        if amount <= 0 {
+            return 0;
+        }
+        if let Some(fighter) = self.gameplay.players.get_mut(id) {
+            if fighter.phase == LifePhase::Alive && fighter.hp > 0 {
+                let before = fighter.hp;
+                fighter.hp = fighter
+                    .hp
+                    .saturating_add(amount)
+                    .min(max_hp.max(INITIAL_HP));
+                return fighter.hp.saturating_sub(before) as u32;
+            }
+        }
+        0
+    }
+
+    pub fn activity_damage_player(&mut self, id: &str, amount: i32) -> bool {
+        let now_ms = self.now_ms();
+        if amount <= 0 {
+            return false;
+        }
+        if let Some(fighter) = self.gameplay.players.get_mut(id) {
+            if fighter.phase == LifePhase::Alive && fighter.hp > 0 {
+                fighter.hp = fighter.hp.saturating_sub(amount).max(0);
+                if fighter.hp == 0 {
+                    fighter.phase = LifePhase::Selecting;
+                    fighter.move_x = 0.0;
+                    fighter.move_y = 0.0;
+                    drop_inventory(
+                        fighter,
+                        &mut self.gameplay.drops,
+                        &mut self.gameplay.next_drop,
+                        now_ms,
+                    );
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
+    pub fn activity_revive_guardian(&mut self, id: &str, x: i32, y: i32) {
+        let anchor = {
+            let Some(fighter) = self.gameplay.players.get_mut(id) else {
+                return;
+            };
+            fighter.inside = false;
+            fighter.shop_id.clear();
+            fighter.elevation = 0.0;
+            fighter.running = false;
+            fighter.climb = 0;
+            fighter.x = x as f32 + 0.5;
+            fighter.y = y as f32 + 0.5;
+            fighter.hp = 1_000;
+            fighter.phase = LifePhase::Alive;
+            fighter.countdown_until_ms = 0;
+            fighter.invincible_until_ms = 0;
+            (fighter.x, fighter.y)
+        };
+        self.pose_anchor.insert(id.to_string(), anchor);
+    }
+
+    pub fn activity_has_ammo(&self, id: &str, amount: u32) -> bool {
+        self.gameplay
+            .players
+            .get(id)
+            .is_some_and(|fighter| fighter.ammo_in_mag >= amount)
+    }
+
+    pub fn activity_spend_ammo(&mut self, id: &str, amount: u32) -> bool {
+        let Some(fighter) = self.gameplay.players.get_mut(id) else {
+            return false;
+        };
+        if fighter.ammo_in_mag < amount {
+            return false;
+        }
+        fighter.ammo_in_mag -= amount;
+        persist_ammo(fighter);
+        true
+    }
+
+    /// Restores a bound activity primary weapon at the ship service point and
+    /// returns the number of newly supplied rounds. This intentionally does
+    /// not touch a player's saved pre-activity loadout.
+    pub fn activity_refill_primary_ammo(&mut self, id: &str, magazine: u32, reserve: u32) -> u32 {
+        let Some(fighter) = self.gameplay.players.get_mut(id) else {
+            return 0;
+        };
+        let before = fighter.primary_mag.saturating_add(fighter.primary_reserve);
+        let target = magazine.saturating_add(reserve);
+        if target <= before {
+            return 0;
+        }
+        fighter.primary_mag = magazine;
+        fighter.primary_reserve = reserve;
+        sync_ammo(fighter);
+        target.saturating_sub(before)
+    }
+
+    pub fn activity_primary_ammo_missing(&self, id: &str, magazine: u32, reserve: u32) -> u32 {
+        self.gameplay.players.get(id).map_or(0, |fighter| {
+            magazine
+                .saturating_add(reserve)
+                .saturating_sub(fighter.primary_mag.saturating_add(fighter.primary_reserve))
+        })
+    }
+
+    pub fn activity_player_position(&self, id: &str) -> Option<(f32, f32)> {
+        self.gameplay
+            .players
+            .get(id)
+            .map(|fighter| (fighter.x, fighter.y))
+    }
+
+    pub fn activity_is_dead(&self, id: &str) -> bool {
+        self.gameplay
+            .players
+            .get(id)
+            .is_some_and(|fighter| fighter.hp <= 0 || fighter.phase != LifePhase::Alive)
+    }
+
+    pub fn activity_dog_suppress(&mut self, id: &str) {
+        if let Some(fighter) = self.gameplay.players.get_mut(id) {
+            fighter.pack.dog_suppressed = true;
+            fighter.move_x = 0.0;
+            fighter.move_y = 0.0;
+        }
+    }
+
+    pub fn activity_clear_dog_suppress(&mut self, id: &str) {
+        if let Some(fighter) = self.gameplay.players.get_mut(id) {
+            fighter.pack.dog_suppressed = false;
+        }
+    }
+
+    pub fn activity_destroy_shops(&mut self) {
+        let now_ms = self.now_ms();
+        self.gameplay.shops.clear();
+        for fighter in self.gameplay.players.values_mut() {
+            if fighter.inside {
+                drop_inventory(
+                    fighter,
+                    &mut self.gameplay.drops,
+                    &mut self.gameplay.next_drop,
+                    now_ms,
+                );
+                fighter.inside = false;
+                fighter.shop_id.clear();
+                fighter.hp = 0;
+                fighter.phase = LifePhase::Selecting;
+                fighter.move_x = 0.0;
+                fighter.move_y = 0.0;
+            }
+        }
+    }
+
+    pub fn activity_restore_shops(&mut self) {
+        if self.gameplay.shops.is_empty() {
+            self.place_shops();
+        }
+    }
+
+    pub fn activity_apply_profession(&mut self, id: &str, profession: Profession) {
+        let Some(fighter) = self.gameplay.players.get_mut(id) else {
+            return;
+        };
+        if fighter.activity_loadout.is_none() {
+            fighter.activity_loadout = Some(ActivityLoadout {
+                hp: fighter.hp,
+                active_slot: fighter.active_slot,
+                primary: fighter.primary.clone(),
+                secondary: fighter.secondary.clone(),
+                ammo_in_mag: fighter.ammo_in_mag,
+                ammo_reserve: fighter.ammo_reserve,
+                primary_mag: fighter.primary_mag,
+                primary_reserve: fighter.primary_reserve,
+                secondary_mag: fighter.secondary_mag,
+                secondary_reserve: fighter.secondary_reserve,
+            });
+        }
+        let (weapon, magazine, reserve, secondary, secondary_mag, secondary_reserve, hp) =
+            match profession {
+                Profession::Medic => (
+                    "activity_medic_smg",
+                    20,
+                    20,
+                    "activity_medic_heal_pistol",
+                    20,
+                    20,
+                    INITIAL_HP,
+                ),
+                Profession::Heavy => (
+                    "activity_heavy_gatling",
+                    80,
+                    u32::MAX / 2,
+                    "",
+                    0,
+                    0,
+                    INITIAL_HP * 2,
+                ),
+                Profession::Technician => {
+                    ("activity_technician_grenade", 6, 6, "", 0, 0, INITIAL_HP)
+                }
+                Profession::Engineer => (
+                    "activity_engineer_laser",
+                    40,
+                    40,
+                    "activity_engineer_hammer",
+                    0,
+                    0,
+                    INITIAL_HP,
+                ),
+                Profession::Unassigned => ("", 0, 0, "", 0, 0, INITIAL_HP),
+            };
+        fighter.primary = weapon.to_string();
+        fighter.primary_mag = magazine;
+        fighter.primary_reserve = reserve;
+        fighter.secondary = secondary.to_string();
+        fighter.secondary_mag = secondary_mag;
+        fighter.secondary_reserve = secondary_reserve;
+        fighter.active_slot = if weapon.is_empty() { 3 } else { 1 };
+        fighter.hp = hp;
+        sync_ammo(fighter);
+    }
+
+    pub fn activity_enter_guardian(&mut self, id: &str, x: i32, y: i32) {
+        if let Some(fighter) = self.gameplay.players.get_mut(id) {
+            if fighter.activity_loadout.is_none() {
+                fighter.activity_loadout = Some(ActivityLoadout {
+                    hp: fighter.hp,
+                    active_slot: fighter.active_slot,
+                    primary: fighter.primary.clone(),
+                    secondary: fighter.secondary.clone(),
+                    ammo_in_mag: fighter.ammo_in_mag,
+                    ammo_reserve: fighter.ammo_reserve,
+                    primary_mag: fighter.primary_mag,
+                    primary_reserve: fighter.primary_reserve,
+                    secondary_mag: fighter.secondary_mag,
+                    secondary_reserve: fighter.secondary_reserve,
+                });
+            }
+            fighter.return_x = fighter.x;
+            fighter.return_y = fighter.y;
+            fighter.inside = false;
+            fighter.shop_id.clear();
+            fighter.elevation = 0.0;
+            fighter.running = false;
+            fighter.climb = 0;
+            fighter.x = x as f32 + 0.5;
+            fighter.y = y as f32 + 0.5;
+            fighter.hp = 1_000;
+            let anchor = (fighter.x, fighter.y);
+            self.pose_anchor.insert(id.to_string(), anchor);
+        }
+    }
+
+    pub fn activity_exit_guardian(&mut self, id: &str) {
+        self.pose_anchor.remove(id);
+        if let Some(fighter) = self.gameplay.players.get_mut(id) {
+            fighter.x = fighter.return_x;
+            fighter.y = fighter.return_y;
+            restore_activity_loadout(fighter);
+            fighter.pack.dog_suppressed = false;
+        }
+    }
+
+    pub fn activity_restore_player(&mut self, id: &str) {
+        if let Some(fighter) = self.gameplay.players.get_mut(id) {
+            restore_activity_loadout(fighter);
+            fighter.pack.dog_suppressed = false;
+        }
+    }
+
     pub fn next_event_seq(&self) -> u64 {
         self.interest.next_event_seq()
+    }
+
+    pub fn viewer_movement_scale(&self, id: &str) -> f32 {
+        self.gameplay.players.get(id).map_or(1.0, |fighter| {
+            if self.now_ms() < fighter.pack.move_lock_until_ms {
+                0.0
+            } else {
+                speed_scale(fighter)
+            }
+        })
     }
 
     pub fn now_ms(&self) -> u64 {
@@ -837,7 +1531,8 @@ impl Slice {
 
     pub fn apply(&mut self, op: SliceOp) -> Result<(), &'static str> {
         let applied = match op {
-            SliceOp::Join { id } => self.join(&id),
+            SliceOp::Join { id } => self.join(&id, 0),
+            SliceOp::DevJoin { id } => self.join(&id, 10_000),
             SliceOp::Leave { id } => self.leave(&id),
             SliceOp::Select { id, x, y } => self.select_spawn(&id, x, y),
             SliceOp::Input {
@@ -846,7 +1541,73 @@ impl Slice {
                 move_y,
                 aim,
             } => self.set_input(&id, move_x, move_y, aim),
+            SliceOp::ClientPose {
+                id,
+                x,
+                y,
+                aim,
+                moving,
+                inside,
+                elevation,
+                climb,
+                running,
+            } => {
+                if let Some(&(anchor_x, anchor_y)) = self.pose_anchor.get(&id) {
+                    if (x - anchor_x).hypot(y - anchor_y) > 3.0 {
+                        self.sync_actor(&id);
+                        return Ok(());
+                    }
+                    self.pose_anchor.remove(&id);
+                }
+                let fighter = self.gameplay.players.get(&id).ok_or("unknown_player")?;
+                if fighter.phase == LifePhase::Alive
+                    && fighter.hp > 0
+                    && !fighter.pack.dog_suppressed
+                    && fighter.inside == inside
+                {
+                    self.set_input(&id, if moving { 1.0 } else { 0.0 }, 0.0, aim)?;
+                    let fighter = self.gameplay.players.get_mut(&id).ok_or("unknown_player")?;
+                    fighter.client_pose = true;
+                    fighter.x = x;
+                    fighter.y = y;
+                    fighter.elevation = elevation;
+                    fighter.running = moving && running && climb == 0;
+                    fighter.climb = if inside { 0 } else { climb };
+                }
+                self.sync_actor(&id);
+                Ok(())
+            }
             SliceOp::Melee { id } | SliceOp::Attack { id } => self.attack(&id),
+            SliceOp::ClientAttack {
+                sight,
+                id,
+                aim,
+                target,
+                cell,
+                damage,
+            } => {
+                self.gameplay
+                    .players
+                    .get_mut(&id)
+                    .ok_or("unknown_player")?
+                    .aim = aim;
+                self.attack_with_result(&id, Some((target, cell, damage)), sight)
+            }
+            SliceOp::ClientImpact {
+                id,
+                shot,
+                target,
+                cell,
+                damage,
+            } => {
+                if let Some(index) = self.gameplay.bullets.iter().position(|bullet| {
+                    bullet.id == shot && bullet.owner_id == id && bullet.client_launch.is_some()
+                }) {
+                    self.gameplay.bullets.remove(index);
+                    self.apply_client_hit(&id, target, cell, damage, false);
+                }
+                Ok(())
+            }
             SliceOp::Reload { id } => self.reload(&id),
             SliceOp::SelectSlot { id, slot } => self.select_slot(&id, slot),
             SliceOp::Grant { id, weapon } => self.grant(&id, &weapon),
@@ -877,6 +1638,89 @@ impl Slice {
         applied?;
         self.applied_ops = self.applied_ops.saturating_add(1);
         Ok(())
+    }
+
+    fn sync_actor(&mut self, id: &str) {
+        let Some(fighter) = self.gameplay.players.get(id) else {
+            return;
+        };
+        if fighter.connected {
+            self.interest.connect(id);
+        } else {
+            self.interest.disconnect(id);
+        }
+        let alive = fighter.phase == LifePhase::Alive && fighter.hp > 0;
+        self.interest.upsert_actor(ActorPose {
+            id: id.to_string(),
+            x: fighter.x,
+            y: fighter.y,
+            aim: fighter.aim,
+            elevation: fighter.elevation,
+            running: fighter.running,
+            climb: fighter.climb,
+            head_level: head_level(&fighter.pack.head),
+            hp: fighter.hp,
+            alive,
+            shop_id: if fighter.inside && !fighter.shop_id.is_empty() {
+                Some(fighter.shop_id.clone())
+            } else {
+                None
+            },
+        });
+    }
+
+    /// Actor, drop, and projectile positions without rebuilding the terrain.
+    /// The 60 Hz tick uses this so a moving body is not held until the next
+    /// full snapshot.
+    pub fn publish_motion(&mut self) -> Vec<ViewPacket> {
+        let live: Vec<String> = self
+            .gameplay
+            .bullets
+            .iter()
+            .map(|bullet| bullet.id.clone())
+            .collect();
+        for id in self.shown_shots.clone() {
+            if !live.iter().any(|current| current == &id) {
+                self.interest.remove_projectile(&id);
+            }
+        }
+        self.shown_shots = live;
+        let live_drops: Vec<String> = self
+            .gameplay
+            .drops
+            .iter()
+            .map(|drop| drop.id.clone())
+            .collect();
+        for id in self.shown_drops.clone() {
+            if !live_drops.iter().any(|current| current == &id) {
+                self.interest.remove_drop(&id);
+            }
+        }
+        self.shown_drops = live_drops;
+        for drop in &self.gameplay.drops {
+            self.interest.upsert_drop(crate::DropPose {
+                id: drop.id.clone(),
+                x: drop.x,
+                y: drop.y,
+            });
+        }
+        for bullet in &self.gameplay.bullets {
+            self.interest.upsert_projectile(crate::ProjectilePose {
+                elevation: bullet.flight.zip(bullet.client_launch).map(|(f, launch)| {
+                    f[0] + (launch[2] - bullet.range_left.max(0.0)) * f[1].sin()
+                }),
+                id: bullet.id.clone(),
+                x: bullet.x,
+                y: bullet.y,
+                owner_id: bullet.owner_id.clone(),
+            });
+        }
+        let ids: Vec<String> = self.gameplay.players.keys().cloned().collect();
+        self.interest.forget_actors_except(&ids);
+        for id in ids {
+            self.sync_actor(&id);
+        }
+        self.interest.publish(self.gameplay.tick).packets
     }
 
     pub fn publish(&mut self) -> Vec<ViewPacket> {
@@ -944,6 +1788,9 @@ impl Slice {
         }
         for bullet in &self.gameplay.bullets {
             self.interest.upsert_projectile(crate::ProjectilePose {
+                elevation: bullet.flight.zip(bullet.client_launch).map(|(f, launch)| {
+                    f[0] + (launch[2] - bullet.range_left.max(0.0)) * f[1].sin()
+                }),
                 id: bullet.id.clone(),
                 x: bullet.x,
                 y: bullet.y,
@@ -965,6 +1812,9 @@ impl Slice {
                 x: fighter.x,
                 y: fighter.y,
                 aim: fighter.aim,
+                elevation: fighter.elevation,
+                running: fighter.running,
+                climb: fighter.climb,
                 head_level: head_level(&fighter.pack.head),
                 hp: fighter.hp,
                 alive,
@@ -978,14 +1828,20 @@ impl Slice {
         self.interest.publish(self.gameplay.tick).packets
     }
 
-    fn join(&mut self, id: &str) -> Result<(), &'static str> {
+    /// Immediate trusted-client input acknowledgement for one viewer.  Other
+    /// clients receive the shared state from the paced room broadcaster.
+    pub fn publish_viewer(&mut self, viewer_id: &str) -> Option<ViewPacket> {
+        self.interest.publish_viewer(viewer_id, self.gameplay.tick)
+    }
+
+    fn join(&mut self, id: &str, starting_gold: i32) -> Result<(), &'static str> {
         if let Some(fighter) = self.gameplay.players.get_mut(id) {
             fighter.connected = true;
             return Ok(());
         }
-        self.gameplay
-            .players
-            .insert(id.to_string(), fresh_fighter());
+        let mut fighter = fresh_fighter();
+        fighter.gold = starting_gold;
+        self.gameplay.players.insert(id.to_string(), fighter);
         Ok(())
     }
 
@@ -1026,6 +1882,9 @@ impl Slice {
         fighter.x = tile_x as f32 + 0.5;
         fighter.y = tile_y as f32 + 0.5;
         fighter.phase = LifePhase::Countdown;
+        fighter.elevation = 0.0;
+        fighter.running = false;
+        fighter.climb = 0;
         fighter.countdown_until_ms = until;
         fighter.hp = 0;
         fighter.move_x = 0.0;
@@ -1041,7 +1900,7 @@ impl Slice {
         aim: f32,
     ) -> Result<(), &'static str> {
         let fighter = self.gameplay.players.get_mut(id).ok_or("unknown_player")?;
-        if fighter.phase != LifePhase::Alive || fighter.hp <= 0 {
+        if fighter.phase != LifePhase::Alive || fighter.hp <= 0 || fighter.pack.dog_suppressed {
             return Err("move_blocked");
         }
         let moving = move_x.abs() + move_y.abs() >= STILL_EPSILON;
@@ -1053,6 +1912,10 @@ impl Slice {
             fighter.still_since_ms = None;
             fighter.still_ready = false;
         }
+        fighter.client_pose = false;
+        fighter.elevation = 0.0;
+        fighter.running = false;
+        fighter.climb = 0;
         fighter.move_x = move_x;
         fighter.move_y = move_y;
         fighter.aim = aim;
@@ -1060,16 +1923,23 @@ impl Slice {
     }
 
     fn melee(&mut self, id: &str) -> Result<(), &'static str> {
+        if self.gameplay.ceasefire {
+            return Err("global_ceasefire");
+        }
         let attacker = self
             .gameplay
             .players
             .get(id)
             .ok_or("unknown_player")?
             .clone();
+        if attacker.pack.dog_suppressed {
+            return Err("dog_suppressed");
+        }
         if attacker.phase != LifePhase::Alive || attacker.hp <= 0 {
             return Err("attack_blocked");
         }
-        let scale = outgoing_scale(&attacker, self.now_ms(), true);
+        let now_ms = self.now_ms();
+        let scale = outgoing_scale(&attacker, now_ms, true);
         let amount = settle_melee(bot_melee_base(&attacker).unwrap_or(KNIFE_DAMAGE), scale);
         let mut hit: Option<String> = None;
         for (pid, target) in &self.gameplay.players {
@@ -1105,6 +1975,12 @@ impl Slice {
             let died = new_hp <= 0 && target.phase == LifePhase::Alive;
             target.hp = new_hp;
             if died {
+                drop_inventory(
+                    target,
+                    &mut self.gameplay.drops,
+                    &mut self.gameplay.next_drop,
+                    now_ms,
+                );
                 target.gold = 0;
                 target.phase = LifePhase::Selecting;
                 target.invincible_until_ms = 0;
@@ -1140,6 +2016,18 @@ impl Slice {
     }
 
     fn attack(&mut self, id: &str) -> Result<(), &'static str> {
+        self.attack_with_result(id, None, None)
+    }
+
+    fn attack_with_result(
+        &mut self,
+        id: &str,
+        result: Option<(Option<String>, Option<[i32; 2]>, i32)>,
+        sight: Option<[f32; 4]>,
+    ) -> Result<(), &'static str> {
+        if self.gameplay.ceasefire {
+            return Err("global_ceasefire");
+        }
         let attacker = self
             .gameplay
             .players
@@ -1177,6 +2065,10 @@ impl Slice {
             if let Some(fighter) = self.gameplay.players.get_mut(id) {
                 fighter.last_attack_ms = now_ms;
             }
+            if let Some((target, cell, damage)) = result {
+                self.apply_client_hit(id, target, cell, damage, true);
+                return Ok(());
+            }
             return self.melee(id);
         }
         if attacker.ammo_in_mag == 0 {
@@ -1189,6 +2081,8 @@ impl Slice {
             persist_ammo(fighter);
         }
         let angles = self.shot_angles(attacker.aim, weapon);
+        let x = attacker.x + sight.map_or(0.0, |v| v[0]);
+        let y = attacker.y + sight.map_or(0.0, |v| v[2]);
         for angle in angles {
             let speed = weapon.bullet_speed;
             let serial = self.gameplay.next_bullet;
@@ -1196,13 +2090,17 @@ impl Slice {
             self.gameplay.bullets.push(Bullet {
                 id: format!("b-{serial}"),
                 owner_id: id.to_string(),
-                x: attacker.x,
-                y: attacker.y,
+                x,
+                y,
                 vx: angle.cos() * speed,
                 vy: angle.sin() * speed,
                 range_left: weapon.range,
                 damage: weapon.damage,
                 attacker_scale: scale,
+                client_launch: result
+                    .as_ref()
+                    .map(|_| [x, y, weapon.range]),
+                flight: sight.map(|v| [v[1], v[3]]),
             });
         }
         Ok(())
@@ -1299,8 +2197,9 @@ impl Slice {
             return vec![aim + self.uniform_deg(weapon.spread_deg.abs()).to_radians()];
         }
         let half = weapon.fan_deg.abs() * 0.5;
+        let sector = 2.0 * half / count as f32;
         (0..count)
-            .map(|_| aim + self.uniform_deg(half).to_radians())
+            .map(|i| aim + (-half + (i as f32 + 0.5) * sector + self.uniform_deg(sector * 0.5)).to_radians())
             .collect()
     }
 
@@ -1405,12 +2304,67 @@ impl Slice {
         }
     }
 
+    fn apply_client_hit(
+        &mut self,
+        owner: &str,
+        target: Option<String>,
+        cell: Option<[i32; 2]>,
+        damage: i32,
+        melee: bool,
+    ) {
+        if self.gameplay.ceasefire {
+            return;
+        }
+        if let Some([x, y]) = cell {
+            let amount = if melee {
+                self.gameplay
+                    .cells
+                    .iter()
+                    .find(|cell| cell.x == x && cell.y == y)
+                    .map_or(0, |cell| cell.hp)
+            } else {
+                damage
+            };
+            self.damage_cell(x, y, amount);
+        }
+        if let Some(target) = target {
+            if let Some(body) = self.gameplay.players.get(&target) {
+                if body.phase == LifePhase::Alive {
+                    let amount = if melee { damage.min(body.hp) } else { damage };
+                    self.apply_ranged_hit(&target, owner, amount);
+                }
+            }
+        }
+    }
+
+    pub fn client_combat_stats(&self, id: &str) -> Option<(i32, f32, u64)> {
+        let body = self.gameplay.players.get(id)?;
+        Some((
+            settle_melee(KNIFE_DAMAGE, outgoing_scale(body, self.now_ms(), true)),
+            armor_reduction(body),
+            body.invincible_until_ms.saturating_sub(self.now_ms()),
+        ))
+    }
+
     fn step_bullets(&mut self) {
         let dt = 1.0 / TICK_RATE_HZ as f32;
         let now_ms = self.now_ms();
         let mut incoming = std::mem::take(&mut self.gameplay.bullets);
         let mut keep = Vec::new();
         for mut bullet in incoming.drain(..) {
+            if bullet.client_launch.is_some() {
+                let speed = bullet.vx.hypot(bullet.vy);
+                let travel_dt = dt.min(bullet.range_left.max(0.0) / speed);
+                let horizontal = bullet.flight.map_or(1.0, |f| f[1].cos());
+                bullet.x += bullet.vx * travel_dt * horizontal;
+                bullet.y += bullet.vy * travel_dt * horizontal;
+                bullet.range_left -= speed * dt;
+                // Allow the owner time to report its final sweep after network transit.
+                if bullet.range_left > -speed * 2.0 {
+                    keep.push(bullet);
+                }
+                continue;
+            }
             let mut remove = false;
             for _ in 0..BULLET_SUBSTEPS {
                 let sub_dt = dt / BULLET_SUBSTEPS as f32;
@@ -1486,13 +2440,23 @@ impl Slice {
     }
 
     fn apply_ranged_hit(&mut self, target_id: &str, owner_id: &str, dealt: i32) {
+        let now_ms = self.now_ms();
+        if self.gameplay.ceasefire {
+            return;
+        }
         let Some(target) = self.gameplay.players.get_mut(target_id) else {
             return;
         };
-        target.hp -= dealt;
+        target.hp = target.hp.saturating_sub(dealt);
         let new_hp = target.hp;
         let died = new_hp <= 0 && target.phase == LifePhase::Alive;
         if died {
+            drop_inventory(
+                target,
+                &mut self.gameplay.drops,
+                &mut self.gameplay.next_drop,
+                now_ms,
+            );
             target.gold = 0;
             target.phase = LifePhase::Selecting;
             target.invincible_until_ms = 0;
@@ -1638,62 +2602,34 @@ impl Slice {
     fn resolve_regen(&mut self, now: u64) {
         let pending = std::mem::take(&mut self.gameplay.economy.pending);
         let mut remain = Vec::new();
-        let mut crushed = Vec::new();
         for bomb in pending {
             if now < bomb.ends_at_ms {
                 remain.push(bomb);
                 continue;
             }
-            let mut placed = Vec::new();
             for cell in &bomb.cells {
                 if !self.placeable_ground(cell.x, cell.y) {
                     continue;
                 }
-                self.restore_cell(cell.x, cell.y, &cell.kind);
-                placed.push((cell.x, cell.y));
-            }
-            for (id, fighter) in &self.gameplay.players {
-                if fighter.inside || fighter.hp <= 0 || fighter.phase != LifePhase::Alive {
+                // Regeneration must never kill a player. This matters most
+                // when a client is climbing onto a destructible box: its
+                // reported height can be between ground and the box top while
+                // the restore timer expires. Skip that cell for this cycle
+                // rather than creating an obstacle through the player.
+                let occupied = self.gameplay.players.values().any(|fighter| {
+                    !fighter.inside
+                        && fighter.hp > 0
+                        && fighter.phase == LifePhase::Alive
+                        && fighter.x.floor() as i32 == cell.x
+                        && fighter.y.floor() as i32 == cell.y
+                });
+                if occupied {
                     continue;
                 }
-                let tx = fighter.x.floor() as i32;
-                let ty = fighter.y.floor() as i32;
-                if placed.contains(&(tx, ty)) {
-                    crushed.push(id.clone());
-                }
+                self.restore_cell(cell.x, cell.y, &cell.kind);
             }
         }
         self.gameplay.economy.pending = remain;
-        crushed.sort();
-        crushed.dedup();
-        for id in crushed {
-            self.crush_player(&id);
-        }
-    }
-
-    fn crush_player(&mut self, id: &str) {
-        let crushed = {
-            let Some(fighter) = self.gameplay.players.get_mut(id) else {
-                return;
-            };
-            if fighter.hp <= 0 || fighter.phase != LifePhase::Alive || fighter.inside {
-                return;
-            }
-            fighter.hp = 0;
-            fighter.gold = 0;
-            fighter.phase = LifePhase::Selecting;
-            fighter.invincible_until_ms = 0;
-            fighter.move_x = 0.0;
-            fighter.move_y = 0.0;
-            clear_loadout(fighter);
-            true
-        };
-        if crushed {
-            self.gameplay.notes.push(SliceNote {
-                player_id: id.to_string(),
-                code: "crushed".to_string(),
-            });
-        }
     }
 
     fn restore_cell(&mut self, x: i32, y: i32, kind: &str) {
@@ -1716,7 +2652,7 @@ impl Slice {
         });
     }
 
-    fn placeable_ground(&self, x: i32, y: i32) -> bool {
+    pub(crate) fn placeable_ground(&self, x: i32, y: i32) -> bool {
         let (width, height) = self.map_span();
         if x <= 0 || y <= 0 || x + 1 >= width || y + 1 >= height {
             return false;
@@ -1761,13 +2697,27 @@ impl Slice {
         })
     }
 
+    pub fn set_no_fog(&mut self, enabled: bool) {
+        self.interest.set_no_fog(enabled);
+    }
+
+    pub(crate) fn show_world_without_fog(&self, viewer_id: &str) -> bool {
+        self.interest.no_fog()
+            && self
+                .gameplay
+                .players
+                .get(viewer_id)
+                .is_some_and(|body| !body.inside)
+    }
+
     pub fn visible_cells(&self, viewer_id: &str) -> Vec<Cell> {
         self.gameplay
             .cells
             .iter()
             .filter(|cell| {
                 (cell.hp > 0 || cell.kind == "water")
-                    && self.sees(viewer_id, cell.x as f32 + 0.5, cell.y as f32 + 0.5)
+                    && (self.show_world_without_fog(viewer_id)
+                        || self.sees(viewer_id, cell.x as f32 + 0.5, cell.y as f32 + 0.5))
             })
             .cloned()
             .collect()
@@ -1779,7 +2729,8 @@ impl Slice {
             .pending
             .iter()
             .filter(|bomb| {
-                self.sees(viewer_id, bomb.x, bomb.y)
+                self.show_world_without_fog(viewer_id)
+                    || self.sees(viewer_id, bomb.x, bomb.y)
                     || bomb
                         .cells
                         .iter()
@@ -2036,7 +2987,6 @@ impl Slice {
             if let Some(fighter) = self.gameplay.players.get_mut(&id) {
                 fighter.phase = LifePhase::Alive;
                 fighter.hp = INITIAL_HP;
-                fighter.gold = 0;
                 fighter.invincible_until_ms = now_ms.saturating_add(INVINCIBLE_MS);
             }
         }
@@ -2053,6 +3003,7 @@ impl Slice {
             self.move_one(&id);
         }
         self.step_bullets();
+        self.expire_death_boxes(now_ms);
         self.pick_up();
         self.last_tick_ns = started.elapsed().as_nanos();
     }
@@ -2119,7 +3070,7 @@ impl Slice {
         let Some(player) = self.gameplay.players.get(id) else {
             return;
         };
-        if player.hp <= 0 || (player.channel_until_ms > 0 && !player.inside) {
+        if player.client_pose || player.hp <= 0 || (player.channel_until_ms > 0 && !player.inside) {
             return;
         }
         let inside = player.inside;
@@ -2216,6 +3167,7 @@ impl Slice {
             let serial = self.gameplay.next_drop.max(1);
             self.gameplay.next_drop = serial.saturating_add(1);
             self.gameplay.drops.push(GroundDrop {
+                contents: None,
                 id: format!("d-{serial}"),
                 drop_type: drop_type.to_string(),
                 amount,
@@ -2224,6 +3176,7 @@ impl Slice {
                 tile_x: x,
                 tile_y: y,
                 spawned_at_ms: now,
+                death_box_timer: None,
             });
         }
     }
@@ -2233,9 +3186,35 @@ impl Slice {
         bits as f32 / 16777216.0
     }
 
+    fn expire_death_boxes(&mut self, now_ms: u64) {
+        let players = &self.gameplay.players;
+        self.gameplay.drops.retain_mut(|drop| {
+            if drop.contents.is_none() { return true; }
+            // Older saves always recorded zero for the spawn time of death boxes.
+            let timer = drop.death_box_timer.get_or_insert_with(|| {
+                drop.spawned_at_ms = now_ms;
+                DeathBoxTimer { unattended_since_ms: Some(now_ms) }
+            });
+            if now_ms.saturating_sub(drop.spawned_at_ms) >= DEATH_BOX_MAX_MS {
+                return false;
+            }
+            let nearby = players.values().any(|p| {
+                p.connected && !p.is_bot && p.hp > 0 && p.phase == LifePhase::Alive && !p.inside
+                    && (p.x - drop.x).hypot(p.y - drop.y) <= DEATH_BOX_RADIUS
+            });
+            if nearby {
+                timer.unattended_since_ms = None;
+                return true;
+            }
+            let since = *timer.unattended_since_ms.get_or_insert(now_ms);
+            now_ms.saturating_sub(since) < DEATH_BOX_UNATTENDED_MS
+        });
+    }
+
     fn pick_up(&mut self) {
         let now = self.now_ms();
-        let pending: Vec<GroundDrop> = self.gameplay.drops.clone();
+        let pending: Vec<GroundDrop> = self.gameplay.drops.iter()
+            .filter(|drop| drop.contents.is_none()).cloned().collect();
         let mut gone = Vec::new();
         for drop in pending {
             if now.saturating_sub(drop.spawned_at_ms) < PICKUP_GRACE_MS {
@@ -2267,6 +3246,100 @@ impl Slice {
 
     fn begin_use(&mut self, id: &str, item: &str) -> Result<(), &'static str> {
         let fighter = self.gameplay.players.get_mut(id).ok_or("unknown_player")?;
+        if let Some(request) = item.strip_prefix("equipSpare:") {
+            if fighter.hp <= 0 || fighter.phase != LifePhase::Alive { return Err("cannot_use"); }
+            let (version, key) = request.split_once(':').ok_or("loot_unavailable")?;
+            let mut spare = fighter.pack.spare.take().ok_or("loot_unavailable")?;
+            let result = if version.parse::<u64>().ok() == Some(spare.revision) {
+                spare.take_selected(fighter, key)
+            } else { Err("loot_changed") };
+            fighter.pack.spare = Some(spare);
+            return result;
+        }
+        if let Some(box_id) = item.strip_prefix("loot:") {
+            let mut parts = box_id.splitn(3, ':');
+            let box_id = parts.next().unwrap_or_default();
+            let version = parts.next();
+            if fighter.hp <= 0 || fighter.phase != LifePhase::Alive || fighter.inside {
+                return Err("loot_unavailable");
+            }
+            let i = self
+                .gameplay
+                .drops
+                .iter()
+                .position(|d| {
+                    d.id == box_id
+                        && d.contents.is_some()
+                        && (d.x - fighter.x).hypot(d.y - fighter.y) <= PICKUP_RADIUS
+                })
+                .ok_or("loot_unavailable")?;
+            let contents = self.gameplay.drops[i].contents.as_mut().unwrap();
+            if let Some(version) = version {
+                if version.parse::<u64>().ok() != Some(contents.revision) { return Err("loot_changed"); }
+                let key = parts.next().ok_or("loot_unavailable")?;
+                if let Some(key) = key.strip_prefix("stow/") {
+                    contents.stow(fighter, key)?;
+                } else {
+                    contents.take_selected(fighter, key)?;
+                }
+                if contents.items.is_empty() && contents.guns.is_empty() { self.gameplay.drops.remove(i); }
+                return Ok(());
+            }
+            contents.revision += 1;
+            contents.items.retain(|name, count| {
+                let slot = match name.as_str() {
+                    "pie" => Some(&mut fighter.pack.pie),
+                    "wine" => Some(&mut fighter.pack.wine),
+                    "baked_apple" => Some(&mut fighter.pack.baked_apple),
+                    _ => None,
+                };
+                if let Some(slot) = slot {
+                    *slot = slot.saturating_add(*count);
+                } else if name.starts_with("head_") || name.starts_with("body_") {
+                    let armor = if name.starts_with("head_") {
+                        &mut fighter.pack.head
+                    } else {
+                        &mut fighter.pack.body
+                    };
+                    if !armor.is_empty() {
+                        return true;
+                    }
+                    armor.clone_from(name);
+                } else {
+                    grant_loot(fighter, name, *count);
+                }
+                false
+            });
+            persist_ammo(fighter);
+            contents.guns.retain(|(name, mag, reserve)| {
+                let secondary = weapon_by_id(name).is_some_and(|w| w.slot == 2);
+                let (slot, m, r) = if secondary {
+                    (
+                        &mut fighter.secondary,
+                        &mut fighter.secondary_mag,
+                        &mut fighter.secondary_reserve,
+                    )
+                } else {
+                    (
+                        &mut fighter.primary,
+                        &mut fighter.primary_mag,
+                        &mut fighter.primary_reserve,
+                    )
+                };
+                if !slot.is_empty() {
+                    return true;
+                }
+                slot.clone_from(name);
+                *m = *mag;
+                *r = *reserve;
+                false
+            });
+            sync_ammo(fighter);
+            if contents.items.is_empty() && contents.guns.is_empty() {
+                self.gameplay.drops.remove(i);
+            }
+            return Ok(());
+        }
         if fighter.hp <= 0 || fighter.phase != LifePhase::Alive {
             return Err("cannot_use");
         }
@@ -2323,6 +3396,12 @@ impl Slice {
             }
             advance_food(fighter, step_ms, now_ms);
             if fighter.hp <= 0 {
+                drop_inventory(
+                    fighter,
+                    &mut self.gameplay.drops,
+                    &mut self.gameplay.next_drop,
+                    now_ms,
+                );
                 fighter.gold = 0;
                 fighter.phase = LifePhase::Selecting;
                 fighter.invincible_until_ms = 0;
@@ -2334,7 +3413,7 @@ impl Slice {
     }
 
     fn tick_satiety(&mut self) {
-        let now = self.now_ms();
+        let now_ms = self.now_ms();
         let ids: Vec<String> = self.gameplay.players.keys().cloned().collect();
         for id in ids {
             let Some(fighter) = self.gameplay.players.get_mut(&id) else {
@@ -2343,8 +3422,14 @@ impl Slice {
             if fighter.hp <= 0 || fighter.phase != LifePhase::Alive {
                 continue;
             }
-            advance_satiety(fighter, now);
+            advance_satiety(fighter, now_ms);
             if fighter.hp <= 0 {
+                drop_inventory(
+                    fighter,
+                    &mut self.gameplay.drops,
+                    &mut self.gameplay.next_drop,
+                    now_ms,
+                );
                 fighter.gold = 0;
                 fighter.phase = LifePhase::Selecting;
                 fighter.invincible_until_ms = 0;
@@ -2587,6 +3672,9 @@ impl Slice {
                 fighter.x = shop.w as f32 * 0.5;
                 fighter.y = shop.h as f32 * 0.5;
                 fighter.inside = true;
+                fighter.elevation = 0.0;
+                fighter.running = false;
+                fighter.climb = 0;
                 fighter.shop_id = shop.id.clone();
                 fighter.channel_until_ms = 0;
                 fighter.entered_ms = now;
@@ -2681,6 +3769,42 @@ impl Slice {
         fighter.move_x = 0.0;
         fighter.move_y = 0.0;
         Ok(())
+    }
+
+    pub fn shop_view(&self, id: &str) -> Value {
+        let Some(body) = self.gameplay.players.get(id) else {
+            return Value::Null;
+        };
+        if !body.inside {
+            return json!({
+                "channelMs": body.channel_until_ms.saturating_sub(self.now_ms()),
+                "stillReady": body.still_ready,
+                "nearDoor": body.hp > 0 && self.nearest_door(body.x, body.y).is_some(),
+            });
+        }
+        let Some(shop) = self
+            .gameplay
+            .shops
+            .iter()
+            .find(|shop| shop.id == body.shop_id)
+        else {
+            return Value::Null;
+        };
+        let mut near = None;
+        let merchants: Vec<_> = (0..4)
+            .map(|index| {
+                let (x, y) = merchant_at(index, shop.w, shop.h);
+                if (body.x - x).hypot(body.y - y) <= DOOR_RADIUS {
+                    near = Some(index);
+                }
+                json!({"id": index, "x": x + shop.x as f32, "y": y + shop.y as f32})
+            })
+            .collect();
+        json!({
+            "merchants": merchants, "near": near,
+            "primary": body.primary, "secondary": body.secondary,
+            "apple": body.pack.apple, "grass": body.pack.grass, "wood": body.pack.wood,
+        })
     }
 
     fn shop_buy(&mut self, id: &str, item: &str) -> Result<(), &'static str> {
@@ -2882,7 +4006,9 @@ impl Slice {
         self.place_shops();
         self.gameplay.economy = fresh_economy(&self.gameplay.cells);
         let world = self.gameplay.world_id.clone();
+        let no_fog = self.interest.no_fog();
         self.interest = Interest::new(world, width as u32, height as u32);
+        self.interest.set_no_fog(no_fog);
         Ok(())
     }
 
@@ -3043,6 +4169,34 @@ pub fn settle_melee(base: i32, attacker_scale: f32) -> i32 {
     dealt.round().max(1.0) as i32
 }
 
+fn client_pose_disabled(enabled: &bool) -> bool {
+    !enabled
+}
+
+fn elevation_is_zero(value: &f32) -> bool {
+    *value == 0.0
+}
+
+fn climb_is_zero(value: &i8) -> bool {
+    *value == 0
+}
+
+fn restore_activity_loadout(fighter: &mut Fighter) {
+    let Some(saved) = fighter.activity_loadout.take() else {
+        return;
+    };
+    fighter.hp = saved.hp.max(1);
+    fighter.active_slot = saved.active_slot;
+    fighter.primary = saved.primary;
+    fighter.secondary = saved.secondary;
+    fighter.ammo_in_mag = saved.ammo_in_mag;
+    fighter.ammo_reserve = saved.ammo_reserve;
+    fighter.primary_mag = saved.primary_mag;
+    fighter.primary_reserve = saved.primary_reserve;
+    fighter.secondary_mag = saved.secondary_mag;
+    fighter.secondary_reserve = saved.secondary_reserve;
+}
+
 fn fresh_fighter() -> Fighter {
     Fighter {
         x: 0.0,
@@ -3050,6 +4204,10 @@ fn fresh_fighter() -> Fighter {
         aim: 0.0,
         move_x: 0.0,
         move_y: 0.0,
+        client_pose: false,
+        elevation: 0.0,
+        running: false,
+        climb: 0,
         hp: 0,
         gold: 0,
         phase: LifePhase::Selecting,
@@ -3081,6 +4239,7 @@ fn fresh_fighter() -> Fighter {
         return_y: 0.0,
         still_since_ms: None,
         still_ready: false,
+        activity_loadout: None,
     }
 }
 
@@ -3159,46 +4318,48 @@ fn merchant_at(kind: u8, w: i32, h: i32) -> (f32, f32) {
     let ix = corner_inset(width);
     let iy = corner_inset(height);
     match kind {
-        0 => (ix, iy),
-        1 => (width - ix, iy),
-        2 => (ix, height - iy),
-        _ => (width - ix, height - iy),
+        0 => (width - ix, (iy + 3.0).min(height * 0.5 - 1.0)),
+        1 => (ix, (iy + 3.0).min(height * 0.5 - 1.0)),
+        2 => (width - ix, height - iy),
+        _ => (ix, height - iy),
     }
 }
 
+const SHOP_OFFERS: &[(&str, i32, &str, &str, i32, u8)] = &[
+    ("medkit", 12, "heal", "", 30, 2),
+    ("bread", 6, "heal_food", "", 20, 3),
+    ("buy_pistol", 12, "weapon", "pistol", 0, 0),
+    ("buy_smg", 21, "weapon", "smg", 0, 0),
+    ("buy_rifle", 30, "weapon", "rifle", 0, 0),
+    ("buy_slug_shotgun", 36, "weapon", "slug_shotgun", 0, 0),
+    ("buy_shotgun", 36, "weapon", "shotgun", 0, 0),
+    ("buy_sniper", 45, "weapon", "sniper", 0, 0),
+    ("ammo_pistol", 3, "ammo", "pistol", 40, 0),
+    ("ammo_smg", 3, "ammo", "smg", 40, 0),
+    ("ammo_rifle", 6, "ammo", "rifle", 50, 0),
+    ("ammo_sniper", 6, "ammo", "sniper", 10, 0),
+    ("ammo_slug_shotgun", 6, "ammo", "slug_shotgun", 8, 0),
+    ("ammo_shotgun", 6, "ammo", "shotgun", 8, 0),
+    ("head_1", 50, "armor", "head_1", 0, 1),
+    ("head_2", 50, "armor", "head_2", 0, 1),
+    ("head_3", 50, "armor", "head_3", 0, 1),
+    ("body_1", 50, "armor", "body_1", 0, 1),
+    ("body_2", 50, "armor", "body_2", 0, 1),
+    ("body_3", 50, "armor", "body_3", 0, 1),
+    ("craft_pie", 1, "craft", "pie", 0, 3),
+    ("craft_wine", 1, "craft", "wine", 0, 3),
+    ("craft_baked", 1, "craft", "bakedApple", 0, 3),
+];
+
 fn shop_offer(id: &str) -> Option<Offer> {
-    let row = match id {
-        "medkit" => (12, "heal", "", 30, 3),
-        "bread" => (6, "heal_food", "", 20, 3),
-        "buy_pistol" => (12, "weapon", "pistol", 0, 0),
-        "buy_smg" => (21, "weapon", "smg", 0, 0),
-        "buy_rifle" => (30, "weapon", "rifle", 0, 0),
-        "buy_slug_shotgun" => (36, "weapon", "slug_shotgun", 0, 0),
-        "buy_shotgun" => (36, "weapon", "shotgun", 0, 0),
-        "buy_sniper" => (45, "weapon", "sniper", 0, 0),
-        "ammo_pistol" => (3, "ammo", "pistol", 40, 2),
-        "ammo_smg" => (3, "ammo", "smg", 40, 2),
-        "ammo_rifle" => (6, "ammo", "rifle", 50, 2),
-        "ammo_sniper" => (6, "ammo", "sniper", 10, 2),
-        "ammo_slug_shotgun" => (6, "ammo", "slug_shotgun", 8, 2),
-        "ammo_shotgun" => (6, "ammo", "shotgun", 8, 2),
-        "head_1" => (50, "armor", "head_1", 0, 1),
-        "head_2" => (50, "armor", "head_2", 0, 1),
-        "head_3" => (50, "armor", "head_3", 0, 1),
-        "body_1" => (50, "armor", "body_1", 0, 1),
-        "body_2" => (50, "armor", "body_2", 0, 1),
-        "body_3" => (50, "armor", "body_3", 0, 1),
-        "craft_pie" => (1, "craft", "pie", 0, 3),
-        "craft_wine" => (1, "craft", "wine", 0, 3),
-        "craft_baked" => (1, "craft", "bakedApple", 0, 3),
-        _ => return None,
-    };
+    let (_, price, effect, weapon, amount, merchant) =
+        SHOP_OFFERS.iter().copied().find(|row| row.0 == id)?;
     Some(Offer {
-        price: row.0,
-        effect: row.1,
-        weapon: row.2,
-        amount: row.3,
-        merchant: Some(row.4),
+        price,
+        effect,
+        weapon,
+        amount,
+        merchant: Some(merchant),
     })
 }
 
@@ -3559,6 +4720,98 @@ pub fn command_from_message(player_id: &str, value: &Value) -> Result<SliceOp, &
             move_y: value.get("moveY").and_then(Value::as_f64).unwrap_or(0.0) as f32,
             aim: value.get("aim").and_then(Value::as_f64).unwrap_or(0.0) as f32,
         }),
+        "clientPose" => {
+            let number = |key: &str| {
+                value
+                    .get(key)
+                    .and_then(Value::as_f64)
+                    .map(|value| value as f32)
+                    .filter(|value| value.is_finite())
+                    .ok_or("bad_message")
+            };
+            Ok(SliceOp::ClientPose {
+                id: player_id.to_string(),
+                x: number("x")?,
+                y: number("y")?,
+                aim: number("aim")?,
+                moving: value
+                    .get("moving")
+                    .and_then(Value::as_bool)
+                    .ok_or("bad_message")?,
+                inside: value
+                    .get("inside")
+                    .and_then(Value::as_bool)
+                    .ok_or("bad_message")?,
+                elevation: if value.get("elevation").is_some() {
+                    number("elevation")?
+                } else {
+                    0.0
+                },
+                running: value.get("running").and_then(Value::as_bool).unwrap_or(false),
+                climb: value
+                    .get("climb")
+                    .and_then(Value::as_i64)
+                    .unwrap_or(0)
+                    .signum() as i8,
+            })
+        }
+        "clientAttack" | "clientImpact" => {
+            let target = value
+                .get("target")
+                .and_then(Value::as_str)
+                .map(str::to_string);
+            let cell = value
+                .get("cell")
+                .and_then(Value::as_array)
+                .and_then(|cell| Some([whole_i32(cell.first()?)?, whole_i32(cell.get(1)?)?]));
+            let damage = value
+                .get("damage")
+                .and_then(whole_i32)
+                .ok_or("bad_message")?;
+            let id = player_id.to_string();
+            if kind == "clientAttack" {
+                let aim = value
+                    .get("aim")
+                    .and_then(Value::as_f64)
+                    .ok_or("bad_message")? as f32;
+                if !aim.is_finite() {
+                    return Err("bad_message");
+                }
+                let sight = value.get("sight").map(|v| {
+                    let a = v.as_array().filter(|a| a.len() == 4).ok_or("bad_message")?;
+                    let mut out = [0.0_f32; 4];
+                    for (i, n) in a.iter().enumerate() {
+                        out[i] = n.as_f64().ok_or("bad_message")? as f32;
+                    }
+                    if !out.iter().all(|n| n.is_finite()) || out[0].hypot(out[2]) > 2.0
+                        || out[1] < 0.0 || out[1] > 100.0 || out[3].abs() > std::f32::consts::FRAC_PI_2 {
+                        return Err("bad_message");
+                    }
+                    Ok(out)
+                }).transpose()?;
+                Ok(SliceOp::ClientAttack {
+                    sight,
+                    id,
+                    aim,
+                    target,
+                    cell,
+                    damage,
+                })
+            } else {
+                let shot = value
+                    .get("shot")
+                    .and_then(Value::as_str)
+                    .ok_or("bad_message")?
+                    .to_string();
+                Ok(SliceOp::ClientImpact {
+                    id,
+                    shot,
+                    target,
+                    cell,
+                    damage,
+                })
+            }
+        }
         "attack" => Ok(SliceOp::Attack {
             id: player_id.to_string(),
         }),
@@ -3637,29 +4890,16 @@ impl SliceLog {
     }
 
     pub fn save_snapshot(&self, slice: &Slice) -> io::Result<()> {
-        let body = serde_json::to_vec_pretty(&SnapshotFile {
-            gameplay: slice.gameplay().clone(),
-            next_event_seq: slice.next_event_seq(),
-            applied_ops: slice.applied_ops(),
-        })?;
-        let tmp = self.dir.join("slice.json.tmp");
-        let dest = self.dir.join("slice.json");
-        {
-            let mut file = File::create(&tmp)?;
-            file.write_all(&body)?;
-            file.sync_all()?;
-        }
-        let read_back = fs::read(&tmp)?;
-        if read_back != body {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "snapshot mismatch",
-            ));
-        }
-        if dest.exists() {
-            fs::remove_file(&dest)?;
-        }
-        fs::rename(&tmp, &dest)
+        save_snapshot_file(&self.dir, slice)
+    }
+
+    /// The live development loop keeps ticks and activity changes in memory.
+    /// Its closing state is the replay base, using the existing resume marker.
+    pub fn save_checkpoint(&self, slice: &Slice) -> io::Result<()> {
+        let staged_log = self.dir.join("replay.checkpoint.tmp");
+        write_resume_log(&staged_log, slice.applied_ops())?;
+        self.save_snapshot(slice)?;
+        fs::rename(&staged_log, self.dir.join("replay.log"))
     }
 
     pub fn queued_bytes(&self) -> u64 {
@@ -3725,15 +4965,7 @@ pub fn replay_all(dir: &Path, world_id: &str) -> io::Result<Slice> {
 
 fn replay_ops(dir: &Path, world_id: &str, ops: Vec<SliceOp>) -> io::Result<Slice> {
     if let Some(SliceOp::Resume { included_ops }) = ops.first().cloned() {
-        let file = read_snapshot(dir)
-            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "resume_without_snapshot"))?;
-        if file.applied_ops != included_ops || file.gameplay.world_id != world_id {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "replay_mismatch",
-            ));
-        }
-        let mut slice = Slice::from_saved(file.gameplay, file.applied_ops, file.next_event_seq);
+        let mut slice = load_resume_slice(dir, world_id, included_ops)?;
         for op in ops.into_iter().skip(1) {
             slice
                 .apply(op)
@@ -3742,6 +4974,15 @@ fn replay_ops(dir: &Path, world_id: &str, ops: Vec<SliceOp>) -> io::Result<Slice
         return Ok(slice);
     }
     apply_fresh(world_id, &ops)
+}
+
+fn load_resume_slice(dir: &Path, world_id: &str, included_ops: u64) -> io::Result<Slice> {
+    let file = read_snapshot(dir)
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "resume_without_snapshot"))?;
+    if file.applied_ops != included_ops || file.gameplay.world_id != world_id {
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "replay_mismatch"));
+    }
+    Ok(Slice::from_saved(file.gameplay, file.applied_ops, file.next_event_seq))
 }
 
 fn apply_fresh(world_id: &str, ops: &[SliceOp]) -> io::Result<Slice> {
@@ -3766,15 +5007,7 @@ pub fn compact_verified(dir: &Path, world_id: &str) -> io::Result<Slice> {
     let slice = recover(dir, world_id)?;
     save_snapshot_file(dir, &slice)?;
     let next = dir.join("replay.next.log");
-    {
-        let mut file = File::create(&next)?;
-        let line = serde_json::to_string(&SliceOp::Resume {
-            included_ops: slice.applied_ops(),
-        })
-        .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
-        writeln!(file, "{line}")?;
-        file.sync_all()?;
-    }
+    write_resume_log(&next, slice.applied_ops())?;
     let prev = dir.join("replay.prev.log");
     let older = dir.join("replay.prev2.log");
     if prev.exists() {
@@ -3791,6 +5024,13 @@ pub fn compact_verified(dir: &Path, world_id: &str) -> io::Result<Slice> {
     }
     let _ = fs::remove_file(&older);
     Ok(checked)
+}
+
+fn write_resume_log(path: &Path, included_ops: u64) -> io::Result<()> {
+    let mut file = File::create(path)?;
+    let line = serde_json::to_string(&SliceOp::Resume { included_ops })?;
+    writeln!(file, "{line}")?;
+    file.sync_all()
 }
 
 fn save_snapshot_file(dir: &Path, slice: &Slice) -> io::Result<()> {
@@ -3838,8 +5078,24 @@ pub fn replay_prefix(dir: &Path, world_id: &str, ops: u64) -> io::Result<Slice> 
 }
 
 pub fn replay_through_tick(dir: &Path, world_id: &str, tick: u64) -> io::Result<Slice> {
-    let mut slice = Slice::new(world_id);
-    for op in read_ops(dir)? {
+    let mut ops = read_ops(dir)?.into_iter().peekable();
+    let mut slice = if let Some(SliceOp::Resume { included_ops }) = ops.peek() {
+        let resumed = load_resume_slice(dir, world_id, *included_ops)?;
+        ops.next();
+        if tick < resumed.gameplay.tick {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "tick_before_checkpoint",
+            ));
+        }
+        if tick == resumed.gameplay.tick {
+            return Ok(resumed);
+        }
+        resumed
+    } else {
+        Slice::new(world_id)
+    };
+    for op in ops {
         let finished = matches!(op, SliceOp::Tick) && slice.gameplay.tick + 1 == tick;
         slice
             .apply(op)
@@ -3922,6 +5178,56 @@ mod tests {
             slice.apply(SliceOp::Tick).unwrap();
         }
         panic!("invulnerability did not end");
+    }
+
+    #[test]
+    fn dev_map_displays_each_structure_in_both_build_states() {
+        let assets = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../assets");
+        let tiles = crate::load_tile_file(&assets.join("config/colors.json")).unwrap();
+        let png = fs::read(assets.join("maps/map_20260731_121503.png")).unwrap();
+        let grid = crate::decode_grid(&png, &tiles).unwrap();
+        let mut slice = Slice::new("map_20260731_121503");
+        slice.apply(SliceOp::LoadMap {
+            id: "map_20260731_121503".into(),
+            width: grid.width as i32,
+            height: grid.height as i32,
+            terrain: terrain_codes(&grid),
+        }).unwrap();
+        let mut activity = crate::PlanetDefenseActivity::new();
+        activity.enable_developer_build_mode();
+        activity.configure_ship(grid.width as i32, grid.height as i32, 1);
+        activity.advance_to(crate::PREPARE_MS);
+        activity.developer_seed_structure_showcase(|x, y| slice.placeable_ground(x, y));
+        let rows = activity.view().structures;
+        assert_eq!(rows.len(), 12);
+        // Check a walkable approach to each station with all twelve footprints occupied.
+        let mut occupied = std::collections::HashSet::new();
+        for row in &rows {
+            let span = if matches!(row.kind, crate::StructureKind::ArmorPiercingCannon | crate::StructureKind::CloseDefenseGun) { 2 } else { 1 };
+            for x in row.x..row.x + span {
+                for y in row.y..row.y + span {
+                    assert!(slice.placeable_ground(x, y) && occupied.insert((x, y)));
+                }
+            }
+        }
+        let mut reachable = std::collections::HashSet::from([(50, 50)]);
+        let mut frontier = vec![(50, 50)];
+        while let Some((x, y)) = frontier.pop() {
+            for cell in [(x-1,y),(x+1,y),(x,y-1),(x,y+1)] {
+                if !occupied.contains(&cell) && slice.placeable_ground(cell.0,cell.1) && reachable.insert(cell) {
+                    frontier.push(cell);
+                }
+            }
+        }
+        for row in &rows {
+            assert!([(row.x-1,row.y),(row.x,row.y-1),(row.x+1,row.y),(row.x,row.y+1)].iter().any(|p| reachable.contains(p)), "unreachable {:?}",row.kind);
+            for other in rows.iter().filter(|s| s.id != row.id) {
+                assert!((row.x-other.x).pow(2)+(row.y-other.y).pow(2) >= 36);
+            }
+        }
+        for row in &rows {
+            assert_eq!(rows.iter().filter(|s| s.kind == row.kind && s.complete == row.complete).count(), 1);
+        }
     }
 
     #[test]
@@ -4366,6 +5672,8 @@ mod tests {
             range_left: 10.0,
             damage: 10,
             attacker_scale: 1.0,
+            client_launch: None,
+            flight: None,
         });
         slice
             .apply(SliceOp::Input {
@@ -4539,6 +5847,7 @@ mod tests {
         let mut slice = Slice::new("map_test");
         activate(&mut slice, "west", 2, 2);
         slice.gameplay.drops.push(GroundDrop {
+            contents: None,
             id: "d-hidden".into(),
             drop_type: "gold".into(),
             amount: 2,
@@ -4547,6 +5856,7 @@ mod tests {
             tile_x: 9,
             tile_y: 2,
             spawned_at_ms: 0,
+            death_box_timer: None,
         });
         slice
             .apply(SliceOp::Input {
@@ -4704,6 +6014,7 @@ mod tests {
                 piece: "body_3".into(),
             })
             .unwrap();
+        let start_y = slice.gameplay.players["a"].y;
         slice
             .apply(SliceOp::Input {
                 id: "a".into(),
@@ -4716,7 +6027,166 @@ mod tests {
             slice.apply(SliceOp::Tick).unwrap();
         }
         let y = slice.gameplay.players["a"].y;
-        assert!((y - 7.05).abs() < 0.05, "y={y}");
+        let expected = start_y + SPEED * 0.91;
+        assert!((y - expected).abs() < 0.01, "y={y}, expected={expected}");
+    }
+
+    #[test]
+    fn death_box_unattended_timer_restarts_when_a_player_returns() {
+        let mut slice = Slice::new("map_test");
+        activate(&mut slice, "owner", 2, 2);
+        activate(&mut slice, "visitor", 3, 2);
+        slice.gameplay.players.get_mut("visitor").unwrap().x = 20.0;
+        assert!(slice.activity_damage_player("owner", 999));
+        let start = slice.now_ms();
+        slice.expire_death_boxes(start + 59_999);
+        assert_eq!(slice.gameplay.drops.len(), 1);
+        slice.gameplay.players.get_mut("visitor").unwrap().x = 3.0;
+        slice.expire_death_boxes(start + 60_000);
+        slice.gameplay.players.get_mut("visitor").unwrap().connected = false;
+        slice.expire_death_boxes(start + 61_000);
+        slice.expire_death_boxes(start + 120_999);
+        assert_eq!(slice.gameplay.drops.len(), 1);
+        slice.expire_death_boxes(start + 121_000);
+        assert!(slice.gameplay.drops.is_empty());
+    }
+
+    #[test]
+    fn death_box_expires_at_three_minutes_even_with_a_looter() {
+        let mut slice = Slice::new("map_test");
+        activate(&mut slice, "owner", 2, 2);
+        activate(&mut slice, "visitor", 3, 2);
+        assert!(slice.activity_damage_player("owner", 999));
+        let start = slice.now_ms();
+        assert_eq!(slice.gameplay.drops[0].spawned_at_ms, start);
+        slice.expire_death_boxes(start + 179_999);
+        assert_eq!(slice.gameplay.drops.len(), 1);
+        slice.expire_death_boxes(start + 180_000);
+        assert!(slice.gameplay.drops.is_empty());
+    }
+
+    #[test]
+    fn shotgun_resource_hits_break_grass_and_crates_once() {
+        for (kind, loot) in [("grass", "grass"), ("crate", "gold")] {
+            let mut slice = Slice::new("map_test");
+            activate(&mut slice, "a", 2, 2);
+            arm(&mut slice, "a", "shotgun");
+            slice.gameplay.cells.retain(|cell| (cell.x,cell.y) != (3,2));
+            slice.gameplay.cells.push(Cell { x:3, y:2, kind:kind.into(), hp:regen_hp(kind) });
+            slice.attack_with_result("a", Some((None,None,0)), None).unwrap();
+            for bullet in slice.gameplay.bullets.clone() {
+                let message = json!({"type":"clientImpact","shot":bullet.id,"cell":[3,2],"damage":40});
+                slice.apply(command_from_message("a",&message).unwrap()).unwrap();
+            }
+            assert_eq!(slice.gameplay.cells.iter().find(|c| (c.x,c.y)==(3,2)).unwrap().hp, 0);
+            let amount: u32 = slice.gameplay.drops.iter().filter(|d| d.drop_type == loot).map(|d| d.amount).sum();
+            assert_eq!(amount, if kind == "grass" {1} else {2});
+        }
+    }
+
+    #[test]
+    fn aimed_shot_keeps_its_pitch_until_impact() {
+        let mut slice = Slice::new("map_test");
+        activate(&mut slice, "a", 2, 2);
+        arm(&mut slice,"a","shotgun");
+        let msg = json!({"type":"clientAttack","aim":0,"damage":0,"sight":[0.16,1.5,0,1.2]});
+        slice.apply(command_from_message("a",&msg).unwrap()).unwrap();
+        assert_eq!(slice.gameplay.bullets.len(),6);
+        for bullet in &slice.gameplay.bullets {
+            assert_eq!(bullet.flight,Some([1.5,1.2]));
+            assert!((bullet.x - slice.gameplay.players["a"].x - 0.16).abs() < 0.001);
+        }
+        slice.step_bullets();
+        for bullet in &slice.gameplay.bullets {
+            let [x,y,range] = bullet.client_launch.unwrap();
+            let distance = range - bullet.range_left;
+            assert!(((bullet.x-x).hypot(bullet.y-y) - distance*1.2_f32.cos()).abs() < 0.001);
+        }
+    }
+
+    #[test]
+    fn shotgun_trigger_spends_one_shell_and_distributes_six_pellets() {
+        for (id, count) in [("shotgun", 6), ("slug_shotgun", 1)] {
+            let mut slice = Slice::new("map_test");
+            activate(&mut slice, "a", 2, 2);
+            arm(&mut slice, "a", id);
+            let before = slice.gameplay.players["a"].ammo_in_mag;
+            let aim = slice.gameplay.players["a"].aim;
+            slice.attack_with_result("a", Some((None, None, 0)), None).unwrap();
+            assert_eq!(slice.gameplay.players["a"].ammo_in_mag, before - 1);
+            assert_eq!(slice.gameplay.bullets.len(), count);
+            for (i, pellet) in slice.gameplay.bullets.iter().enumerate() {
+                assert!(pellet.client_launch.is_some());
+                if count == 6 {
+                    let angle = (pellet.vy.atan2(pellet.vx) - aim).to_degrees();
+                    let start = -30.0 + 10.0 * i as f32;
+                    assert!((start - 0.001..=start + 10.001).contains(&angle));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn spare_gun_survives_looting_equipping_and_death() {
+        let mut slice = Slice::new("map_test");
+        activate(&mut slice, "a", 2, 2);
+        activate(&mut slice, "b", 3, 2);
+        let owner = slice.gameplay.players.get_mut("b").unwrap();
+        owner.primary = "rifle".into();
+        owner.primary_mag = 8;
+        owner.primary_reserve = 18;
+        owner.pack.head = "head_2".into();
+        assert!(slice.activity_damage_player("b",999));
+        let id = slice.gameplay.drops.last().unwrap().id.clone();
+        let a = slice.gameplay.players.get_mut("a").unwrap();
+        a.primary = "smg".into();
+        a.primary_mag = 5;
+        a.primary_reserve = 16;
+        slice.begin_use("a",&format!("loot:{id}:0:stow/#0")).unwrap();
+        slice.begin_use("a",&format!("loot:{id}:1:stow/head_2")).unwrap();
+        assert_eq!(slice.gameplay.players["a"].primary,"smg");
+        slice.begin_use("a","equipSpare:2:#0").unwrap();
+        assert!(slice.begin_use("a","equipSpare:2:#0").is_err());
+        assert_eq!(slice.gameplay.players["a"].primary_mag,8);
+        assert!(slice.activity_damage_player("a",999));
+        let contents = slice.gameplay.drops.last().unwrap().contents.as_ref().unwrap();
+        assert!(contents.guns.contains(&("smg".into(),5,16)));
+        assert!(contents.guns.contains(&("rifle".into(),8,18)));
+        assert_eq!(contents.items["head_2"],1);
+    }
+
+    #[test]
+    fn selected_loot_swaps_equipment_and_rejects_stale_clicks() {
+        let mut slice = Slice::new("map_test");
+        activate(&mut slice, "a", 2, 2);
+        activate(&mut slice, "b", 3, 2);
+        let owner = slice.gameplay.players.get_mut("b").unwrap();
+        owner.primary = "rifle".into();
+        owner.primary_mag = 4;
+        owner.primary_reserve = 17;
+        owner.pack.apple = 2;
+        owner.pack.body = "body_3".into();
+        assert!(slice.activity_damage_player("b", 999));
+        let id = slice.gameplay.drops.last().unwrap().id.clone();
+        let player = slice.gameplay.players.get_mut("a").unwrap();
+        player.pack.body = "body_1".into();
+        player.primary = "smg".into();
+        player.active_slot = 1;
+        player.ammo_in_mag = 6;
+        player.ammo_reserve = 19;
+        let gun = format!("loot:{id}:0:rifle");
+        slice.begin_use("a", &gun).unwrap();
+        assert_eq!(slice.begin_use("a", &gun), Err("loot_changed"));
+        let player = &slice.gameplay.players["a"];
+        assert_eq!((&*player.primary, player.ammo_in_mag, player.ammo_reserve), ("rifle", 4, 17));
+        assert_eq!(player.pack.apple, 0);
+        slice.begin_use("a", &format!("loot:{id}:1:body_3")).unwrap();
+        slice.begin_use("a", &format!("loot:{id}:2:apple")).unwrap();
+        let player = &slice.gameplay.players["a"];
+        assert_eq!((&*player.pack.body, player.pack.apple), ("body_3", 2));
+        let contents = slice.gameplay.drops.last().unwrap().contents.as_ref().unwrap();
+        assert_eq!(contents.guns, vec![("smg".into(), 6, 19)]);
+        assert_eq!(contents.items.get("body_1"), Some(&1));
     }
 
     #[test]
@@ -4732,7 +6202,11 @@ mod tests {
                 piece: "head_1".into(),
             })
             .unwrap();
-        slice.gameplay.players.get_mut("b").unwrap().pack.apple = 3;
+        let owner = slice.gameplay.players.get_mut("b").unwrap();
+        owner.secondary = "pistol".into();
+        owner.secondary_mag = 4;
+        owner.secondary_reserve = 17;
+        owner.pack.apple = 3;
         slice.gameplay.players.get_mut("b").unwrap().gold = 9;
         for _ in 0..2 {
             slice.apply(SliceOp::Attack { id: "a".into() }).unwrap();
@@ -4745,6 +6219,19 @@ mod tests {
         assert_eq!(victim.gold, 0);
         assert_eq!(victim.pack.apple, 0);
         assert!(victim.pack.head.is_empty());
+        let loot = slice.gameplay.drops.iter().find(|d| d.contents.is_some()).unwrap();
+        let action = format!("loot:{}", loot.id);
+        let old_gold = slice.gameplay.players["a"].gold;
+        assert_eq!(loot.contents.as_ref().unwrap().items["apple"], 3);
+        assert!(slice.begin_use("b", &action).is_err());
+        slice.begin_use("a", &action).unwrap();
+        let looter = &slice.gameplay.players["a"];
+        assert_eq!(looter.secondary, "pistol");
+        assert_eq!((looter.secondary_mag, looter.secondary_reserve), (4, 17));
+        assert_eq!(looter.pack.apple, 3);
+        assert_eq!(looter.pack.head, "head_1");
+        assert_eq!(looter.gold, old_gold + 9);
+        assert!(slice.begin_use("a", &action).is_err());
     }
 
     #[test]
@@ -4892,18 +6379,36 @@ mod tests {
                 break;
             }
         }
+        assert!(slice.gameplay.players["a"].inside);
         slice.gameplay.players.get_mut("a").unwrap().gold = 11;
+        assert_eq!(
+            slice.apply(SliceOp::ShopBuy {
+                id: "a".into(),
+                item: "buy_pistol".into(),
+            }),
+            Err("not_near_merchant")
+        );
+        let shop = &slice.gameplay.shops[0];
+        let (merchant_x, merchant_y) = merchant_at(0, shop.w, shop.h);
+        let player = &slice.gameplay.players["a"];
+        let dx = merchant_x - player.x;
+        let dy = merchant_y - player.y;
+        let distance = dx.hypot(dy);
         slice
             .apply(SliceOp::Input {
                 id: "a".into(),
-                move_x: -1.0,
-                move_y: -1.0,
+                move_x: dx / distance,
+                move_y: dy / distance,
                 aim: 0.0,
             })
             .unwrap();
         for _ in 0..80 {
             slice.apply(SliceOp::Tick).unwrap();
+            if slice.shop_view("a")["near"] == 0 {
+                break;
+            }
         }
+        assert_eq!(slice.shop_view("a")["near"], 0);
         assert_eq!(
             slice.apply(SliceOp::ShopBuy {
                 id: "a".into(),
@@ -4912,6 +6417,7 @@ mod tests {
             Err("not_enough_gold")
         );
         assert!(slice.gameplay.players["a"].secondary.is_empty());
+        assert_eq!(slice.gameplay.players["a"].gold, 11);
         slice.gameplay.players.get_mut("a").unwrap().gold = 12;
         slice
             .apply(SliceOp::ShopBuy {
@@ -4932,6 +6438,9 @@ mod tests {
             .filter(|cell| cell.is_resource())
             .count() as u32
     }
+
+    // Reach the brick at (5, 6) from the spawn tile (5, 3) before swinging.
+    const REGEN_BRICK_APPROACH_TICKS: usize = 45;
 
     fn break_two_resources(slice: &mut Slice) {
         slice
@@ -4961,7 +6470,7 @@ mod tests {
                 aim: std::f32::consts::FRAC_PI_2,
             })
             .unwrap();
-        for _ in 0..30 {
+        for _ in 0..REGEN_BRICK_APPROACH_TICKS {
             slice.apply(SliceOp::Tick).unwrap();
         }
         slice.apply(SliceOp::Attack { id: "a".into() }).unwrap();
@@ -5040,7 +6549,7 @@ mod tests {
     }
 
     #[test]
-    fn warning_then_restore_replays_and_a_covered_body_is_crushed_without_kill_gold() {
+    fn warning_then_restore_replays_and_skips_occupied_world_cells() {
         let dir = scratch("regen");
         let mut slice = Slice::new("map_test");
         let mut log = SliceLog::open(&dir).unwrap();
@@ -5083,11 +6592,12 @@ mod tests {
             },
         )
         .unwrap();
-        for _ in 0..30 {
+        for _ in 0..REGEN_BRICK_APPROACH_TICKS {
             log.record(&mut slice, SliceOp::Tick).unwrap();
         }
         log.record(&mut slice, SliceOp::Attack { id: "a".into() })
             .unwrap();
+        assert_eq!(resources(&slice), 1);
         log.record(
             &mut slice,
             SliceOp::Input {
@@ -5138,41 +6648,49 @@ mod tests {
 
         let mut live = Slice::new("map_test");
         activate(&mut live, "a", 5, 3);
+        activate(&mut live, "b", 2, 2);
         break_two_resources(&mut live);
-        let mut bomb_cell = None;
         for _ in 0..1800 {
             live.apply(SliceOp::Tick).unwrap();
-            if let Some(bomb) = live.gameplay.economy.pending.first() {
-                bomb_cell = Some((bomb.cells[0].x, bomb.cells[0].y, bomb.ends_at_ms));
+            if !live.gameplay.economy.pending.is_empty() {
                 break;
             }
         }
-        let (x, y, _) = bomb_cell.expect("warning");
-        live.gameplay.players.get_mut("a").unwrap().x = x as f32 + 0.5;
-        live.gameplay.players.get_mut("a").unwrap().y = y as f32 + 0.5;
-        activate(&mut live, "b", 2, 2);
-        live.gameplay.players.get_mut("b").unwrap().inside = true;
-        live.gameplay.players.get_mut("b").unwrap().shop_id = "shop_0".into();
-        live.gameplay.players.get_mut("b").unwrap().x = x as f32 + 0.5;
-        live.gameplay.players.get_mut("b").unwrap().y = y as f32 + 0.5;
-        let gold_before = live.gameplay.players["a"].gold;
-        for _ in 0..400 {
+        let bomb = live.gameplay.economy.pending.first().expect("warning");
+        let (x, y) = (bomb.cells[0].x, bomb.cells[0].y);
+        let end = bomb.ends_at_ms;
+        let shop_player = live.gameplay.players.get_mut("b").unwrap();
+        shop_player.inside = true;
+        shop_player.shop_id = "shop_0".into();
+        shop_player.x = x as f32 + 0.5;
+        shop_player.y = y as f32 + 0.5;
+        let mut shop_only = Slice::from_saved(
+            live.gameplay.clone(),
+            live.applied_ops(),
+            live.next_event_seq(),
+        );
+        let field_player = live.gameplay.players.get_mut("a").unwrap();
+        field_player.x = x as f32 + 0.5;
+        field_player.y = y as f32 + 0.5;
+        let (hp_before, gold_before) = (field_player.hp, field_player.gold);
+        assert!(hp_before > 0);
+        let kill_gold_before = live.gameplay.economy.kill_gold_paid;
+        while live.now_ms() < end {
             live.apply(SliceOp::Tick).unwrap();
-            if live.gameplay.players["a"].hp <= 0 {
-                break;
-            }
+            shop_only.apply(SliceOp::Tick).unwrap();
         }
-        assert!(live.gameplay.players["a"].hp <= 0);
-        assert_eq!(live.gameplay.players["a"].phase, LifePhase::Selecting);
-        assert!(live
-            .gameplay
-            .notes
-            .iter()
-            .any(|note| note.code == "crushed"));
-        assert_eq!(live.gameplay.players["a"].gold, 0);
-        assert!(live.gameplay.economy.kill_gold_paid <= gold_before as u32);
+        assert!(live.gameplay.economy.pending.is_empty());
+        assert!(live.placeable_ground(x, y));
+        assert_eq!(live.gameplay.players["a"].phase, LifePhase::Alive);
+        assert_eq!(live.gameplay.players["a"].hp, hp_before);
+        assert_eq!(live.gameplay.players["a"].gold, gold_before);
+        assert_eq!(live.gameplay.economy.kill_gold_paid, kill_gold_before);
         assert!(live.gameplay.players["b"].hp > 0);
-        assert!(!live.sees("a", 12.5, 4.5) || live.gameplay.players["a"].hp <= 0);
+        assert!(!shop_only.placeable_ground(x, y));
+        assert_eq!(
+            shop_only.gameplay.players["b"].hp,
+            live.gameplay.players["b"].hp
+        );
         live.gameplay.players.get_mut("b").unwrap().inside = false;
         live.gameplay.players.get_mut("b").unwrap().x = 3.5;
         live.gameplay.players.get_mut("b").unwrap().y = 4.5;
@@ -5223,8 +6741,11 @@ mod tests {
             }
         }
         assert!(slice.gameplay.players["a"].inside);
-        slice.gameplay.players.get_mut("a").unwrap().x = 1.76;
-        slice.gameplay.players.get_mut("a").unwrap().y = 6.24;
+        let shop = &slice.gameplay.shops[0];
+        let (merchant_x, merchant_y) = merchant_at(0, shop.w, shop.h);
+        let fighter = slice.gameplay.players.get_mut("a").unwrap();
+        fighter.x = merchant_x;
+        fighter.y = merchant_y;
         slice
             .apply(SliceOp::Grant {
                 id: "a".into(),
@@ -5273,6 +6794,84 @@ mod tests {
                 break;
             }
         }
+    }
+
+    #[test]
+    fn activity_professions_use_their_own_confirmed_loadouts() {
+        let mut slice = Slice::new("map_test");
+        bring_up(&mut slice, "a", 3, 3);
+        for (profession, primary, secondary, hp) in [
+            (
+                Profession::Engineer,
+                ("activity_engineer_laser", 40, 40),
+                ("activity_engineer_hammer", 0, 0),
+                INITIAL_HP,
+            ),
+            (
+                Profession::Medic,
+                ("activity_medic_smg", 20, 20),
+                ("activity_medic_heal_pistol", 20, 20),
+                INITIAL_HP,
+            ),
+            (
+                Profession::Heavy,
+                ("activity_heavy_gatling", 80, u32::MAX / 2),
+                ("", 0, 0),
+                INITIAL_HP * 2,
+            ),
+            (
+                Profession::Technician,
+                ("activity_technician_grenade", 6, 6),
+                ("", 0, 0),
+                INITIAL_HP,
+            ),
+            (
+                Profession::Engineer,
+                ("activity_engineer_laser", 40, 40),
+                ("activity_engineer_hammer", 0, 0),
+                INITIAL_HP,
+            ),
+        ] {
+            slice.activity_apply_profession("a", profession);
+            let fighter = &slice.gameplay.players["a"];
+            assert_eq!(
+                (
+                    fighter.primary.as_str(),
+                    fighter.primary_mag,
+                    fighter.primary_reserve,
+                ),
+                primary
+            );
+            assert_eq!(
+                (
+                    fighter.secondary.as_str(),
+                    fighter.secondary_mag,
+                    fighter.secondary_reserve,
+                ),
+                secondary
+            );
+            assert_eq!(fighter.hp, hp);
+        }
+    }
+
+    #[test]
+    fn activity_service_refill_only_restores_missing_bound_primary_rounds() {
+        let mut slice = Slice::new("map_test");
+        bring_up(&mut slice, "a", 3, 3);
+        slice.activity_apply_profession("a", Profession::Technician);
+        assert!(slice.activity_spend_ammo("a", 4));
+        assert_eq!(slice.gameplay.players["a"].primary_mag, 2);
+        assert_eq!(slice.activity_primary_ammo_missing("a", 6, 6), 4);
+        assert_eq!(slice.activity_refill_primary_ammo("a", 6, 6), 4);
+        let fighter = &slice.gameplay.players["a"];
+        assert_eq!(
+            (
+                fighter.primary_mag,
+                fighter.primary_reserve,
+                fighter.ammo_in_mag
+            ),
+            (6, 6, 6)
+        );
     }
 
     #[test]
@@ -5523,8 +7122,7 @@ mod tests {
             terrain: vec![0; 256],
         });
         assert_eq!(rejected, Err("size_not_allowed"));
-        let colors =
-            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../assets/config/colors.json");
+        let colors = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../assets/config/colors.json");
         let png = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../assets/maps/map_20260731_121503.png");
         let tiles = crate::load_tile_file(&colors).unwrap();
@@ -5546,18 +7144,19 @@ mod tests {
         assert_eq!(slice.gameplay.shops.len(), 1);
         assert_eq!(slice.gameplay.shops[0].w, 22);
         assert!(slice.gameplay.economy.initial_resources > 0);
-        let target = slice
+        let (target, spawn) = slice
             .gameplay
             .cells
             .iter()
-            .find(|cell| cell.hp > 0 && cell.kind == "crate")
-            .map(|cell| (cell.x, cell.y, cell.hp))
-            .unwrap();
-        let spawn = [(1, 0), (-1, 0), (0, 1), (0, -1)]
-            .iter()
-            .map(|(dx, dy)| (target.0 + dx, target.1 + dy))
-            .find(|&(x, y)| slice.spawnable(x, y, "a"))
-            .unwrap();
+            .filter(|cell| cell.is_resource())
+            .find_map(|cell| {
+                let spawn = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+                    .iter()
+                    .map(|(dx, dy)| (cell.x + dx, cell.y + dy))
+                    .find(|&(x, y)| slice.spawnable(x, y, "a"))?;
+                Some(((cell.x, cell.y, cell.hp), spawn))
+            })
+            .expect("published map has a resource next to a legal spawn");
         let other = (1..99)
             .flat_map(|y| (1..99).map(move |x| (x, y)))
             .find(|&(x, y)| (x, y) != spawn && slice.spawnable(x, y, "b"))

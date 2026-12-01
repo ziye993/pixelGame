@@ -5,5 +5,5 @@
    空行和 # 开头的注释会被忽略。不存在、格式不受支持、空映射或无法加载的文件会自动继续使用代码生成的占位模型。
 2. 推荐格式为 .glb；也接受 Godot 可导入的 .gltf、.dae、.obj、.escn、.blend、.fbx。贴图及外部资源放在该模型所在文件夹或其子目录，引用路径必须保持有效。
 3. 模型坐标使用 Y 轴向上，原点放在模型底部中心。模型尺寸不限；客户端按 X/Z 最大占地等比缩放至该游戏对象的既有占地，保持比例而不拉伸。
-4. 当前 3D 键：player_system、player_local、player_remote、terrain_ground、terrain_wall、terrain_water、cell_crate、cell_brick、cell_grass、cell_iron、cell_water、drop、projectile、bomb、shop_wall、shop_floor、shop_door。玩家渲染固定先取 player_system；player_local / player_remote / player 只能在官方资源缺失时兼容回退，不能覆盖系统皮肤。
+4. 当前 3D 键：player_role_blue、player_role_red、player_role_yellow、player_system、player_local、player_remote、terrain_ground、terrain_wall、terrain_water、cell_crate、cell_brick、cell_grass、cell_iron、cell_water、drop、projectile、bomb、shop_wall、shop_floor、shop_door。对局玩家先取 player_role_*；player_system、player_local、player_remote、player 只在普通角色模型缺失时回退。怪物不走模型表，由客户端用方块拼出。
 5. 将模型和贴图放在 win/mold；win/client/mold 只是指向该目录的工程链接，供 Godot 导入和导出使用，不应单独放资源。

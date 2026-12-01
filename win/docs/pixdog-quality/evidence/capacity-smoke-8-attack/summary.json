@@ -1,0 +1,239 @@
+{
+  "request": {
+    "clients": 8,
+    "mode": "attack",
+    "worker_seconds": 10,
+    "stagger_ms": 30,
+    "server_seconds": 18,
+    "world": "map_20260731_121503",
+    "bind": "127.0.0.1:58010",
+    "bots": false
+  },
+  "host": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "logical_cpus": 28,
+    "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel"
+  },
+  "started_at_utc": "2026-12-01T04:18:48.896095+00:00",
+  "wall_seconds": 18.856,
+  "inputs_sha256": {
+    "win/assets/maps/map_20260731_121503.png": "8bc2dfb59a3a4ed6b035b40228f58c03731925772ab1c6f0501ef407e7b396b0",
+    "win/assets/config/colors.json": "26e3dd31269af8173f043283fab9039d3e92dabbf4bceb4d3d4fc834c84d8b47",
+    "win/server/Cargo.lock": "396b7104e8642c12584fa627e061d0e1caf80f9434110778a2cd2608a919da1b",
+    "win/server/src/bin/dev_server.rs": "d3d1b67766368c3feebdc2951e6008968d8e59a254ce863a70ab54501a0afda0",
+    "win/server/src/bin/load_client.rs": "5961bb1302f38a65860b7dd35eb95a7240158d67be7181b8009ae11fdfe42da0",
+    "dev-server": "0780d2e68c3e6dacdc1d3718e560fd7f5bd679641d64128058fafd1552e98af3",
+    "load-client": "b6d5a328497806036c5cabf5d20495e7bb8d0c23b96e719e065417a91b22804a"
+  },
+  "exit_codes": {
+    "load_client": 0,
+    "dev_server": 0
+  },
+  "load": [
+    {
+      "mode": "attack",
+      "clients": 8,
+      "connected": 8,
+      "rejected": 0,
+      "entered": 8,
+      "alive": 5,
+      "visions": 4772,
+      "bytes_in": 16511609,
+      "ack_samples": 0,
+      "ack_ms_p50": 0,
+      "ack_ms_p99": 0,
+      "ack_ms_max": 0,
+      "reconnect_same": 0,
+      "reconnect_differ": 0,
+      "errors": "attack_blocked:1"
+    }
+  ],
+  "metrics": [
+    {
+      "unique_accepted": 8,
+      "unique_entered": 8,
+      "unique_action_written": 8,
+      "unique_input_echoed": 0,
+      "peak_online_workers": 8,
+      "peak_in_field_workers": 8,
+      "spawn_written": 8,
+      "input_written": 0,
+      "input_exact_echo": 0,
+      "input_without_exact_echo": 0,
+      "attack_written": 366,
+      "exact_echo_ms_p50": 0,
+      "exact_echo_ms_p95": 0,
+      "exact_echo_ms_p99": 0,
+      "exact_echo_ms_max": 0,
+      "read_polls": 7334,
+      "invalid_frames": 0,
+      "transport_errors": 1,
+      "workers_failed": 0
+    }
+  ],
+  "aoi": [
+    {
+      "worker": 0,
+      "in_field_samples": 485,
+      "other_actors_min": 7,
+      "other_actors_max": 7,
+      "other_actors_last": 7,
+      "view_seq_gaps": 0
+    },
+    {
+      "worker": 1,
+      "in_field_samples": 248,
+      "other_actors_min": 7,
+      "other_actors_max": 7,
+      "other_actors_last": 7,
+      "view_seq_gaps": 0
+    },
+    {
+      "worker": 2,
+      "in_field_samples": 485,
+      "other_actors_min": 7,
+      "other_actors_max": 7,
+      "other_actors_last": 7,
+      "view_seq_gaps": 0
+    },
+    {
+      "worker": 3,
+      "in_field_samples": 246,
+      "other_actors_min": 7,
+      "other_actors_max": 7,
+      "other_actors_last": 7,
+      "view_seq_gaps": 0
+    },
+    {
+      "worker": 4,
+      "in_field_samples": 485,
+      "other_actors_min": 7,
+      "other_actors_max": 7,
+      "other_actors_last": 7,
+      "view_seq_gaps": 0
+    },
+    {
+      "worker": 5,
+      "in_field_samples": 40,
+      "other_actors_min": 7,
+      "other_actors_max": 7,
+      "other_actors_last": 7,
+      "view_seq_gaps": 0
+    },
+    {
+      "worker": 6,
+      "in_field_samples": 485,
+      "other_actors_min": 7,
+      "other_actors_max": 7,
+      "other_actors_last": 7,
+      "view_seq_gaps": 0
+    },
+    {
+      "worker": 7,
+      "in_field_samples": 246,
+      "other_actors_min": 7,
+      "other_actors_max": 7,
+      "other_actors_last": 7,
+      "view_seq_gaps": 0
+    }
+  ],
+  "timing": [
+    {
+      "tick_ns": {
+        "max": 139200,
+        "p50": 7400,
+        "p99": 37500
+      },
+      "loop_ns": {
+        "max": 3333400,
+        "p50": 518400,
+        "p99": 2453600
+      },
+      "behind_ticks": 0,
+      "behind_loops": 0
+    }
+  ],
+  "final_health": [
+    {
+      "tick": 1079,
+      "humans": 8,
+      "bots": 0,
+      "drops": 4,
+      "bullets": 0,
+      "live_cells": 60,
+      "pending": 0
+    }
+  ],
+  "final_bodies_if_reported": [
+    {
+      "playerId": "dev-fd2d27ec1f770140",
+      "x": 6.5,
+      "y": 2.5,
+      "hp": 50,
+      "gold": 10004,
+      "phase": "Alive"
+    },
+    {
+      "playerId": "dev-fd2d28ec1f7702f3",
+      "x": 7.5,
+      "y": 2.5,
+      "hp": 0,
+      "gold": 0,
+      "phase": "Selecting"
+    },
+    {
+      "playerId": "dev-fd2d29ec1f7704a6",
+      "x": 8.5,
+      "y": 2.5,
+      "hp": 100,
+      "gold": 10004,
+      "phase": "Alive"
+    },
+    {
+      "playerId": "dev-fd2d2aec1f770659",
+      "x": 9.5,
+      "y": 2.5,
+      "hp": 0,
+      "gold": 0,
+      "phase": "Selecting"
+    },
+    {
+      "playerId": "dev-fd2d2bec1f77080c",
+      "x": 2.5,
+      "y": 2.5,
+      "hp": 100,
+      "gold": 10004,
+      "phase": "Alive"
+    },
+    {
+      "playerId": "dev-fd2d2cec1f7709bf",
+      "x": 3.5,
+      "y": 2.5,
+      "hp": 0,
+      "gold": 0,
+      "phase": "Selecting"
+    },
+    {
+      "playerId": "dev-fd2d2dec1f770b72",
+      "x": 4.5,
+      "y": 2.5,
+      "hp": 50,
+      "gold": 10004,
+      "phase": "Alive"
+    },
+    {
+      "playerId": "dev-fd2d2eec1f770d25",
+      "x": 5.5,
+      "y": 2.5,
+      "hp": 0,
+      "gold": 0,
+      "phase": "Selecting"
+    }
+  ],
+  "graceful_checkpoint": [
+    {
+      "tick": 1079,
+      "players": 8
+    }
+  ]
+}

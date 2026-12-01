@@ -1,0 +1,101 @@
+{
+  "windows": {
+    "version": "10.0.26200",
+    "machine": "AMD64"
+  },
+  "toolchain": {
+    "godot": "4.7.2.stable.official.ed1daf0bf",
+    "godot_console_binary": {
+      "bytes": 198152,
+      "sha256": "c8f0a6bc45a19b33541501e57f6f7cd972ab18453743266339d495cbbe846643"
+    },
+    "godot_windows_release_template": {
+      "bytes": 109268480,
+      "sha256": "d34d36f3be1a6c49c56525ae86469b92e4f417ddf0b43cf00dd80c385c4b0562"
+    },
+    "rustc": [
+      "rustc 1.95.0 (59807616e 2026-04-14)",
+      "binary: rustc",
+      "commit-hash: 59807616e1fa2540724bfbac14d7976d7e4a3860",
+      "commit-date: 2026-04-14",
+      "host: x86_64-pc-windows-msvc",
+      "release: 1.95.0",
+      "LLVM version: 22.1.2"
+    ],
+    "cargo": "cargo 1.95.0 (f2d3ce0bd 2026-03-21)",
+    "python": "3.14.5"
+  },
+  "local_support_binary_observations": {
+    "win/PixelGameDevTools.exe": {
+      "bytes": 332288,
+      "sha256": "ee981e999f941bf08e3489997438d93911e5a3c9d8b3fc7e8e82603c0b6d514c"
+    },
+    "win/PixelGameLauncher.exe": {
+      "bytes": 160653728,
+      "sha256": "875419055bc8bc141ba2f3f87b6d83c9b27560900b5b8e43aa2eb26cb7a3c293"
+    },
+    "win/PixelGameServer.exe": {
+      "bytes": 250880,
+      "sha256": "c26d9faafa72e2193eb288d816beab21885ba426b11c8b7af612ce899ee2caeb"
+    },
+    "win/server/target/release/dev-server.exe": {
+      "bytes": 2339840,
+      "sha256": "b8d8622dd8d1408b6e1242dd914861f04be389a3aab465ad8532a2fc25190a98"
+    },
+    "win/server/target/release/pixelgame-dev-tools.exe": {
+      "bytes": 332288,
+      "sha256": "9b866a67f2ac1736b73863c72945e0ce26310e6fdfc5ec894bfb2ee759e088d2"
+    },
+    "win/server/target/release/pixelgame-server.exe": {
+      "bytes": 250880,
+      "sha256": "9a19cfcfc32f9b137952c0aef29be7aae92ea7f1284d850f0b4dd50dc31ccad7"
+    },
+    "win/server/target/release/pixelgame-launcher.exe": {
+      "bytes": 242688,
+      "sha256": "2a74cbb7d3155a3bf188bbf5cd65a9d33b6025e62411ba0c2e520f566487f58d"
+    },
+    "win/server/target/release/load-client.exe": {
+      "bytes": 292352,
+      "sha256": "3ef2c3df651141fb217556a95f79f00581d9eaa442c3b07847062e3f0d15ea47"
+    }
+  },
+  "lockfile_active_normal_dependency_declared_licenses": {
+    "adler2 v2.0.1": "0BSD OR MIT OR Apache-2.0",
+    "base64 v0.22.1": "MIT OR Apache-2.0",
+    "bitflags v2.13.2": "MIT OR Apache-2.0",
+    "bytemuck v1.25.2": "Zlib OR Apache-2.0 OR MIT",
+    "byteorder-lite v0.1.0": "Unlicense OR MIT",
+    "cfg-if v1.0.5": "MIT OR Apache-2.0",
+    "crc32fast v1.5.4": "MIT OR Apache-2.0",
+    "fdeflate v0.3.7": "MIT OR Apache-2.0",
+    "flate2 v1.1.10": "MIT OR Apache-2.0",
+    "image v0.25.10": "MIT OR Apache-2.0",
+    "itoa v1.0.18": "MIT OR Apache-2.0",
+    "memchr v2.8.3": "Unlicense OR MIT",
+    "miniz_oxide v0.8.9": "MIT OR Zlib OR Apache-2.0",
+    "miniz_oxide v0.9.1": "MIT OR Zlib OR Apache-2.0",
+    "moxcms v0.8.1": "BSD-3-Clause OR Apache-2.0",
+    "num-traits v0.2.19": "MIT OR Apache-2.0",
+    "png v0.18.1": "MIT OR Apache-2.0",
+    "proc-macro2 v1.0.107": "MIT OR Apache-2.0",
+    "pxfm v0.1.30": "BSD-3-Clause OR Apache-2.0",
+    "quote v1.0.47": "MIT OR Apache-2.0",
+    "serde v1.0.229": "MIT OR Apache-2.0",
+    "serde_core v1.0.229": "MIT OR Apache-2.0",
+    "serde_derive v1.0.229 (proc-macro)": "MIT OR Apache-2.0",
+    "serde_json v1.0.154": "MIT OR Apache-2.0",
+    "simd-adler32 v0.3.10": "MIT",
+    "syn v3.0.9": "MIT OR Apache-2.0",
+    "unicode-ident v1.0.27": "(MIT OR Apache-2.0) AND Unicode-3.0",
+    "zmij v1.0.23": "MIT"
+  },
+  "clean_export_proof": {
+    "a_import": 0,
+    "b_import": 0,
+    "a_export": 0,
+    "b_export": 0,
+    "a_resource_loader": 0,
+    "b_resource_loader": 0,
+    "instantiated_index_keys_per_pack": 60
+  }
+}

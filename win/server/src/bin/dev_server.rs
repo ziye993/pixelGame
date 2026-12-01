@@ -132,7 +132,8 @@ fn main() {
             dir.display()
         );
         // roomTtlSec in assets/config/server.json is 300. Idle with no connection stops the room.
-        match serve_slice(listener, &dir, &world_id, seconds, grant, roster, map, 300) {
+        let result = serve_slice(listener, &dir, &world_id, seconds, grant, roster, map, 300);
+        match result {
             Ok(slice) => {
                 let state = slice.gameplay();
                 let humans = state.players.values().filter(|body| !body.is_bot).count();
@@ -161,9 +162,13 @@ fn main() {
             }
             Err(error) => {
                 eprintln!("dev-server io: {error}");
+                let _ = fs::remove_dir_all(&dir);
                 exit(1);
             }
         }
+        // Development sessions are intentionally disposable: player state,
+        // map destruction, and replay files do not survive server shutdown.
+        let _ = fs::remove_dir_all(&dir);
         return;
     }
     eprintln!("dev-server listening {addr} world {world_id} x {x} y {y}");

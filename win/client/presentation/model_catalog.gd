@@ -6,6 +6,7 @@ class_name ModelCatalog
 const SUPPORTED_EXTENSIONS = ["glb", "gltf", "dae", "obj", "escn", "blend", "fbx"]
 
 var _entries: Dictionary = {}
+const Dimensions = preload("res://presentation/model_dimensions.gd")
 
 func load_index() -> void:
 	_entries = {}
@@ -41,7 +42,7 @@ func instantiate_any(keys: Array[String], footprint: float) -> Node3D:
 		var model := _instantiate(resource)
 		if model == null:
 			continue
-		_normalize_footprint(model, footprint)
+		apply_dimensions(model, key, footprint)
 		return model
 	return null
 
@@ -58,32 +59,47 @@ func _instantiate(resource: Resource) -> Node3D:
 		return instance
 	return null
 
+func model_bounds(model: Node3D) -> AABB:
+	var bounds := {"set": false, "min": Vector3.ZERO, "max": Vector3.ZERO}
+	_accumulate_bounds(model, Transform3D.IDENTITY, bounds)
+	var minimum: Vector3 = bounds["min"]
+	var maximum: Vector3 = bounds["max"]
+	return AABB(minimum, maximum - minimum)
+
 func _normalize_footprint(model: Node3D, footprint: float) -> void:
 	if footprint <= 0.0:
 		return
-	var bounds := {"set": false, "min": Vector3.ZERO, "max": Vector3.ZERO}
-	_accumulate_bounds(model, Transform3D.IDENTITY, bounds)
-	if not bool(bounds["set"]):
-		return
-	var minimum: Vector3 = bounds["min"]
-	var maximum: Vector3 = bounds["max"]
-	var horizontal := maxf(maximum.x - minimum.x, maximum.z - minimum.z)
-	var basis := horizontal if horizontal > 0.0001 else maximum.y - minimum.y
+	var size := model_bounds(model).size
+	var horizontal := maxf(size.x, size.z)
+	var basis := horizontal if horizontal > 0.0001 else size.y
 	if basis > 0.0001:
 		model.scale *= footprint / basis
+
+func apply_dimensions(model: Node3D, key: String, footprint: float) -> void:
+	var size := model_bounds(model).size
+	if Dimensions.HEIGHTS.has(key) and size.y > 0.0001:
+		model.scale *= float(Dimensions.HEIGHTS[key]) / size.y
+	elif Dimensions.LENGTHS.has(key) and size.length() > 0.0001:
+		model.scale *= float(Dimensions.LENGTHS[key]) / maxf(size.x, maxf(size.y, size.z))
+	else:
+		_normalize_footprint(model, footprint)
 
 func _accumulate_bounds(node: Node, parent_transform: Transform3D, bounds: Dictionary) -> void:
 	var transform := parent_transform
 	if node is Node3D:
 		transform *= (node as Node3D).transform
-	if node is MeshInstance3D:
-		var mesh_instance := node as MeshInstance3D
-		if mesh_instance.mesh != null:
-			var aabb := mesh_instance.mesh.get_aabb()
-			for x in [aabb.position.x, aabb.end.x]:
-				for y in [aabb.position.y, aabb.end.y]:
-					for z in [aabb.position.z, aabb.end.z]:
-						_add_point(transform * Vector3(x, y, z), bounds)
+	var aabb := AABB()
+	if node is MeshInstance3D and node.mesh != null:
+		aabb = node.mesh.get_aabb()
+	elif node is MultiMeshInstance3D and node.multimesh != null:
+		aabb = node.multimesh.custom_aabb
+		if not aabb.has_surface():
+			aabb = node.multimesh.get_aabb()
+	if aabb.has_surface():
+		for x in [aabb.position.x, aabb.end.x]:
+			for y in [aabb.position.y, aabb.end.y]:
+				for z in [aabb.position.z, aabb.end.z]:
+					_add_point(transform * Vector3(x, y, z), bounds)
 	for child in node.get_children():
 		_accumulate_bounds(child, transform, bounds)
 

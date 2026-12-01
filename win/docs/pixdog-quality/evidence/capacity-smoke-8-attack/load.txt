@@ -1,0 +1,10 @@
+LOAD mode=attack clients=8 connected=8 rejected=0 entered=8 alive=5 visions=4772 bytes_in=16511609 ack_samples=0 ack_ms_p50=0 ack_ms_p99=0 ack_ms_max=0 reconnect_same=0 reconnect_differ=0 errors=attack_blocked:1
+LOAD_METRICS unique_accepted=8 unique_entered=8 unique_action_written=8 unique_input_echoed=0 peak_online_workers=8 peak_in_field_workers=8 spawn_written=8 input_written=0 input_exact_echo=0 input_without_exact_echo=0 attack_written=366 exact_echo_ms_p50=0 exact_echo_ms_p95=0 exact_echo_ms_p99=0 exact_echo_ms_max=0 read_polls=7334 invalid_frames=0 transport_errors=1 workers_failed=0
+LOAD_AOI worker=0 in_field_samples=485 other_actors_min=7 other_actors_max=7 other_actors_last=7 view_seq_gaps=0
+LOAD_AOI worker=1 in_field_samples=248 other_actors_min=7 other_actors_max=7 other_actors_last=7 view_seq_gaps=0
+LOAD_AOI worker=2 in_field_samples=485 other_actors_min=7 other_actors_max=7 other_actors_last=7 view_seq_gaps=0
+LOAD_AOI worker=3 in_field_samples=246 other_actors_min=7 other_actors_max=7 other_actors_last=7 view_seq_gaps=0
+LOAD_AOI worker=4 in_field_samples=485 other_actors_min=7 other_actors_max=7 other_actors_last=7 view_seq_gaps=0
+LOAD_AOI worker=5 in_field_samples=40 other_actors_min=7 other_actors_max=7 other_actors_last=7 view_seq_gaps=0
+LOAD_AOI worker=6 in_field_samples=485 other_actors_min=7 other_actors_max=7 other_actors_last=7 view_seq_gaps=0
+LOAD_AOI worker=7 in_field_samples=246 other_actors_min=7 other_actors_max=7 other_actors_last=7 view_seq_gaps=0

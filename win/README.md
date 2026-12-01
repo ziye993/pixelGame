@@ -1,6 +1,6 @@
 # PixelGame Windows
 
-这是当前唯一的正式项目：Godot 4 客户端 + Rust 权威服务端的原生 Windows 多人世界。仓库根目录中曾存在的 React/Phaser 浏览器 demo 已不再是项目组成部分。
+这是当前唯一的正式项目：采用可信 Godot 4 客户端的原生 Windows 多人世界。Rust 服务端维护并同步共享世界状态。仓库根目录中曾存在的 React/Phaser 浏览器 demo 已不再是项目组成部分。
 
 ## 目录
 

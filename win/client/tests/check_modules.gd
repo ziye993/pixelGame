@@ -13,7 +13,7 @@ func _init() -> void:
 		quit(1)
 	var catalog := ModelCatalogScript.new()
 	catalog.load_index()
-	for key in ["player_local", "player_remote", "terrain_wall", "cell_crate", "cell_brick", "cell_grass", "cell_tree", "cell_iron", "drop", "shop_wall", "shop_floor", "shop_door"]:
+	for key in ["player_system", "player_local", "player_remote", "terrain_wall", "cell_crate", "cell_brick", "cell_grass", "cell_tree", "cell_iron", "drop", "shop_wall", "shop_floor", "shop_door", "projectile", "bomb", "monster_flying", "monster_heavy", "monster_dog", "structure_wall", "structure_wire", "structure_machineGun", "structure_closeDefenseGun", "structure_armorPiercingCannon", "structure_antiAirGun", "blueprint_wall", "blueprint_wire", "blueprint_machineGun", "blueprint_closeDefenseGun", "blueprint_armorPiercingCannon", "blueprint_antiAirGun", "supply_package", "fire_zone"]:
 		var model := catalog.instantiate_any([key], 1.0)
 		if model == null:
 			push_error("mold resource did not load: %s" % key)

@@ -1,0 +1,22 @@
+MAP file=[isolated-temp]\map_20260731_121503.png id=map_20260731_121503 size=100x100
+dev-server listening 127.0.0.1:58010 world map_20260731_121503 slice [isolated-temp]\session
+BOTS off
+IN_LINES player=dev-fd2d28ec1f7702f3 count=7
+IN_LINES player=dev-fd2d2bec1f77080c count=66
+IN_LINES player=dev-fd2d2cec1f7709bf count=35
+IN_LINES player=dev-fd2d2dec1f770b72 count=66
+IN_LINES player=dev-fd2d2eec1f770d25 count=34
+IN_LINES player=dev-fd2d27ec1f770140 count=66
+IN_LINES player=dev-fd2d29ec1f7704a6 count=66
+IN_LINES player=dev-fd2d2aec1f770659 count=34
+TICK_NS max=139200 p50=7400 p99=37500 LOOP_NS max=3333400 p50=518400 p99=2453600 behind_ticks=0 behind_loops=0
+HEALTH tick=1079 humans=8 bots=0 drops=4 bullets=0 live_cells=60 pending=0
+SLICE_SAVED tick=1079 players=8
+SLICE_BODY playerId=dev-fd2d27ec1f770140 x=6.5 y=2.5 hp=50 gold=10004 phase=Alive
+SLICE_BODY playerId=dev-fd2d28ec1f7702f3 x=7.5 y=2.5 hp=0 gold=0 phase=Selecting
+SLICE_BODY playerId=dev-fd2d29ec1f7704a6 x=8.5 y=2.5 hp=100 gold=10004 phase=Alive
+SLICE_BODY playerId=dev-fd2d2aec1f770659 x=9.5 y=2.5 hp=0 gold=0 phase=Selecting
+SLICE_BODY playerId=dev-fd2d2bec1f77080c x=2.5 y=2.5 hp=100 gold=10004 phase=Alive
+SLICE_BODY playerId=dev-fd2d2cec1f7709bf x=3.5 y=2.5 hp=0 gold=0 phase=Selecting
+SLICE_BODY playerId=dev-fd2d2dec1f770b72 x=4.5 y=2.5 hp=50 gold=10004 phase=Alive
+SLICE_BODY playerId=dev-fd2d2eec1f770d25 x=5.5 y=2.5 hp=0 gold=0 phase=Selecting

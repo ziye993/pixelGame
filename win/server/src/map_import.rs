@@ -693,8 +693,7 @@ mod tests {
 
     #[test]
     fn the_published_color_file_has_no_reserved_tile_key() {
-        let path =
-            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../assets/config/colors.json");
+        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../assets/config/colors.json");
         let loaded = load_tile_file(&path).unwrap();
         assert!(loaded.iter().any(|tile| tile.name == BORDER_WALL_NAME
             && !tile.destructible

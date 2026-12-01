@@ -1,0 +1,2334 @@
+{
+  "candidate_file": "a.exe",
+  "candidate_bytes": 162936128,
+  "candidate_sha256": "2f3791238b6548535ab6b4671d914d79e5aaee09c143c0defeeab4cc7db551c2",
+  "pck_format": 4,
+  "pck_engine_version": "4.7.2",
+  "checkout_head": "f0299eb7f2cd5fc4c432f8b4ca043201597e0750",
+  "checkout_has_uncommitted_changes": true,
+  "working_tree_inputs_sha256": {
+    "win/client/export_presets.cfg": "4907ab03a439c2fb3977e06c0188a780e38e45e2bf47aa78f78ec7a64721d8f0",
+    "win/client/project.godot": "c0ac582f147a593beb44e2846fcc5709bc7095cdfc079813f2fa5bbd1b8362bb",
+    "win/client/mold/index": "e2554d953b2c3bb2b53c3b9b4f20f5fbc9aaabc20b9a2e1d57bf78b10ba8da93",
+    "win/mold/index": "e2554d953b2c3bb2b53c3b9b4f20f5fbc9aaabc20b9a2e1d57bf78b10ba8da93",
+    "win/assets/maps/map_20260731_121503.png": "8bc2dfb59a3a4ed6b035b40228f58c03731925772ab1c6f0501ef407e7b396b0",
+    "win/assets/config/colors.json": "26e3dd31269af8173f043283fab9039d3e92dabbf4bceb4d3d4fc834c84d8b47",
+    "win/server/Cargo.toml": "b17fc7ac3a69a86fcc35f66fa05a913a7fff89aea898fc35496d204daa30cd6b",
+    "win/server/Cargo.lock": "396b7104e8642c12584fa627e061d0e1caf80f9434110778a2cd2608a919da1b",
+    "win/shared/protocol.schema.json": "8d245c51d390d4400ee138b525117e52f4974c83f64a480efcb00b743be751d9"
+  },
+  "entries": [
+    {
+      "path": ".godot/exported/133200997/export-19246414aa9fb561ced4b8dce477acec-default_bus_layout.res",
+      "bytes": 1161,
+      "sha256": "407b67e2b4c2b0c50b0b107fdc88e7d94cd0d49222c9b9509c7ff651164277e4"
+    },
+    {
+      "path": ".godot/exported/133200997/export-3070c538c03ee49b7677ff960a3f5195-main.scn",
+      "bytes": 669,
+      "sha256": "7b4207ef29dc1527f3c0558c14433ac9f7c1e5494b0e8e0d85e76e5fc8517935"
+    },
+    {
+      "path": ".godot/global_script_class_cache.cfg",
+      "bytes": 2556,
+      "sha256": "cbcd821ccaabaec4d47257a6927a66d5858d339c6097bf19e1c44ae98af737c2"
+    },
+    {
+      "path": ".godot/imported/03封面.png-fd180962567397a35a6b25422821025d.ctex",
+      "bytes": 2423800,
+      "sha256": "63f3afe005c1553ffa5ba34847bbf7f6e06004a1a37172e7d10bffd5cfda2483"
+    },
+    {
+      "path": ".godot/imported/07封面.png-5c9490556e874aafdb1bf1376f818422.ctex",
+      "bytes": 2331232,
+      "sha256": "39e02e8969750d6e5cf552c3f474ae5b7c7a1abb8525d0c8b8f9154d31ee085d"
+    },
+    {
+      "path": ".godot/imported/ammo_box.glb-8b5adc9d344b7b2abb68246ef2e5bbc1.scn",
+      "bytes": 2776,
+      "sha256": "c24a4417aef20fd6a450f3aca632b8671f741d4a672ec79c87549274ec34f134"
+    },
+    {
+      "path": ".godot/imported/antiAirGun.png-eff2470c4c1ca73f57c74ce8ec95bf3d.ctex",
+      "bytes": 5616,
+      "sha256": "1009578127da2249161c6d0e69132dfebdbbee17873bcc0fcd6105b7790be73e"
+    },
+    {
+      "path": ".godot/imported/armorPiercingCannon.png-53ae2d891c9e82f3f588fddfcebb3086.ctex",
+      "bytes": 6026,
+      "sha256": "339c8c9fe75ae5c5ea2982250e4cc7658cc519a416c5e4430baf564528fe600d"
+    },
+    {
+      "path": ".godot/imported/armor_front.jpg-f92eb8fb4c5f1a4ed6475f91c87c186f.ctex",
+      "bytes": 255888,
+      "sha256": "3fad39abc61805121edaf8d78037129b5ef535f870fdddf3aee066a597a45e0a"
+    },
+    {
+      "path": ".godot/imported/armor_roof.jpg-1bf7265605105e32ac2dc1bec067bed5.ctex",
+      "bytes": 144054,
+      "sha256": "679cd886cd254575254e92cc63d55f1dae875aee80fc0e292ab24952b5e70511"
+    },
+    {
+      "path": ".godot/imported/blueprint_antiAirGun.glb-59f02352618038ec6d58665fcc6a30ea.scn",
+      "bytes": 13739,
+      "sha256": "19d45c55d1ed30b320cd98d9fd588fcac54339dff3bdeb7d41ca3f5b862a97c5"
+    },
+    {
+      "path": ".godot/imported/blueprint_armorPiercingCannon.glb-d6f1431fa91897248f3fd6510eea12d5.scn",
+      "bytes": 13036,
+      "sha256": "aa8bef3211fa05c6e91368571fbe8e3d099516352710f934eb0154193bb36f09"
+    },
+    {
+      "path": ".godot/imported/blueprint_closeDefenseGun.glb-3a581a84ce538d13ef2425f6bbc991b1.scn",
+      "bytes": 14066,
+      "sha256": "f0b89662d8c4e6d8c2cf578ae8f7a6fe4b60d19ef5170b29e83a6b21bcc42ce3"
+    },
+    {
+      "path": ".godot/imported/blueprint_machineGun.glb-c149b1c511e3250438b7bcb361151754.scn",
+      "bytes": 12514,
+      "sha256": "534e95f29f1560e64803ab04e466fca078caf6e458d2e3bc31d909d5e2e3eab7"
+    },
+    {
+      "path": ".godot/imported/blueprint_wall.glb-99df14a279fb6db6c1d7fd298addcc7b.scn",
+      "bytes": 8471,
+      "sha256": "f5db6b22f24cd632c9d275e5515536581bdbe8ae17e88807cf6e716b32d210ea"
+    },
+    {
+      "path": ".godot/imported/blueprint_wire.glb-ea80fe639c018a022359af2550f0b37c.scn",
+      "bytes": 30123,
+      "sha256": "2fccb46f1d23fe5195aa99859fdf75853c13ad70d337592d25efce262215071f"
+    },
+    {
+      "path": ".godot/imported/bomb_warning.glb-9b5208a7753fae802fa2cd57021f6a13.scn",
+      "bytes": 2930,
+      "sha256": "c8ab995b5a876b70e2d4e9eb966965ae25f43660d903a2b0ab88be83050acb16"
+    },
+    {
+      "path": ".godot/imported/box.glb-83ca7da651ea235f5bdbe22d84bd7813.scn",
+      "bytes": 5418,
+      "sha256": "07e433ccd589fa615e4269447a22a55cda2aab78513748b20b1b8fffb5481e4a"
+    },
+    {
+      "path": ".godot/imported/characterMedium.fbx-e7ca4543f6940505bbaaee0d3d140ea4.scn",
+      "bytes": 50083,
+      "sha256": "f9eda0fa282b80f94f3f48efb030d823540e456af74a5f83fd476fbc82fb917f"
+    },
+    {
+      "path": ".godot/imported/character_pedestal.svg-50f071df05cc51255cac4d642bd6d40f.ctex",
+      "bytes": 11074,
+      "sha256": "1a3f2b40bac58c89632537446825450abbf66df498d749e3166d211082fcfc0f"
+    },
+    {
+      "path": ".godot/imported/chef.glb-893c8da6ca0dc1d915e420ef43d22937.scn",
+      "bytes": 296161,
+      "sha256": "edf2c32243ba5c7373fecef1c2702e5b331620220837df3b3a9a55a45ea0c2d2"
+    },
+    {
+      "path": ".godot/imported/chef_1794400293655-chef_glb_basecolor.jpg-a2e83898bb905ec88dec576623d308e1.ctex",
+      "bytes": 618752,
+      "sha256": "e80ddfbfc2acae4d500b931e956bc46b5b61e7588d0625c2d7fb9d61b1c6a973"
+    },
+    {
+      "path": ".godot/imported/chest.glb-86816ee908eb7ba630265c5bb133f132.scn",
+      "bytes": 10377,
+      "sha256": "56cf8530572be3732e85b369a3fa10b9742c741572eed463ed7aef65fb92e4ba"
+    },
+    {
+      "path": ".godot/imported/closeDefenseGun.png-57bc1d5bbd9749349763e2d93c66d8aa.ctex",
+      "bytes": 5616,
+      "sha256": "69b9da08865e733d42066484157bea42b21c65a546afa517b44bd18f55aa30d9"
+    },
+    {
+      "path": ".godot/imported/colormap.png-0023fddd501e5bae4e6fb314f788571e.ctex",
+      "bytes": 5846,
+      "sha256": "7c16df505e6062cec2019a4c188f79a1bf2f6f88525b5896aa5aef7e318a5544"
+    },
+    {
+      "path": ".godot/imported/colormap.png-3b321e2bc825390634278beb895feb48.ctex",
+      "bytes": 5846,
+      "sha256": "7c16df505e6062cec2019a4c188f79a1bf2f6f88525b5896aa5aef7e318a5544"
+    },
+    {
+      "path": ".godot/imported/colormap.png-54f8247c43fe2dfb1edefecd6ed27b64.ctex",
+      "bytes": 5846,
+      "sha256": "7c16df505e6062cec2019a4c188f79a1bf2f6f88525b5896aa5aef7e318a5544"
+    },
+    {
+      "path": ".godot/imported/colormap.png-5a92369139ffc073126b34fbd7451764.ctex",
+      "bytes": 5846,
+      "sha256": "7c16df505e6062cec2019a4c188f79a1bf2f6f88525b5896aa5aef7e318a5544"
+    },
+    {
+      "path": ".godot/imported/colormap.png-5ea9c80186b945c73b0e255eeb6cef9d.ctex",
+      "bytes": 5846,
+      "sha256": "7c16df505e6062cec2019a4c188f79a1bf2f6f88525b5896aa5aef7e318a5544"
+    },
+    {
+      "path": ".godot/imported/colormap.png-6e4a378b6479569b63f7c61a0df339a1.ctex",
+      "bytes": 5846,
+      "sha256": "7c16df505e6062cec2019a4c188f79a1bf2f6f88525b5896aa5aef7e318a5544"
+    },
+    {
+      "path": ".godot/imported/colormap.png-806ebf0a7e9260a4417511aed6d1d7c8.ctex",
+      "bytes": 5846,
+      "sha256": "7c16df505e6062cec2019a4c188f79a1bf2f6f88525b5896aa5aef7e318a5544"
+    },
+    {
+      "path": ".godot/imported/colormap.png-968bb089b6b4189dd01f4d11365799c5.ctex",
+      "bytes": 5846,
+      "sha256": "7c16df505e6062cec2019a4c188f79a1bf2f6f88525b5896aa5aef7e318a5544"
+    },
+    {
+      "path": ".godot/imported/colormap.png-968d2a77e0869974c94bf7f97998e49c.ctex",
+      "bytes": 5846,
+      "sha256": "7c16df505e6062cec2019a4c188f79a1bf2f6f88525b5896aa5aef7e318a5544"
+    },
+    {
+      "path": ".godot/imported/colormap.png-f1355c12cb257cb7bc1ef46493dccd6a.ctex",
+      "bytes": 5846,
+      "sha256": "7c16df505e6062cec2019a4c188f79a1bf2f6f88525b5896aa5aef7e318a5544"
+    },
+    {
+      "path": ".godot/imported/colormap.png-fbee3c565552ab0f1a3c777dcf1e6cb7.ctex",
+      "bytes": 5846,
+      "sha256": "7c16df505e6062cec2019a4c188f79a1bf2f6f88525b5896aa5aef7e318a5544"
+    },
+    {
+      "path": ".godot/imported/construction_terminal.glb-1615175167cdd86e9dd125bc2a40b2b1.scn",
+      "bytes": 2535,
+      "sha256": "cfdb6921d68624d67c8399f46fa10c37cf4b3b29f67efb42dcf32b1bdadf357f"
+    },
+    {
+      "path": ".godot/imported/enemy_attack_drone.glb-08e45be0644f24ba6c0a431f290e941a.scn",
+      "bytes": 281857,
+      "sha256": "26aa1a48cb6b2f3ab4be52f2362e7d7d59985eef675833402d512b3d29268b25"
+    },
+    {
+      "path": ".godot/imported/enemy_cyber_dog.glb-215da2647aeba7dcd6a0b3b943eeb74a.scn",
+      "bytes": 293577,
+      "sha256": "3b9aa7a7f4cd7a6e3e8832c960dd2619cc7a52d2dae27f419f22f44a9b97f93e"
+    },
+    {
+      "path": ".godot/imported/engineer.glb-8ba8b1ed3554b4ea0e875eaa5f402e63.scn",
+      "bytes": 323060,
+      "sha256": "a9cb956d6440ad8ba7ec8903bd684c56b11b1d8e520d49ed998b0b6bb5bd0dc9"
+    },
+    {
+      "path": ".godot/imported/engineer_engineer_glb_basecolor.jpg-b20eca2267036086cdfbec7f7ff0e5e2.ctex",
+      "bytes": 618752,
+      "sha256": "e80ddfbfc2acae4d500b931e956bc46b5b61e7588d0625c2d7fb9d61b1c6a973"
+    },
+    {
+      "path": ".godot/imported/fence-fortified.glb-e57833fd95c3ea38f88744b9093de94c.scn",
+      "bytes": 4411,
+      "sha256": "5ae555f6b7377d25e12fafa64aa1c4d6da45832e5944aba7090e54023a91bfb5"
+    },
+    {
+      "path": ".godot/imported/fire_zone.glb-6c96b33843bf0c285104345d2f33dec2.scn",
+      "bytes": 2540,
+      "sha256": "65e4b664910bdaf29829a1303b57de40b028ef858b90d1f4ac93dfafb545290c"
+    },
+    {
+      "path": ".godot/imported/floor.glb-94003859acc247465e2ac30c69530bfc.scn",
+      "bytes": 3345,
+      "sha256": "d55d47e0b3b6e36855182475a95c4c73c7f8b1a7b37e15eac70b9b5763029223"
+    },
+    {
+      "path": ".godot/imported/food_front.jpg-5fb418a5b24c5b618b22a12f13adf492.ctex",
+      "bytes": 254378,
+      "sha256": "919029e230d5ae3c447ece26a70a7a4314d33e0f1f8ae846bd44381defe3f41b"
+    },
+    {
+      "path": ".godot/imported/food_roof.jpg-9486124d627d85c45058cce49863340f.ctex",
+      "bytes": 180770,
+      "sha256": "3249a2dfd8136338e0791d4ef2d3ae2fc2606fa2b07b8b3f6c837f67c7332901"
+    },
+    {
+      "path": ".godot/imported/grass-large.glb-0d2937456cc49695953618b396306fe2.scn",
+      "bytes": 7119,
+      "sha256": "dd7ee942cea8a383d285ca169a736237f0e455e67404a010730d92f8357f4566"
+    },
+    {
+      "path": ".godot/imported/guardian_portal.glb-18acdbe297f995ab32f928bad63b770b.scn",
+      "bytes": 41256,
+      "sha256": "f55c29ffa70c66eb2fc1a65983e2df9b307b22bdb784849b2e2d1ee08d8e0f6f"
+    },
+    {
+      "path": ".godot/imported/hero.glb-597b801be9f38e7204e0415f38c1b02b.scn",
+      "bytes": 797839,
+      "sha256": "e9b5dcd62ff4fba7cdb16b9f2c58a1d0f7e3126fa1bd3f27c34d6f4133359620"
+    },
+    {
+      "path": ".godot/imported/hero.png-0625f3b7a72cd6724f7c10335425f97b.ctex",
+      "bytes": 1584274,
+      "sha256": "f0d2e8d769b8d4f55107b109ce80a07b6f124f23cc3c9c8f7452ff4a6e42a33a"
+    },
+    {
+      "path": ".godot/imported/hero2.glb-272b03181760001901984b9b598e4a00.scn",
+      "bytes": 771487,
+      "sha256": "464ddb769e3627760ddabea748eda39b5b41abe0d4ccfe9e904d893548cfa039"
+    },
+    {
+      "path": ".godot/imported/hero2_tripo_image_8a7707b3-7ded-478f-aa84-1f9a4377d37a_0_0.jpg-dd764e02c66b11bbd7af76d1a1807124.ctex",
+      "bytes": 1865372,
+      "sha256": "c51e370df19693d4bc3b1ce8ca4b48951c7603b9b4f165a31f89a3c6110f1c84"
+    },
+    {
+      "path": ".godot/imported/hero3.glb-ccb4c8377a252cb82cb138067953bd48.scn",
+      "bytes": 835298,
+      "sha256": "65c3f583e73a5f9f851c294be4f806c916c567b7f1a155827c86c17713c7815e"
+    },
+    {
+      "path": ".godot/imported/hero3_tripo_image_b519eea7-7b96-492e-9783-8cf0828ac1a3_0_0.jpg-fb93b9b29337b45aaeb83d7f9023f50a.ctex",
+      "bytes": 5586834,
+      "sha256": "91cf868b5bd9547aa173b6040f8a8d97de94a0c35131f60ff2dbc5250837f3f5"
+    },
+    {
+      "path": ".godot/imported/hero_tripo_image_c81009c9-3b01-461d-8413-8087608d5c1b_0_0.jpg-bdcaf4ec2cf4c9ddbc726a3c235d3928.ctex",
+      "bytes": 2349370,
+      "sha256": "b7074304f7d4cf7af871c53bfde205f710e0fcf63cee4b537dd566b954dfdefc"
+    },
+    {
+      "path": ".godot/imported/hero_tripo_image_d06fa9c4-91e2-4e6d-9d47-460cfbc56692_0_0.jpg-cd67fdaff47a9a09fa540df78c0d1a83.ctex",
+      "bytes": 2212658,
+      "sha256": "628d40b0b1803495fef6f8b002a8691797f0bc929f54ebc3051b8224f6011a24"
+    },
+    {
+      "path": ".godot/imported/human_defender_lander.glb-456df641033a95bc284e0639dd594313.scn",
+      "bytes": 35767,
+      "sha256": "b2ef6fcac8dcc2a32c6d95afe4172585871d60163c2bae5f494fa66745ed3ea9"
+    },
+    {
+      "path": ".godot/imported/lobby_bg.png-b87cde5c9da63f77680a9b41b6cbe190.ctex",
+      "bytes": 2244490,
+      "sha256": "04e16ed05c73c6e795ae70879e4f93597deaca536ef12a284ae0a42aedcf03ec"
+    },
+    {
+      "path": ".godot/imported/machineGun.png-aea4a48dc18cf84af7d90b013956d294.ctex",
+      "bytes": 5570,
+      "sha256": "0e15b522c2bcecb84e691b5c048f392a9e8a4a9ad55b228eee3c760c006a870f"
+    },
+    {
+      "path": ".godot/imported/market_armor_stall.glb-32ad2403f3ba51abb61f18285fb91577.scn",
+      "bytes": 3083,
+      "sha256": "6fea1c635d9954f97a723758dbea78faafdb028f1f6dd75ec13975d606867e07"
+    },
+    {
+      "path": ".godot/imported/market_food_stall.glb-4dc8b88e60c25ef502f3631311f20a6b.scn",
+      "bytes": 3090,
+      "sha256": "d09045a2c373925f3cfee570858df69d5736600383e650a9d1c20c7f5e747234"
+    },
+    {
+      "path": ".godot/imported/market_medical_stall.glb-77aa4e34bfaf4234dd4fb1530d7dfcef.scn",
+      "bytes": 3091,
+      "sha256": "c7b6c4e1f3845eb3a49c46fcadce9abbf9c5c6640b268332d573db6056711744"
+    },
+    {
+      "path": ".godot/imported/medical_front.jpg-a7b42fd47d1cc89d65154fcda0bca96d.ctex",
+      "bytes": 222350,
+      "sha256": "9d0e699c0b8e5023d5705b4dd05b1978e9b16be40be2550928cd42992e255036"
+    },
+    {
+      "path": ".godot/imported/medical_printer.glb-496dd332e80c7705a97f43a9eab93bd9.scn",
+      "bytes": 2515,
+      "sha256": "7e1be37ab1c4c2a3c8e4013e40a12a8447799eb7377060e6512e6f43a9b26c31"
+    },
+    {
+      "path": ".godot/imported/medical_roof.jpg-c8dd2f368c6bfc62f789c6f6dd1b53ed.ctex",
+      "bytes": 127852,
+      "sha256": "02016803aebd271c4916356e3b7f954695697b949f71898eb758695dfd1ac9db"
+    },
+    {
+      "path": ".godot/imported/mercenary.glb-140fd7cf6e663defa6f2a0789e9768dd.scn",
+      "bytes": 323156,
+      "sha256": "2997722a2366aade210348dc2b84e72eba910d98fce45b977fbc312329808f8d"
+    },
+    {
+      "path": ".godot/imported/mercenary_1794399373436-mer_glb_basecolor.jpg-75bf83ea203b9c478878e80d36b97274.ctex",
+      "bytes": 618752,
+      "sha256": "e80ddfbfc2acae4d500b931e956bc46b5b61e7588d0625c2d7fb9d61b1c6a973"
+    },
+    {
+      "path": ".godot/imported/monster_dog.glb-415b640fce6bede3cebbca6c0ea3458d.scn",
+      "bytes": 3819,
+      "sha256": "b192c59a68d8e8e7d1f262de05035d21a508cc375db840ce14bd55742ced1970"
+    },
+    {
+      "path": ".godot/imported/monster_flying.glb-75dd95e0cfaad90bd13c7d03109b2fb1.scn",
+      "bytes": 5411,
+      "sha256": "65eefebd6db0b9eb1ab65f1cdb8f33d8bdb7261519bad8bab12541fa443415bb"
+    },
+    {
+      "path": ".godot/imported/monster_heavy.glb-338f3b1f2a3cbbb4f6a1b1643f07cb4e.scn",
+      "bytes": 3212,
+      "sha256": "2ec3cc9a10c3a4a7fdb62c265ea629d3274b864ca2707d356118fdca64eb94cf"
+    },
+    {
+      "path": ".godot/imported/nurse.glb-2a273ffcfed12d87eeb732368d6f1649.scn",
+      "bytes": 312005,
+      "sha256": "9e4b01a46895a61c15b8506fa87c03237eca6a682a86e90f972ce63adf2b742d"
+    },
+    {
+      "path": ".godot/imported/nurse_nurse_glb_basecolor.jpg-e3a731a74140543bc8795d431b6ee8db.ctex",
+      "bytes": 618752,
+      "sha256": "e80ddfbfc2acae4d500b931e956bc46b5b61e7588d0625c2d7fb9d61b1c6a973"
+    },
+    {
+      "path": ".godot/imported/projectile.glb-2d5f31f29dfc4661492c481dc1eae54b.scn",
+      "bytes": 2109,
+      "sha256": "3dd93597608243e7ff38088e5bc87e859949f4a8c4ac4e5db4bf423b5024bf72"
+    },
+    {
+      "path": ".godot/imported/resource-stone-large.glb-998f077f76f01ba961df7351c1b4e4f7.scn",
+      "bytes": 5985,
+      "sha256": "eb29406a40877f6f9a9c2b314845588f08b50e03341a2fc613d7e7aee960e181"
+    },
+    {
+      "path": ".godot/imported/rock-b.glb-55b06576459238b5d1b6c72dc7262b75.scn",
+      "bytes": 5632,
+      "sha256": "2e52416314c34862d83276e478b3b42c0eb21115aed5a30a64e54737951a352d"
+    },
+    {
+      "path": ".godot/imported/role-blue.glb-fb16a0b1ee61ceefe758112e69b58602.scn",
+      "bytes": 843990,
+      "sha256": "5c4801a3d9e1a7aeea64f08d1bbd03525a28fd73019a5fb7520caf9e8a21026a"
+    },
+    {
+      "path": ".godot/imported/role-blue_tripo_image_95cc8f1b-6ade-48b4-8866-472341b78342_0_0.jpg-72dfc562741aa319ed53966fb6ec782d.ctex",
+      "bytes": 1988094,
+      "sha256": "ead4a7eaa92b45813f038b981e21392e96bbac728ade04c6055df7815a58b74a"
+    },
+    {
+      "path": ".godot/imported/role-red.glb-1e472e84a3ccf80adb84732589d7bae1.scn",
+      "bytes": 809134,
+      "sha256": "8c99e8d7256cd1feefc9ecd18129621eb77ec161d1a1cdf76aef379811f0dd93"
+    },
+    {
+      "path": ".godot/imported/role-red_tripo_image_3e0818e0-8ddc-476a-9a9b-18bbb8a67709_0_0.jpg-1154c722f03f4a8d1407a924ff210475.ctex",
+      "bytes": 1910012,
+      "sha256": "aeba38cd1c1e266c71619641ee36aaaf659c0518a941191f5b6c0974b9ae9b5c"
+    },
+    {
+      "path": ".godot/imported/role-yellow.glb-00e41dec89e51cc930fac5618d118549.scn",
+      "bytes": 858924,
+      "sha256": "0b44626aa8c0ebbfd06e42edfb0ae2c4f2d3e14435401b6ea8eec59c93de2f04"
+    },
+    {
+      "path": ".godot/imported/role-yellow_blocky_robot_3d_model_metallic-blocky_robot_3d_model_roughness.png-6ee5a196103f9f3e8d8679b02783c121.ctex",
+      "bytes": 672582,
+      "sha256": "16426f1238655333e55bdf0167823505f4e793918046d12c2de3709489a3aad9"
+    },
+    {
+      "path": ".godot/imported/role-yellow_tripo_image_3d13ef0a-d8e8-46ce-ac40-c8af1e2b757f_0_0.jpg-68b55cfdfd9f0652676b94bfc1983ecd.ctex",
+      "bytes": 2074332,
+      "sha256": "d82d636e3a6761395340efc4a45dd8b5f8aa56cc14afa2d9586a9f2e0b4c5ce6"
+    },
+    {
+      "path": ".godot/imported/role-yellow_tripo_image_3d13ef0a-d8e8-46ce-ac40-c8af1e2b757f_0_3.jpg-20f7117aa5fac46cb5adb25f3fb3c4ce.ctex",
+      "bytes": 696658,
+      "sha256": "2f610dbc3763d995cc595677d7e52fd715cccfb9b2b765c1f34625d305b9ae70"
+    },
+    {
+      "path": ".godot/imported/shop_pedestal.svg-178e1aa043dbe3737aa7983734995b17.ctex",
+      "bytes": 10370,
+      "sha256": "854cb6545b60c3f4005dd1cf72ad1619683ffe65a37160ebf501ca1c4a201cc9"
+    },
+    {
+      "path": ".godot/imported/structure-floor.glb-966e09dae72516ef4ae352f9206bbfbf.scn",
+      "bytes": 5149,
+      "sha256": "e06076d54eccc71542fba6c29a286b9901e345c1499011bea63f9b92874030ed"
+    },
+    {
+      "path": ".godot/imported/structure-metal-doorway.glb-4f816c33c5f239c48b3e219d81f61f19.scn",
+      "bytes": 5547,
+      "sha256": "441e5322e1cef805470e82061a71c45482a5127f23c3d6791f709c22f7f72e04"
+    },
+    {
+      "path": ".godot/imported/structure-metal-wall.glb-c1b03b37920be087e17dc687070e9250.scn",
+      "bytes": 3999,
+      "sha256": "670477e4c17cb5e4f744f0222c6cb89f49f9987599a53333cf369e39b8ea0fcf"
+    },
+    {
+      "path": ".godot/imported/structure_anti_air_gun.glb-451a8ac704a56f21a01969768059039b.scn",
+      "bytes": 15938,
+      "sha256": "34f98da505aa4e75a8f03a8a8c7413b03ed83e500bff8a2b2060be9a4a565384"
+    },
+    {
+      "path": ".godot/imported/structure_armor_piercing_cannon.glb-231a5034b754a87d1a22eb207f0b3b9f.scn",
+      "bytes": 11807,
+      "sha256": "a3aefa46f10a721aca4469f79dd8b64ac9611cc3168b3288f3658bcc9be89116"
+    },
+    {
+      "path": ".godot/imported/structure_close_defense_gun.glb-131573aff0abafc1840bd2c840f8fef8.scn",
+      "bytes": 34433,
+      "sha256": "a72bd2deafa2c1de7f395ad6ceb0785ae82f4476ac643ccc1a24c2a7bb3045d3"
+    },
+    {
+      "path": ".godot/imported/structure_machine_gun.glb-35038498701d48b34a6c5e9a196f91a6.scn",
+      "bytes": 14899,
+      "sha256": "95b53f0599b0840eebbcdfb1311829c65d756a911825051563ff18e092f82e7f"
+    },
+    {
+      "path": ".godot/imported/structure_wall.glb-05199ae87eae6e7b5ac4791009d22d72.scn",
+      "bytes": 5396,
+      "sha256": "ac6518fcce2b673d86a71ba72498233b74625caa319f305e106b6f9c8e1c7307"
+    },
+    {
+      "path": ".godot/imported/structure_wire.glb-def355421bcce283b1d4d11be982c4dc.scn",
+      "bytes": 53253,
+      "sha256": "63a4e712d31722e00ad8627b6fb2dded78bcf626e12e5d4c2d5386eb63d403aa"
+    },
+    {
+      "path": ".godot/imported/structure_wreck.glb-13016e990bd7f6580221e8e2a931eb88.scn",
+      "bytes": 2526,
+      "sha256": "b0c316baeb2ac7b0d74f57ad78b1005b58825e664ff157996442a8f8b527a50d"
+    },
+    {
+      "path": ".godot/imported/supply_package.glb-cab50daa9fc72b7df145c2699a9dba4e.scn",
+      "bytes": 10869,
+      "sha256": "17fc176ad755c54d468ecfc4b60bbcca13e55b45c448097165b6e3ff15853e4f"
+    },
+    {
+      "path": ".godot/imported/survivorFemaleA.png-926ff034be1d101cf1767079e17a4982.ctex",
+      "bytes": 41558,
+      "sha256": "1a5018e945cefcdb049ecd74db3324aee5f33ad8aa7f5e2b8849cfe000ab0ccd"
+    },
+    {
+      "path": ".godot/imported/tree.glb-e48091a3ad8ef48c1aec86b5cff4d982.scn",
+      "bytes": 8198,
+      "sha256": "efd7d725765aa0c9b7823fd01dbc0b383aafe72198fbc25646c51e6b59686792"
+    },
+    {
+      "path": ".godot/imported/tripo_convert_c81009c9-3b01-461d-8413-8087608d5c1b.glb-3f2334787ed517df363fc8866a246269.scn",
+      "bytes": 797584,
+      "sha256": "8c0f1562a792c28215ab7757a9f61118114bbaab3bd5358e6181ed02a091dd89"
+    },
+    {
+      "path": ".godot/imported/tripo_convert_c81009c9-3b01-461d-8413-8087608d5c1b_tripo_image_c81009c9-3b01-461d-8413-8087608d5c1b_0_0.jpg-a1d9029210270864973c1f5a610b222b.ctex",
+      "bytes": 2349370,
+      "sha256": "b7074304f7d4cf7af871c53bfde205f710e0fcf63cee4b537dd566b954dfdefc"
+    },
+    {
+      "path": ".godot/imported/wall.png-1550ecd4324559f0621e9be19bc8932d.ctex",
+      "bytes": 2114,
+      "sha256": "1cde8c86dda3e8ef98418f528ce1a2d6b213931bdca847b474cb5c91b0f56910"
+    },
+    {
+      "path": ".godot/imported/weapon_engineer_hammer.glb-a9160c40aea35172024deb0883df7048.scn",
+      "bytes": 3127,
+      "sha256": "1071aa7f3e96081cc44d767d863e0936f77cc3a6a588b9b95ad14de4f0c4dad9"
+    },
+    {
+      "path": ".godot/imported/weapon_engineer_laser.glb-8c28f6fb244a36370b33de1357610ea8.scn",
+      "bytes": 6449,
+      "sha256": "7371e588aa904cf1d737fb851d24d5a81502c5db2aed6e02086af568b1e8bd6b"
+    },
+    {
+      "path": ".godot/imported/weapon_heavy_gatling.glb-1d6dfda30649df2a1e6e5839ad998266.scn",
+      "bytes": 8671,
+      "sha256": "5c5b41736c3c1b3708389e67156499241c3957a66c9329dacef208cb49d55ed0"
+    },
+    {
+      "path": ".godot/imported/weapon_knife.glb-6c12cee334d4453210673c1b0a80fad8.scn",
+      "bytes": 3104,
+      "sha256": "b01d367416eabea3c6551a41da0b484bee94b7502171e2679a9256006859702e"
+    },
+    {
+      "path": ".godot/imported/weapon_medic_heal_pistol.glb-c8c8e74f53fa582fed9d4deb58bb723a.scn",
+      "bytes": 5159,
+      "sha256": "9c2fe0e6daf57713360ed0c0379ab920114bc13cdf7701e9e306d1aeda33e38d"
+    },
+    {
+      "path": ".godot/imported/weapon_medic_smg.glb-83603dcd7a314680065771681dc7ab0f.scn",
+      "bytes": 8053,
+      "sha256": "25a225d6e820c85b6962eae20137d1590116e55f7a241e0d7ab88e761556756b"
+    },
+    {
+      "path": ".godot/imported/weapon_pistol.glb-eddb4a27ee5189aa0c63dd07cfe30763.scn",
+      "bytes": 4787,
+      "sha256": "65f96968fe116a6de04e8b5cd062c9f1f9f946cb339d287d231c5c275d491dd2"
+    },
+    {
+      "path": ".godot/imported/weapon_rifle.glb-86b895ce8744aceb83a8c0ef366299cc.scn",
+      "bytes": 6358,
+      "sha256": "ef2715e6b7d8c1f5ffdba659df3abdccd08b4447d945f488a40428c589167745"
+    },
+    {
+      "path": ".godot/imported/weapon_ring_inner.svg-8d196b764f800439bcfba79c22ed2706.ctex",
+      "bytes": 13656,
+      "sha256": "15dac1acbe94a3e72bd5adbb9da7b894f5f776b7faaef9ed1fb51b99a213b227"
+    },
+    {
+      "path": ".godot/imported/weapon_ring_outer.svg-bec1e22b088f01231b5dce6fb8cf8b9b.ctex",
+      "bytes": 15040,
+      "sha256": "0e8589fb5e7666d5d59edc75fa0c07fdd65dcfa2d64eb6d1418f0f1481719aa7"
+    },
+    {
+      "path": ".godot/imported/weapon_shop.glb-f3bc6c80b1c6f32357156c45521b15c3.scn",
+      "bytes": 66258,
+      "sha256": "98a0b53f5f4a1d814dadbcbf427261de99690e3fce47e91c3046ce67c93ac3c9"
+    },
+    {
+      "path": ".godot/imported/weapon_shop_tripo_image_9818cda4-97ce-4281-a2e8-829113ef623a_0_0.jpg-b105f7096631e24944176df0d211b33c.ctex",
+      "bytes": 1441988,
+      "sha256": "9447f91bb74aceb2dcdef068d031a1f5e1051f3d552631f111ac3c2710660e4f"
+    },
+    {
+      "path": ".godot/imported/weapon_shotgun.glb-6569425fc73272d301547d170106edbd.scn",
+      "bytes": 7239,
+      "sha256": "3d9af4f7c64163164f725eb9a66f180b00e7b947aa8d8966f803848a6103050f"
+    },
+    {
+      "path": ".godot/imported/weapon_slug_shotgun.glb-705c043a4a58f941b961ffa6046fefb8.scn",
+      "bytes": 5688,
+      "sha256": "1f6fcb6b54b9c3b4e634010676c021fa666b3084c271c75f992bb86d67fe6126"
+    },
+    {
+      "path": ".godot/imported/weapon_smg.glb-682ff9ac6cc9e3810b410388172855bc.scn",
+      "bytes": 6458,
+      "sha256": "6076286fd992fd127eacaa3ac10698254c3527507ae30a1767b64d9df7987c40"
+    },
+    {
+      "path": ".godot/imported/weapon_sniper.glb-69ee7159ca4ba4a4ba6c6d1291641340.scn",
+      "bytes": 6441,
+      "sha256": "46f88c2af7fae1ea9106a4f9c42610ec2e24a26cd77bade486750a4bcfc28712"
+    },
+    {
+      "path": ".godot/imported/weapon_technician_grenade.glb-38bd253d290f7373c568f86703cd7f6a.scn",
+      "bytes": 2690,
+      "sha256": "c2f4f3412d56d99757e865d0889bd5f375fa0ea440007675235aa9e44ba987f4"
+    },
+    {
+      "path": ".godot/imported/wire.png-c8bcb37c48ebea4fd1bb6e445ad7e871.ctex",
+      "bytes": 13318,
+      "sha256": "fbe64318b1e54376909601e0c2e92e0a4eb3f114ee33afb46504816698445422"
+    },
+    {
+      "path": ".godot/imported/普通角色(红)封面.png-ce6378abee6d40e30730f6c303e9d7f9.ctex",
+      "bytes": 2049034,
+      "sha256": "7005416b5b22216e73951b3aa8bec01486307982122f4fa7b316ab19af1be8b1"
+    },
+    {
+      "path": ".godot/imported/普通角色(蓝)封面.png-780a235da3f2a0461bf777c3c64fb219.ctex",
+      "bytes": 1924590,
+      "sha256": "f219e4f6aa96156fb498b8696c0f99747f60f19fde27135803101f384d6457f1"
+    },
+    {
+      "path": ".godot/imported/普通角色(黄)封面.png-93ca41604b66ffbbeb30cbf3838997b0.ctex",
+      "bytes": 2175468,
+      "sha256": "8e94abd2797aa09175dd5e21ef0cb5e7d13be6fc996b2ab29c39aecc1addc37f"
+    },
+    {
+      "path": ".godot/imported/残次品封面.png-cecac9f5886bbb57efafa5c02fba2331.ctex",
+      "bytes": 2417524,
+      "sha256": "5e22c1498b977fb02b4f152faf922fdc990da44550fa99daf07708667373d388"
+    },
+    {
+      "path": ".godot/uid_cache.bin",
+      "bytes": 8817,
+      "sha256": "320ef2024fd78b2342d78bdd93a83eb96b5ab3892f4efee3ab382ad17ba79c6d"
+    },
+    {
+      "path": "audio/firearm_synthesis.gd.remap",
+      "bytes": 50,
+      "sha256": "c7ce11b9e012cdedfd84dc267c8f4ca1e38b535b3cc89f3ecc1eca216e9d65ee"
+    },
+    {
+      "path": "audio/firearm_synthesis.gdc",
+      "bytes": 4052,
+      "sha256": "cfb1e8105014eae55274bb52d0360acce90e9d1691f15b58774f90edb2e9a966"
+    },
+    {
+      "path": "audio/temporary_audio.gd.remap",
+      "bytes": 48,
+      "sha256": "bf95b0f8a3c207c835f2e881bc216664ed1b0444dbc29600c190dbad0c3f7903"
+    },
+    {
+      "path": "audio/temporary_audio.gdc",
+      "bytes": 9382,
+      "sha256": "cb611530b9e7a16aaf6d2111b6b675fe66f48c7695cdce96bf373172d8f75abf"
+    },
+    {
+      "path": "config/client_config.gd.remap",
+      "bytes": 47,
+      "sha256": "46c2b66c71b7c4cd3bb31ea69ff83e185d704757e045b3d9ba023f7149cd41c2"
+    },
+    {
+      "path": "config/client_config.gdc",
+      "bytes": 308,
+      "sha256": "e1e7bb77df8fa9b065ace59daf1b8be687d1aa9d3fd343c9935c0796c06fa476"
+    },
+    {
+      "path": "connection/dev_link.gd.remap",
+      "bytes": 46,
+      "sha256": "22db40a9c12f57ad7d0d92a77927d2abc9b8290355d3aa5767aa8dd5e65b554d"
+    },
+    {
+      "path": "connection/dev_link.gdc",
+      "bytes": 4215,
+      "sha256": "d63b7e15a1dd90bdd6669c3ab07fd5331d677d169d0cc1ae92b3e18b754a3692"
+    },
+    {
+      "path": "default_bus_layout.tres.remap",
+      "bytes": 111,
+      "sha256": "9c6369b9f946a13f8e88b4976673b4ffc259dc23297a9a499b9511e5e8cc5a66"
+    },
+    {
+      "path": "input/local_input.gd.remap",
+      "bytes": 44,
+      "sha256": "c19f650d3c0a29ca21a2c7af5bd4ca8479d3f2f053feb18ea41f41eb4fdd6a0e"
+    },
+    {
+      "path": "input/local_input.gdc",
+      "bytes": 537,
+      "sha256": "5cc5867024fa568ad91a1c2253d08dffdb3c987808b833e8b9c4d8db58cc1778"
+    },
+    {
+      "path": "interpolation/blender.gd.remap",
+      "bytes": 48,
+      "sha256": "225dd3e946a96ff853b8cbd437143882c0b48bbb968d0029269aac3629a11860"
+    },
+    {
+      "path": "interpolation/blender.gdc",
+      "bytes": 1189,
+      "sha256": "6e2f492440396e2e4521dc314efc3012a45ccf993ca68a20a5d0049ab28a46b9"
+    },
+    {
+      "path": "main.gd.remap",
+      "bytes": 31,
+      "sha256": "973e0aeab662d1689eadf1dcd3f73cbbb221874786663fb0100c3ad10fb9cd17"
+    },
+    {
+      "path": "main.gdc",
+      "bytes": 96292,
+      "sha256": "0f33d92df56183e9d947ef98a8140015ff3b6d9c526c6bca28f4cd40949d2bb6"
+    },
+    {
+      "path": "main.tscn.remap",
+      "bytes": 97,
+      "sha256": "d9c97331527c6a3b9104e4fa99f521a20116b428cb40fad052d76a8c7ffd0500"
+    },
+    {
+      "path": "mold/activity/ammo_box.glb.import",
+      "bytes": 170,
+      "sha256": "02646ebc0f6c1628452fb9b9aee5fb68b61922a595218e665842225fb7349b4f"
+    },
+    {
+      "path": "mold/activity/blueprint_antiAirGun.glb.import",
+      "bytes": 182,
+      "sha256": "04c1a93a7be3a04d9d4a7454601cc59777c8a7baa6971acc67458cdbd66e9d55"
+    },
+    {
+      "path": "mold/activity/blueprint_armorPiercingCannon.glb.import",
+      "bytes": 190,
+      "sha256": "26153bfe2085d12c940246a485db5800d2b820069fa02a19d7e83c58b6795ce2"
+    },
+    {
+      "path": "mold/activity/blueprint_closeDefenseGun.glb.import",
+      "bytes": 186,
+      "sha256": "234889b71e461492f46934ff9148ea831608cffd49d92d713685c1b0db5869de"
+    },
+    {
+      "path": "mold/activity/blueprint_machineGun.glb.import",
+      "bytes": 182,
+      "sha256": "f306580a6437c8be07c2fcc54ef2695b8e29a96719628d1a5ce2ce7eaaf6d9b3"
+    },
+    {
+      "path": "mold/activity/blueprint_wall.glb.import",
+      "bytes": 175,
+      "sha256": "01cb16ab5742435259e35e616c04be1cd387d2855b8a1cd550437e8c68772088"
+    },
+    {
+      "path": "mold/activity/blueprint_wire.glb.import",
+      "bytes": 175,
+      "sha256": "a83ce08743250fa6ed0e3041cbb9d57bf57d35259bfd98f03ef9b47edc032d68"
+    },
+    {
+      "path": "mold/activity/bomb_warning.glb.import",
+      "bytes": 174,
+      "sha256": "c21aca2f14820757c474eef1902e7ae6c7108be838dc5c4af3ff3644008ee7b9"
+    },
+    {
+      "path": "mold/activity/construction_terminal.glb.import",
+      "bytes": 181,
+      "sha256": "990f0e1053914a3c7a71fa5817db2b797f6936e297084edfde6f981045ade8b7"
+    },
+    {
+      "path": "mold/activity/enemy_attack_drone.glb.import",
+      "bytes": 180,
+      "sha256": "a0c23167ae25a55b85604753ce39aeb83b9a9eba747c7a0fdf65c9693134acbf"
+    },
+    {
+      "path": "mold/activity/enemy_cyber_dog.glb.import",
+      "bytes": 177,
+      "sha256": "ca7dbbd5310fd02304ba1a7c36247c6c458a9ef7f11fa70eff32b6c9a22a5f57"
+    },
+    {
+      "path": "mold/activity/fire_zone.glb.import",
+      "bytes": 170,
+      "sha256": "e935673784b326b4bda76b4eb621b8efa44a16d7f5fb219418bd397f61935db8"
+    },
+    {
+      "path": "mold/activity/guardian_portal.glb.import",
+      "bytes": 177,
+      "sha256": "756fc7880e512422557a2e4cd919704b90c1ee57f51ac06488f6972230a49393"
+    },
+    {
+      "path": "mold/activity/human_defender_lander.glb.import",
+      "bytes": 183,
+      "sha256": "b71c41f81241075a49a8409c1cbff92653ef8c84280c4042622430d61ad9e374"
+    },
+    {
+      "path": "mold/activity/market_armor_stall.glb.import",
+      "bytes": 180,
+      "sha256": "9f52e88fab6219fa0dd988ad6923e76b74474c17658b75b792e702194845eb04"
+    },
+    {
+      "path": "mold/activity/market_food_stall.glb.import",
+      "bytes": 179,
+      "sha256": "700f0423a75f68f460bbd11db87a7f123467d68ca3c9e23d9691dc49c94e4f1d"
+    },
+    {
+      "path": "mold/activity/market_medical_stall.glb.import",
+      "bytes": 181,
+      "sha256": "4db9d24c7c810803b76035ec0470c6bdaade6e38e56d271abcde34ef67945ab9"
+    },
+    {
+      "path": "mold/activity/medical_printer.glb.import",
+      "bytes": 176,
+      "sha256": "2becb234703446a6eb9017934fbe8ec6dcb9a1ea1c0b303dee6d5ea50a7b8e43"
+    },
+    {
+      "path": "mold/activity/monster_dog.glb.import",
+      "bytes": 172,
+      "sha256": "a8448bd95548bcfa97e0d3e722de4c9ef450205bd44ae2aa191094d1763225cb"
+    },
+    {
+      "path": "mold/activity/monster_flying.glb.import",
+      "bytes": 175,
+      "sha256": "6a80564cbddd12fab3451086c5952987555f77e6d9618883899152e746a8a9a9"
+    },
+    {
+      "path": "mold/activity/monster_heavy.glb.import",
+      "bytes": 174,
+      "sha256": "3af745a40ff7ef44390c780f911111423655d306d0778ff25a4d77bd67a76ae4"
+    },
+    {
+      "path": "mold/activity/projectile.glb.import",
+      "bytes": 172,
+      "sha256": "f4d47ff970f8d93982d3b970af1cb477e02158fe50934dca407274c39d488b62"
+    },
+    {
+      "path": "mold/activity/structure_anti_air_gun.glb.import",
+      "bytes": 184,
+      "sha256": "57470ea086f651b122b72496afdb448578b7aa940c21343d92df9f6b9f7fb50c"
+    },
+    {
+      "path": "mold/activity/structure_armor_piercing_cannon.glb.import",
+      "bytes": 193,
+      "sha256": "4f47b3a5e043a0d49e3294efc8423cfb2b72f1b7033ecf2c76bc668be0d78a20"
+    },
+    {
+      "path": "mold/activity/structure_close_defense_gun.glb.import",
+      "bytes": 188,
+      "sha256": "6472da5f047f458df7ee002755c9b81b41605bb7d2a374ec628798f01484f06d"
+    },
+    {
+      "path": "mold/activity/structure_machine_gun.glb.import",
+      "bytes": 183,
+      "sha256": "1a79179166d4bc61f5f627639631c3f7d12ea16b941ce07fb4678fb8bfcdbdb6"
+    },
+    {
+      "path": "mold/activity/structure_wall.glb.import",
+      "bytes": 176,
+      "sha256": "cf4abf487f683533a470081708b2c82cdcca2b8ea9da278c10511cb162d0c737"
+    },
+    {
+      "path": "mold/activity/structure_wire.glb.import",
+      "bytes": 176,
+      "sha256": "d22b18dacaf6b388e9deaf1b074be6f248c2ece05f9509c322ffde674749fe69"
+    },
+    {
+      "path": "mold/activity/structure_wreck.glb.import",
+      "bytes": 177,
+      "sha256": "b0b3c6e3a234f36d0bc6ae4392fe1177f8349daee69a8274c2b8339ff3a05baf"
+    },
+    {
+      "path": "mold/activity/supply_package.glb.import",
+      "bytes": 176,
+      "sha256": "2c1b36fbfa719d0ded4b2d809e75e3f6cd9585106fd4163f54828704922342b0"
+    },
+    {
+      "path": "mold/activity/weapon_engineer_hammer.glb.import",
+      "bytes": 184,
+      "sha256": "11b9386eecb4ea7175d15ec368ce1b754e4e1d0d116ac0bd29f43594ed9515d4"
+    },
+    {
+      "path": "mold/activity/weapon_engineer_laser.glb.import",
+      "bytes": 183,
+      "sha256": "cc700bac0e76590b390733028e48bb495571a356f8603a753b810d3e2777d95b"
+    },
+    {
+      "path": "mold/activity/weapon_heavy_gatling.glb.import",
+      "bytes": 182,
+      "sha256": "04182e4cbdd0a625e6ca0aa65c2d2b2431847931d23a66bafcd73c54a9fe0279"
+    },
+    {
+      "path": "mold/activity/weapon_knife.glb.import",
+      "bytes": 174,
+      "sha256": "ec1f3be878cefb1f68b5613e86fbb287bdfc72f4268fe8819518540cbc783e87"
+    },
+    {
+      "path": "mold/activity/weapon_medic_heal_pistol.glb.import",
+      "bytes": 186,
+      "sha256": "45965710c1a7905067cc9e1ffb1ba180d7c160b3809f7d230b68cf96f08690d1"
+    },
+    {
+      "path": "mold/activity/weapon_medic_smg.glb.import",
+      "bytes": 178,
+      "sha256": "575f19c31b59f4347e96c9729cd4e14db0e913aaea4cb84c3e11f33afa1cc66d"
+    },
+    {
+      "path": "mold/activity/weapon_pistol.glb.import",
+      "bytes": 175,
+      "sha256": "a467060aced00d941c436045480d1bdfc8e7fcc810c44b10bc5f709d41adf046"
+    },
+    {
+      "path": "mold/activity/weapon_rifle.glb.import",
+      "bytes": 173,
+      "sha256": "6109d9ebdada046230fb747170e81f2367533d027e3579a2d9d83f2c269fc156"
+    },
+    {
+      "path": "mold/activity/weapon_shotgun.glb.import",
+      "bytes": 175,
+      "sha256": "69a262f3406a371b8bfde47ccc289f2eb6a21db31473fb9c17d753106b4895ab"
+    },
+    {
+      "path": "mold/activity/weapon_slug_shotgun.glb.import",
+      "bytes": 180,
+      "sha256": "9e8464b66f15a7e6c25d3e23b7d8cd92f12660440019747599cfaa63efeaf62e"
+    },
+    {
+      "path": "mold/activity/weapon_smg.glb.import",
+      "bytes": 172,
+      "sha256": "ffb518b0b309a3f0b61f1f0d41b7e6091615da50b0aceb2dadfa81d39469dc5e"
+    },
+    {
+      "path": "mold/activity/weapon_sniper.glb.import",
+      "bytes": 175,
+      "sha256": "a3bce8f42861558b894aa3af86e7bb41e31ce859bc6e2ae49273c45be73cbd93"
+    },
+    {
+      "path": "mold/activity/weapon_technician_grenade.glb.import",
+      "bytes": 186,
+      "sha256": "d7eaade22a3e0c294e28e532bb9126dbb0a5ef7a64e838f0722d8cd87b55e096"
+    },
+    {
+      "path": "mold/brick/Textures/colormap.png.import",
+      "bytes": 197,
+      "sha256": "9230e47254a61b12c757ebc11f361dd4a0dd699182642b4a33ebf14ef7533df4"
+    },
+    {
+      "path": "mold/brick/resource-stone-large.glb.import",
+      "bytes": 181,
+      "sha256": "1c7eb8b2162d914a18f3750f3ad6c362ca9a0f48427df226a1d5bf1d7ad20a00"
+    },
+    {
+      "path": "mold/crate/Textures/colormap.png.import",
+      "bytes": 197,
+      "sha256": "7a7401358c4462c5c1c7736db8d0e53c66ff52b4e0706c7928f10250c8553b19"
+    },
+    {
+      "path": "mold/crate/box.glb.import",
+      "bytes": 165,
+      "sha256": "be161d71d11b9c15a7051e337cb6e2b3db44cf9190e604943af5fe89f8e6c014"
+    },
+    {
+      "path": "mold/drop/Textures/colormap.png.import",
+      "bytes": 197,
+      "sha256": "d46cdb63e6a569d468bf60f6c27116e947605110aaea49b199ee4ca06b7c8214"
+    },
+    {
+      "path": "mold/drop/chest.glb.import",
+      "bytes": 167,
+      "sha256": "fb72d719e87a3a7e099c874b8f53a88bcecf37f12426faf3012dcaf798935625"
+    },
+    {
+      "path": "mold/grass/Textures/colormap.png.import",
+      "bytes": 197,
+      "sha256": "9542fb4912901017a8b242892656054ebc437500d662dfcd8f8781872ef53431"
+    },
+    {
+      "path": "mold/grass/grass-large.glb.import",
+      "bytes": 173,
+      "sha256": "3e498f574076cb075c6500df9b57072f989b3a730ff6999191f09eb622d9d748"
+    },
+    {
+      "path": "mold/ground/Textures/colormap.png.import",
+      "bytes": 197,
+      "sha256": "c7f711980bafce4b9122871e3ef40696c4266b2f9363adeb1db3e819f5a6c5ea"
+    },
+    {
+      "path": "mold/ground/floor.glb.import",
+      "bytes": 167,
+      "sha256": "f03c1e5873d9f3904e54c32f9424d105a10cede9f9f57dc8a5ab8b0950a3cfa5"
+    },
+    {
+      "path": "mold/index",
+      "bytes": 4504,
+      "sha256": "e2554d953b2c3bb2b53c3b9b4f20f5fbc9aaabc20b9a2e1d57bf78b10ba8da93"
+    },
+    {
+      "path": "mold/iron/Textures/colormap.png.import",
+      "bytes": 197,
+      "sha256": "b5383b1bfb568dd5399ab0e61c8b1e908feda120f607b17b116d641e8e167561"
+    },
+    {
+      "path": "mold/iron/rock-b.glb.import",
+      "bytes": 167,
+      "sha256": "1f5605c772185fe94f0d3ee947639a60a3f09b753732b12e8d944c51d56a46d6"
+    },
+    {
+      "path": "mold/market/armor_front.jpg.import",
+      "bytes": 200,
+      "sha256": "b3e02cdd8dfa6bdc21241324ddd75749baf24d21f4f137c51652b85a8ec5f220"
+    },
+    {
+      "path": "mold/market/armor_roof.jpg.import",
+      "bytes": 199,
+      "sha256": "854b1951e1e80e2b9fd7c8090a8f14271b0021f67d85c3a50182fc9a55a398f1"
+    },
+    {
+      "path": "mold/market/chef.glb.import",
+      "bytes": 166,
+      "sha256": "87f7b60e389f61eb58ad361a8ac332be321c0b803fa07e8163081e9956732438"
+    },
+    {
+      "path": "mold/market/chef_1794400293655-chef_glb_basecolor.jpg.import",
+      "bytes": 293,
+      "sha256": "ef00a193f91fcec3bddb5eb66ec3661325ac426efdcbbcc643e0ad0be8bcecc9"
+    },
+    {
+      "path": "mold/market/engineer.glb.import",
+      "bytes": 170,
+      "sha256": "e6892b4428caae7f1fd3f4e544f434da7a0c8a9e1b97ca56947384e5b2775ac1"
+    },
+    {
+      "path": "mold/market/engineer_engineer_glb_basecolor.jpg.import",
+      "bytes": 287,
+      "sha256": "22b769997d459a7267c84057332675982f0705697a2ee90409899c0133781175"
+    },
+    {
+      "path": "mold/market/food_front.jpg.import",
+      "bytes": 198,
+      "sha256": "17e2aadd1082c4cdfd4db471b79290b47595a45468123c8756d425029e73637d"
+    },
+    {
+      "path": "mold/market/food_roof.jpg.import",
+      "bytes": 198,
+      "sha256": "c80593bd4990fb3f23c59f0a2085b05b113f28dfaf5b6ec7259c47cd0114d3a0"
+    },
+    {
+      "path": "mold/market/medical_front.jpg.import",
+      "bytes": 201,
+      "sha256": "a1a95fbb55aa27404a7af08c738e24e4228ab9dea22e6626d242592736d26fda"
+    },
+    {
+      "path": "mold/market/medical_roof.jpg.import",
+      "bytes": 200,
+      "sha256": "3545c8beac401e958a70e0a4db0026bab761378b7b5f3062a40f48b58a52dd48"
+    },
+    {
+      "path": "mold/market/mercenary.glb.import",
+      "bytes": 171,
+      "sha256": "b33d538a0d0f1071d401054ee0d25075606cfffc98ba14de517c33079aed6820"
+    },
+    {
+      "path": "mold/market/mercenary_1794399373436-mer_glb_basecolor.jpg.import",
+      "bytes": 296,
+      "sha256": "d86d7d679709b1cf6c685eba452f1bcf9bdfda39730181c516cd078f4471ab39"
+    },
+    {
+      "path": "mold/market/nurse.glb.import",
+      "bytes": 167,
+      "sha256": "a0c7c802a2bd6ba8144ce2318bc244a0a7244a4ecb07afdf8582f308be4c1ecc"
+    },
+    {
+      "path": "mold/market/nurse_nurse_glb_basecolor.jpg.import",
+      "bytes": 281,
+      "sha256": "1bfd7d95c3c7b83e8a791297ffa28566e118a6344aa0d0be89c5ad444b2c46c0"
+    },
+    {
+      "path": "mold/market/weapon_shop.glb.import",
+      "bytes": 172,
+      "sha256": "7cc6dde0518e2abf71cc499fb771147bd13c060aab63866771866a66a83b1c0d"
+    },
+    {
+      "path": "mold/market/weapon_shop_tripo_image_9818cda4-97ce-4281-a2e8-829113ef623a_0_0.jpg.import",
+      "bytes": 319,
+      "sha256": "e73f6da923ce68a1443428f9c538cbbc59a71ce1e3bb184fc1d2d69881f308b9"
+    },
+    {
+      "path": "mold/player/characterMedium.fbx.import",
+      "bytes": 177,
+      "sha256": "6583b4130a001fbbb150a85ea3c6a613e6dc05ac893e725763f2322446f33c1f"
+    },
+    {
+      "path": "mold/player/survivorFemaleA.png.import",
+      "bytes": 204,
+      "sha256": "bb934e8665146387ce349e8a6d2c9a4a69c02c0287584a4125e9b24d5feb17c8"
+    },
+    {
+      "path": "mold/player/tripo_convert_c81009c9-3b01-461d-8413-8087608d5c1b.glb.import",
+      "bytes": 212,
+      "sha256": "f802d0b21d91ebdf79375377a214e3a1587a8c5e66cc1ea2b3b76e560b6d4f36"
+    },
+    {
+      "path": "mold/player/tripo_convert_c81009c9-3b01-461d-8413-8087608d5c1b_tripo_image_c81009c9-3b01-461d-8413-8087608d5c1b_0_0.jpg.import",
+      "bytes": 359,
+      "sha256": "67ae3f736bac43f134f32fdc5fc1cc04f01d22ff60813e4d9615f16f39883a41"
+    },
+    {
+      "path": "mold/shop_door/Textures/colormap.png.import",
+      "bytes": 197,
+      "sha256": "9fb946dacb2b57e6020c576bfae864195d1d00dbb45e25a9a04f9472149a5179"
+    },
+    {
+      "path": "mold/shop_door/structure-metal-doorway.glb.import",
+      "bytes": 184,
+      "sha256": "b47c7b0b61c661f5d06eddde1b7ae8d869960927f3ed298a10b04dc16262f8e3"
+    },
+    {
+      "path": "mold/shop_floor/Textures/colormap.png.import",
+      "bytes": 197,
+      "sha256": "d0d6bae0d2f629f7243f99340e8f3f6643932285bccc8a859f0fa55582a0a23e"
+    },
+    {
+      "path": "mold/shop_floor/structure-floor.glb.import",
+      "bytes": 177,
+      "sha256": "c8fac6b841e780e96e723bbfc237daf1c69894e6a43f28a0c78ffcd7cb9bd232"
+    },
+    {
+      "path": "mold/shop_wall/Textures/colormap.png.import",
+      "bytes": 197,
+      "sha256": "8a60d93f8080acdce81ea1e0d366f10437d18cb168b13af24cc0393b98ab7d3a"
+    },
+    {
+      "path": "mold/shop_wall/structure-metal-wall.glb.import",
+      "bytes": 182,
+      "sha256": "60b55c1e47de7963238923d401bdb286e8643cfdb602264b467b17962cf7b539"
+    },
+    {
+      "path": "mold/skins/hero.glb.import",
+      "bytes": 166,
+      "sha256": "fde471c6a33ea3d692cf9de1f79c7d3d96399c7458757916e78d7b37c43cdf53"
+    },
+    {
+      "path": "mold/skins/hero2.glb.import",
+      "bytes": 167,
+      "sha256": "f48e0731979045cefed4f9aceaf2d02052ad107e0386a0809be13e429f327474"
+    },
+    {
+      "path": "mold/skins/hero2_tripo_image_8a7707b3-7ded-478f-aa84-1f9a4377d37a_0_0.jpg.import",
+      "bytes": 314,
+      "sha256": "6b48bfc7ab576c52f1bcf57c2919e92394fecf5b912bb62c531f585a6c60f95c"
+    },
+    {
+      "path": "mold/skins/hero3.glb.import",
+      "bytes": 167,
+      "sha256": "ed9917ef53a3d59378ca9244f199841f1544440843d1272b19d6381bfcf5aab4"
+    },
+    {
+      "path": "mold/skins/hero3_tripo_image_b519eea7-7b96-492e-9783-8cf0828ac1a3_0_0.jpg.import",
+      "bytes": 314,
+      "sha256": "f4cd1176b690791cda2f97baa0000721d290a00636173e5a4a433186abd02e9a"
+    },
+    {
+      "path": "mold/skins/hero_tripo_image_c81009c9-3b01-461d-8413-8087608d5c1b_0_0.jpg.import",
+      "bytes": 313,
+      "sha256": "f14ddc8e720334d55e793fb018b7a15251ee08f4d9cf715bef1f866c12dc2a2a"
+    },
+    {
+      "path": "mold/skins/hero_tripo_image_d06fa9c4-91e2-4e6d-9d47-460cfbc56692_0_0.jpg.import",
+      "bytes": 313,
+      "sha256": "03dcd32d6f421568d807335b08ef4aaa9dc83e733a60130b816538d650066ba0"
+    },
+    {
+      "path": "mold/skins/role-blue.glb.import",
+      "bytes": 171,
+      "sha256": "1bb64f81b9066786b6fbd6bb641914e738f52bc2afc587a94be0e96c079cfeec"
+    },
+    {
+      "path": "mold/skins/role-blue_tripo_image_95cc8f1b-6ade-48b4-8866-472341b78342_0_0.jpg.import",
+      "bytes": 317,
+      "sha256": "c6f91433040297a48a7f91ea9ef14806e43124beb6433580cadd8757115e570f"
+    },
+    {
+      "path": "mold/skins/role-red.glb.import",
+      "bytes": 169,
+      "sha256": "923ce12ea63bceec88891e0cbf6bc2d107092f0b7f6990d4092f1d69314501e4"
+    },
+    {
+      "path": "mold/skins/role-red_tripo_image_3e0818e0-8ddc-476a-9a9b-18bbb8a67709_0_0.jpg.import",
+      "bytes": 317,
+      "sha256": "6766aa4734a3d66ffad9916b35d09516b0c8ca9e5455fd67305154db14589c3b"
+    },
+    {
+      "path": "mold/skins/role-yellow.glb.import",
+      "bytes": 172,
+      "sha256": "79139aeca92a4788d4ef45ba2d2de9ff25d4b5bd5823ce86abbd557b23870e3e"
+    },
+    {
+      "path": "mold/skins/role-yellow_blocky_robot_3d_model_metallic-blocky_robot_3d_model_roughness.png.import",
+      "bytes": 329,
+      "sha256": "cf71d67674d21634e98df423ccb693c5e305c37ef5fb37d77db2cc92082df0b1"
+    },
+    {
+      "path": "mold/skins/role-yellow_tripo_image_3d13ef0a-d8e8-46ce-ac40-c8af1e2b757f_0_0.jpg.import",
+      "bytes": 320,
+      "sha256": "dc0663ec4d10818392546049fcbf14f4a7058d925feaba762b2255e0f9042d46"
+    },
+    {
+      "path": "mold/skins/role-yellow_tripo_image_3d13ef0a-d8e8-46ce-ac40-c8af1e2b757f_0_3.jpg.import",
+      "bytes": 319,
+      "sha256": "8ee3b5cdbec403688bd81cc901eb1efd8c22a76081dedc85e29c5348ba870b05"
+    },
+    {
+      "path": "mold/tree/Textures/colormap.png.import",
+      "bytes": 197,
+      "sha256": "9532ed9287d3ee0ef1a5bd3eac4e8aa9dbbb86c028890b7b127048067bf13ab6"
+    },
+    {
+      "path": "mold/tree/tree.glb.import",
+      "bytes": 166,
+      "sha256": "9816f450eeebd6afadd32315d8509698712d16ec53d1048dca0cb9a9488061d1"
+    },
+    {
+      "path": "mold/wall/Textures/colormap.png.import",
+      "bytes": 195,
+      "sha256": "ad1c144cc2c9aefebeb2e0177c40a773d588da2bda067df0e79b547cadcb5662"
+    },
+    {
+      "path": "mold/wall/fence-fortified.glb.import",
+      "bytes": 176,
+      "sha256": "59938086db8b3a8583323e0f78406695dda55e6e784a835cafa491b362a69533"
+    },
+    {
+      "path": "prediction/local_collision.gd.remap",
+      "bytes": 53,
+      "sha256": "20ce46b4de11097e2633499439274c775d90fec8347b71fca7af2a55018dc428"
+    },
+    {
+      "path": "prediction/local_collision.gdc",
+      "bytes": 3844,
+      "sha256": "1f53be7fd80b7bd110a7ebae0e0357b1910f2d6d4af566c5c65b296c91d4b3ce"
+    },
+    {
+      "path": "prediction/local_combat.gd.remap",
+      "bytes": 50,
+      "sha256": "d5d710c659a3ea7d4b4a6b01686f1a62640a051dd7e9274d1d5916812e9bd41d"
+    },
+    {
+      "path": "prediction/local_combat.gdc",
+      "bytes": 6106,
+      "sha256": "0f6a03acf51562ccfe3e2c6f227c118f78fc9cdfda171025c330a364358969c0"
+    },
+    {
+      "path": "prediction/predictor.gd.remap",
+      "bytes": 47,
+      "sha256": "92531f5415c49adcc47e8bd875cd0740e0a67c092734490ce5f500f9153e4582"
+    },
+    {
+      "path": "prediction/predictor.gdc",
+      "bytes": 955,
+      "sha256": "490a7bf2d3dc400ad4458eda16a316f699de2eb46270dbf90b3841bfdf4e512b"
+    },
+    {
+      "path": "presentation/activity_ground_marks.gd.remap",
+      "bytes": 61,
+      "sha256": "ce21d51c9de0a82a7f246140925d911a652365a42e83ea6333ad0392590f7f98"
+    },
+    {
+      "path": "presentation/activity_ground_marks.gdc",
+      "bytes": 9205,
+      "sha256": "e35ed483a699d2c4b0f371bae76ab56d2fbfdc0ba237dc523b16010ea8b6b264"
+    },
+    {
+      "path": "presentation/activity_hit_feedback.gd.remap",
+      "bytes": 61,
+      "sha256": "7777c78f6d921f24ce986ed2755898dca649d2931de05852fb37a26d917b1330"
+    },
+    {
+      "path": "presentation/activity_hit_feedback.gdc",
+      "bytes": 1401,
+      "sha256": "c8d6955297d5356be58dfeee8a3631e86f865855e1964179492ece92d944c21e"
+    },
+    {
+      "path": "presentation/arena_terrain.gd.remap",
+      "bytes": 53,
+      "sha256": "dcbd8267cd7a393e71c6734914a5fdad4b796a4d96b8563d0af8c8c60b702113"
+    },
+    {
+      "path": "presentation/arena_terrain.gdc",
+      "bytes": 10257,
+      "sha256": "2688126e7c6dd17f7990c5dad84247db2d8a5143244503e11a30ff3b30cc2469"
+    },
+    {
+      "path": "presentation/blue_soldier_actions.res",
+      "bytes": 210700,
+      "sha256": "996fffee827003f2af429b030254a456cc6f70a0527c24bf6b0bbc3d2ef7e53f"
+    },
+    {
+      "path": "presentation/blue_soldier_locomotion.res",
+      "bytes": 39051,
+      "sha256": "abbd3a727a1139c2393f5890e7a875752e5e818961bb8366a0f496d09fb576c7"
+    },
+    {
+      "path": "presentation/blue_soldier_walk.res",
+      "bytes": 50847,
+      "sha256": "28e3ac5aff4cea49c155d1bd264f3f44e3470088b588f6475c8d93f6367e46e0"
+    },
+    {
+      "path": "presentation/build_hologram.gdshader",
+      "bytes": 513,
+      "sha256": "4c4d1bd46a87abe28cf9b979c7652e60810129a3c8d576057a38dacbc121ad79"
+    },
+    {
+      "path": "presentation/build_placement.gd.remap",
+      "bytes": 55,
+      "sha256": "e9e9e0028b25e7c5bd44451aaca685b6629a005617d23a481d06e1849923f39d"
+    },
+    {
+      "path": "presentation/build_placement.gdc",
+      "bytes": 2918,
+      "sha256": "127f85e75d59cfa33a14ce427c6b114621c015fd55f12a3512ecae40df3225bf"
+    },
+    {
+      "path": "presentation/dragon_flame.gdshader",
+      "bytes": 636,
+      "sha256": "4ca0175fd9bd47e89d88922ec5400e8e9f888022450316c5f07afd691960297a"
+    },
+    {
+      "path": "presentation/hit_feel.gd.remap",
+      "bytes": 48,
+      "sha256": "f0faa0ea81f24d52ea713b716b2e122025b58bf4919b3dfa2652d41f62befd94"
+    },
+    {
+      "path": "presentation/hit_feel.gdc",
+      "bytes": 29297,
+      "sha256": "91dfd79536659b271793fef0a06a417e17bf820e43d0115cb91442172ba72948"
+    },
+    {
+      "path": "presentation/hit_rim.gdshader",
+      "bytes": 383,
+      "sha256": "c0a35fd8e1199ef1e399e27d4f2db4ba096ff6278ae68fd81bc05d7b9f3b2322"
+    },
+    {
+      "path": "presentation/life_vignette.gd.remap",
+      "bytes": 53,
+      "sha256": "c1109c324f31ded77ae40b68ec16f4cd9b240e3476ef66d791349478e6219c10"
+    },
+    {
+      "path": "presentation/life_vignette.gdc",
+      "bytes": 1424,
+      "sha256": "4b5a59e7c50e0de507d11f4d14690e9876983752d5c79030f9e78057b67a480e"
+    },
+    {
+      "path": "presentation/life_vignette.gdshader",
+      "bytes": 432,
+      "sha256": "979f3736c932ac9721b3b5e54e9b439e9ae5764486d87760be64d3ae8b5114ad"
+    },
+    {
+      "path": "presentation/market_plaza.gd.remap",
+      "bytes": 52,
+      "sha256": "19d3861f0ded353e8feda6d7590aef5cc8b8c5cab908146f6b9d5290919c22b6"
+    },
+    {
+      "path": "presentation/market_plaza.gdc",
+      "bytes": 8029,
+      "sha256": "47d799d933075414ad580961bf46af535d19a7f7a2a2a19322ca513388909f9f"
+    },
+    {
+      "path": "presentation/minecraft_style_models.gd.remap",
+      "bytes": 62,
+      "sha256": "5c368207d9ad03695f6a6aea326f88a087487473ca7ecda8ce54a0ba28f3325a"
+    },
+    {
+      "path": "presentation/minecraft_style_models.gdc",
+      "bytes": 7649,
+      "sha256": "fef79fd85d82aeec8e739818df9e1fef983e2e9e294d4f658cd53e390e6be3d7"
+    },
+    {
+      "path": "presentation/model_catalog.gd.remap",
+      "bytes": 53,
+      "sha256": "b071e3bef7bdcc6fbbdfeda04a7fcd1f6edb341c5c040be0757d5737f9396f94"
+    },
+    {
+      "path": "presentation/model_catalog.gdc",
+      "bytes": 3568,
+      "sha256": "45b538f64cc05119b2d2e59c3943d2bb40c26686810222b32275dd4c9549aaac"
+    },
+    {
+      "path": "presentation/model_dimensions.gd.remap",
+      "bytes": 56,
+      "sha256": "3ec936b2f2d3410ea9a18dacd8306854524af59c00e73d235146e7b9af1ff9a2"
+    },
+    {
+      "path": "presentation/model_dimensions.gdc",
+      "bytes": 1374,
+      "sha256": "63797be5102748b29c4c45794bbf1c53c77592ff4913e94b52c957a991bc8a1b"
+    },
+    {
+      "path": "presentation/red_soldier_actions.res",
+      "bytes": 211601,
+      "sha256": "625c9d03e401e63b946f2770eb4fc0d982ade0c9718b727f7bb54098d7eb3bba"
+    },
+    {
+      "path": "presentation/red_soldier_locomotion.res",
+      "bytes": 38816,
+      "sha256": "f3d4282552aad542ba721f46f58152e9d1e3e974ab12989ff64e89043bedc8df"
+    },
+    {
+      "path": "presentation/red_soldier_walk.res",
+      "bytes": 50583,
+      "sha256": "cbbfe9f5d3eef21565f1cc840578b477390f896035bc2c7f1409fd25eea6f093"
+    },
+    {
+      "path": "presentation/soldier_hit_pose.gd.remap",
+      "bytes": 56,
+      "sha256": "a6b2b726a66cee3b58318ec306fc593bd9341671b2035d61f2becd999144fda8"
+    },
+    {
+      "path": "presentation/soldier_hit_pose.gdc",
+      "bytes": 1160,
+      "sha256": "b8c1f4ff4122760ca2687d7ded7cb3c08947a9523317381bbeb42d1ac488734f"
+    },
+    {
+      "path": "presentation/soldier_weapon_pose.gd.remap",
+      "bytes": 59,
+      "sha256": "2fc2f88a7be78afa5a0970b6c69cfe1eb9c6edda95f4bb55a790300d0109402e"
+    },
+    {
+      "path": "presentation/soldier_weapon_pose.gdc",
+      "bytes": 8436,
+      "sha256": "870d8f3f28acb4b484f83a6e78d23663e697fa2368b736f61a6b55399b8b0d87"
+    },
+    {
+      "path": "presentation/spawn_preview.gd.remap",
+      "bytes": 53,
+      "sha256": "d8e1655a3b914867cfc7bb6381a1488461e7b2d908136b15ce5f65917a7a64b2"
+    },
+    {
+      "path": "presentation/spawn_preview.gdc",
+      "bytes": 4730,
+      "sha256": "7c671eebf4f833b2770fa7e8e278e344552b2b9ef0639914bacb8b3070cd2005"
+    },
+    {
+      "path": "presentation/temporary_view.gd.remap",
+      "bytes": 54,
+      "sha256": "dfbdfb18d20046d791cdb0b1cfb08ee45f33d0962c1379bbc5eb54fd763392a9"
+    },
+    {
+      "path": "presentation/temporary_view.gdc",
+      "bytes": 92001,
+      "sha256": "cc18836e32c313910a3781fe3387068367397cf310df0dd3c69c4cb5d4f98882"
+    },
+    {
+      "path": "presentation/voxel_character_art.gd.remap",
+      "bytes": 59,
+      "sha256": "9d1c84ae58c96d6ffea5a32dfd55cadc6f7a628fd9137204bfcbbd1fc0c9a03d"
+    },
+    {
+      "path": "presentation/voxel_character_art.gdc",
+      "bytes": 8506,
+      "sha256": "815dfca9957319b0d71d7e1ba694cdc2d1ac8b24399c947e97a33454a1cd29e5"
+    },
+    {
+      "path": "presentation/voxel_creature_art.gd.remap",
+      "bytes": 58,
+      "sha256": "614af7750051b240020b878ff8d9bcf5cfec302715b5d71555a835dbf5474b85"
+    },
+    {
+      "path": "presentation/voxel_creature_art.gdc",
+      "bytes": 9810,
+      "sha256": "c130a149ef3ebbb0fb563f0d2dfab1197f97ac9c5a13d1f9064b61d9ab3c2f5a"
+    },
+    {
+      "path": "presentation/voxel_paint.gd.remap",
+      "bytes": 51,
+      "sha256": "701e3249204757471b8da63eb1551e035f80badfb06d7457ee7a3ec6e8f0ff0c"
+    },
+    {
+      "path": "presentation/voxel_paint.gdc",
+      "bytes": 2497,
+      "sha256": "0b8c0637fc2d614da35c0e6970ecf0feb5395e69002b1dfbaa93d49741dd7d2f"
+    },
+    {
+      "path": "presentation/voxel_terrain.gdshader",
+      "bytes": 718,
+      "sha256": "ee0c2dd4b6b892fea8628fff2e22da7732ce59ff38be92afac8b13def261786e"
+    },
+    {
+      "path": "presentation/voxel_water.gdshader",
+      "bytes": 884,
+      "sha256": "67c238d642fd4b12f246664af029d179b0ee24e0d0f8a113dbd4ce01f2a0d022"
+    },
+    {
+      "path": "presentation/voxel_weapon_art.gd.remap",
+      "bytes": 56,
+      "sha256": "e8de09e448bb6abd9336e195e9616cec47448487c8e1ff97e5dd5904544ed4c5"
+    },
+    {
+      "path": "presentation/voxel_weapon_art.gdc",
+      "bytes": 8604,
+      "sha256": "8ed9117f763a662cbac8a5c90fb6003e3bf6a1b95b4e4d18f6066a7b56d025a8"
+    },
+    {
+      "path": "presentation/yellow_soldier_actions.res",
+      "bytes": 209742,
+      "sha256": "e7eb295834bfc0e5035f72ed891ba680c59000f0c09760277d0cafe37fd4d8a0"
+    },
+    {
+      "path": "presentation/yellow_soldier_locomotion.res",
+      "bytes": 39119,
+      "sha256": "46aa3137e076f86d6cc0236fdb530b3efdcb27b8ae7a48f06072db2f639314a2"
+    },
+    {
+      "path": "presentation/yellow_soldier_walk.res",
+      "bytes": 50807,
+      "sha256": "8fb770f72fc036bba9b904397f03aa6717f59606561d93bdfca3c01cc9589c38"
+    },
+    {
+      "path": "project.binary",
+      "bytes": 2483,
+      "sha256": "211cbd58d71c52579c7b24ed66db582da0fd4fc1f3ef20cd8afcf04e96724b2d"
+    },
+    {
+      "path": "protocol/envelope.gd.remap",
+      "bytes": 44,
+      "sha256": "3770c8db5a9f723d6e93da591578286cce973a9fdf6a88e6ddc2e2eb24eeec41"
+    },
+    {
+      "path": "protocol/envelope.gdc",
+      "bytes": 698,
+      "sha256": "60e20473fb16d00b8dab7701fdf16172b12baeaeac058597be973c8654d7283a"
+    },
+    {
+      "path": "ui/action_notice_queue.gd.remap",
+      "bytes": 49,
+      "sha256": "73ee0b829f6061284ae83692e3e3e1ef75a1c56d17aab396bac221d42b7c5318"
+    },
+    {
+      "path": "ui/action_notice_queue.gdc",
+      "bytes": 2812,
+      "sha256": "5c998d3ca6072477601502b1108123990eca9a570ab0a8370f833e0faa17b503"
+    },
+    {
+      "path": "ui/activity_minimap.gd.remap",
+      "bytes": 46,
+      "sha256": "66a6544f635797a0ab1ebb956a97995bcc016deef183efa316616be95868ca29"
+    },
+    {
+      "path": "ui/activity_minimap.gdc",
+      "bytes": 3083,
+      "sha256": "d96878ac64104ba4f198894842324b31fd97f4d9b3d491fcf1764c774ed60a93"
+    },
+    {
+      "path": "ui/activity_status.gd.remap",
+      "bytes": 45,
+      "sha256": "bcf701f1c88cc413cd6b839355eea6d008cb2cf414960d7e7fd1cffc5496dfe4"
+    },
+    {
+      "path": "ui/activity_status.gdc",
+      "bytes": 8632,
+      "sha256": "57f81c3bf8db65f22fc9d66c31a56efbb815e9ecab2abcdab5d6bd6be56a9220"
+    },
+    {
+      "path": "ui/aim_reticle.gd.remap",
+      "bytes": 41,
+      "sha256": "a9429e0cabe28a2f546fb8dfe84942721bb71005e8f8f4ad9788039cf9ae2aae"
+    },
+    {
+      "path": "ui/aim_reticle.gdc",
+      "bytes": 4682,
+      "sha256": "edcf729467b81eff52e3d362a7252c300dee830df0dd13861647df9dbcbc49b7"
+    },
+    {
+      "path": "ui/build_icons/antiAirGun.png.import",
+      "bytes": 199,
+      "sha256": "b1c26237dffa10d4c39bb0bd6383cdedfb043b980854834b5fece485892f5de6"
+    },
+    {
+      "path": "ui/build_icons/armorPiercingCannon.png.import",
+      "bytes": 208,
+      "sha256": "516617fe6e5aec9ce8168302b98009a0292e7a6bfec119dd4e10e9cb56f001d3"
+    },
+    {
+      "path": "ui/build_icons/closeDefenseGun.png.import",
+      "bytes": 203,
+      "sha256": "cf9cebaea24e855454577249277464fe9e7baad274b36cec3bf542261240143d"
+    },
+    {
+      "path": "ui/build_icons/machineGun.png.import",
+      "bytes": 198,
+      "sha256": "282627ad4e79b7fe156609ba512c08d6af983b002a2a52f66a90c9c57a2e1abb"
+    },
+    {
+      "path": "ui/build_icons/wall.png.import",
+      "bytes": 192,
+      "sha256": "5cd77f9f9b3e099ac40babc27deaf75e3d99d9f3c5f961067a6b44a634b85657"
+    },
+    {
+      "path": "ui/build_icons/wire.png.import",
+      "bytes": 193,
+      "sha256": "42b5dfa1ee07448bb419825cb9d45b00cf630707c374f5df3c1d475295889d59"
+    },
+    {
+      "path": "ui/build_wheel.gd.remap",
+      "bytes": 41,
+      "sha256": "3b429a2834669f5ed38fed83e2157db8ceb9ad3411ac5c6b19c96048ec6edbeb"
+    },
+    {
+      "path": "ui/build_wheel.gdc",
+      "bytes": 2615,
+      "sha256": "e56cda1e9f8f6d5cceac163865f1fa2c63cca9c1a08ac719d9e1453f659ed336"
+    },
+    {
+      "path": "ui/compass.gd.remap",
+      "bytes": 37,
+      "sha256": "242453f128a6a409f60855d3a630d1db62adea8aa4c10b3f2d540f102ade88fc"
+    },
+    {
+      "path": "ui/compass.gdc",
+      "bytes": 7235,
+      "sha256": "b77bd9d592a05292da51281b8a10739926a938fab4cc3ad5a7c85ce27c8f927d"
+    },
+    {
+      "path": "ui/deployment_status.gd.remap",
+      "bytes": 47,
+      "sha256": "8189fe22b83593df5763400711f4451e175a3e72fad23ce05e61e221ae698aee"
+    },
+    {
+      "path": "ui/deployment_status.gdc",
+      "bytes": 7987,
+      "sha256": "1e289f71957ed97488c49e19a9bb694d3ce1b090a90fb87622aadfe63e984d05"
+    },
+    {
+      "path": "ui/health_bars.gd.remap",
+      "bytes": 41,
+      "sha256": "42f1b91000b59348f433543836de60c445930cd9c44875948bb31629fa5dad6d"
+    },
+    {
+      "path": "ui/health_bars.gdc",
+      "bytes": 5610,
+      "sha256": "86b05fa2bc2879e46ee1084b6340abba0427665bd6192e7076356394d924e21b"
+    },
+    {
+      "path": "ui/home/character_pedestal.svg.import",
+      "bytes": 207,
+      "sha256": "bf771902f3b293fd6b87387ba636f88648593917100289e15c7759e636264f15"
+    },
+    {
+      "path": "ui/home/covers/03封面.png.import",
+      "bytes": 196,
+      "sha256": "8702291cbab0f54166aad831c7e7fd11549b425a12440345d3cc0c978af6efe4"
+    },
+    {
+      "path": "ui/home/covers/07封面.png.import",
+      "bytes": 197,
+      "sha256": "f8072254d3d2800fc747bfa042883256008a410c5f91d57d44e312ecaedb3ae6"
+    },
+    {
+      "path": "ui/home/covers/普通角色(红)封面.png.import",
+      "bytes": 212,
+      "sha256": "8ba3a1de9cd30abc0f9a8226909c68bf6faace99fbf49e0c6ee7f98e76d97b0c"
+    },
+    {
+      "path": "ui/home/covers/普通角色(蓝)封面.png.import",
+      "bytes": 212,
+      "sha256": "1e9e01aebd0c670d42b5f196809e48b56273890b5938fec8f594900db2cf1792"
+    },
+    {
+      "path": "ui/home/covers/普通角色(黄)封面.png.import",
+      "bytes": 211,
+      "sha256": "d54f15292f6c1fb24e6b4d7c17b9d2c6764cb5ae881d39cec3c85b68b6013525"
+    },
+    {
+      "path": "ui/home/covers/残次品封面.png.import",
+      "bytes": 204,
+      "sha256": "21265dc1b5c101cbeb7804e3c4a41a4c3956cca7d03b43370842570ce441ed83"
+    },
+    {
+      "path": "ui/home/hero.png.import",
+      "bytes": 193,
+      "sha256": "400d13c4de4ff561ecf6eedb4ad5f573bbf4f05ccec9d9a60f20406b814e825e"
+    },
+    {
+      "path": "ui/home/lobby_bg.png.import",
+      "bytes": 196,
+      "sha256": "478033f48ff0bc8c0799fdf85cb29ec045ee120a03464e4f937f914b4866b7fd"
+    },
+    {
+      "path": "ui/home/shop_pedestal.svg.import",
+      "bytes": 202,
+      "sha256": "edb37d0e4c9f69e4a59b8621bf99548ea871db9480854408a50ddeb77ef89b10"
+    },
+    {
+      "path": "ui/home/weapon_ring_inner.svg.import",
+      "bytes": 205,
+      "sha256": "f8f4593dc824cdd94f11db83d8a8dd463b48d6bc9e5d39773e39bd60de46721d"
+    },
+    {
+      "path": "ui/home/weapon_ring_outer.svg.import",
+      "bytes": 206,
+      "sha256": "e0844e7df87df73a2776b3646944387fa2d96da092c7feefc0b706fe1649bfbf"
+    },
+    {
+      "path": "ui/home_lobby.gd.remap",
+      "bytes": 40,
+      "sha256": "357446ee9f7bba155607ef6594f8f2038ac096396e9b60b9d91e9baee3c75d70"
+    },
+    {
+      "path": "ui/home_lobby.gdc",
+      "bytes": 36412,
+      "sha256": "6bfdeba716a42b0bdc8942c72e8e55d92f4f722a77e5aea56294e3ac6ae12b8a"
+    },
+    {
+      "path": "ui/inventory_panel.gd.remap",
+      "bytes": 45,
+      "sha256": "79010541a54de51a812ecd5cdb38799fa1cdc743b95c00561a2ad2a06c7f01ab"
+    },
+    {
+      "path": "ui/inventory_panel.gdc",
+      "bytes": 13691,
+      "sha256": "9410a479421bbe5699708e1d96959f7f48e2b5a38df114ec2e3d63d05a0904b5"
+    },
+    {
+      "path": "ui/loot_box_panel.gd.remap",
+      "bytes": 44,
+      "sha256": "41b9fb4a787535481ed3282537f384a7aa7dfdc75ac8fa5a78faf6ede61d0b91"
+    },
+    {
+      "path": "ui/loot_box_panel.gdc",
+      "bytes": 15476,
+      "sha256": "2e74ce66f1dd92863d1142382f36f3b3a959db7903a1616e8d8f9fe5dcb8b274"
+    },
+    {
+      "path": "ui/loot_items.gd.remap",
+      "bytes": 40,
+      "sha256": "41c6a8f4be34d70ea0732ddbb5898d6f2a140a043f12ffa2b062c94b9665b50a"
+    },
+    {
+      "path": "ui/loot_items.gdc",
+      "bytes": 5879,
+      "sha256": "6c08f0f84138d3e2cbd5896f0f8c9feb4bb8e60dace5eabb4545f654d88ae18f"
+    },
+    {
+      "path": "ui/network_sync_status.gd.remap",
+      "bytes": 49,
+      "sha256": "8cbef40e84099008d6762e89798350e46ca606295d56495178d41d6727c401d5"
+    },
+    {
+      "path": "ui/network_sync_status.gdc",
+      "bytes": 1480,
+      "sha256": "4bf0e3e2cadb0981525591cf8bb16f4c6bf4b5c6ac3d75f116ce45e97d0c19ee"
+    },
+    {
+      "path": "ui/pause_menu.gd.remap",
+      "bytes": 40,
+      "sha256": "6a76a04f51c4acdf6f08299d96d6cec5bf11aac3b4bc26f9587154069ac9f9b5"
+    },
+    {
+      "path": "ui/pause_menu.gdc",
+      "bytes": 10893,
+      "sha256": "159c95ea37a08e34512d84e0dde23c8296818135fe765f723f961f862d47eea9"
+    },
+    {
+      "path": "ui/player_hud.gd.remap",
+      "bytes": 40,
+      "sha256": "d6af3c18948fb0b54f38d3256ed28fe8f5b336df898fc59a6ada2126987c27e7"
+    },
+    {
+      "path": "ui/player_hud.gdc",
+      "bytes": 8017,
+      "sha256": "d1544b656bdaa0c26e32deee9b9e6f90ea2144bf4a69cce0ff54f57bdbbc0af5"
+    },
+    {
+      "path": "ui/resource_gains.gd.remap",
+      "bytes": 44,
+      "sha256": "6d96d15c720eefee35bc461a7782c46ad24d7082db648dab7db427c703235341"
+    },
+    {
+      "path": "ui/resource_gains.gdc",
+      "bytes": 3384,
+      "sha256": "49cfb887e2d52962357dd9295d1e7fc42984732bfd618a8bd841ec83f991c283"
+    },
+    {
+      "path": "ui/shop_panel.gd.remap",
+      "bytes": 40,
+      "sha256": "20053671156c8ede23cfa98b85d5d69fdab893f04514cc425d68e30aac4a4e1e"
+    },
+    {
+      "path": "ui/shop_panel.gdc",
+      "bytes": 14780,
+      "sha256": "f74828f5d9d93b4bf7ea5218422f203ef20d23cd2edae41e43166e192c0ce79f"
+    },
+    {
+      "path": "ui/temporary_hud.gd.remap",
+      "bytes": 43,
+      "sha256": "b3ccb417fcebe0ce8538ab8413201b3032dfee586ed66efb84a0563c4cc52634"
+    },
+    {
+      "path": "ui/temporary_hud.gdc",
+      "bytes": 21122,
+      "sha256": "1dda2c4c39c5658f0cdeb24592bfea778767ff9bc7af4a5b7aeab9f3c7162b75"
+    },
+    {
+      "path": "ui/world_action_hint.gd.remap",
+      "bytes": 47,
+      "sha256": "1f39de99ed2c7f90bb658b66dd75ab6b1c7cfc59ce812934d5fb3fd4f176488d"
+    },
+    {
+      "path": "ui/world_action_hint.gdc",
+      "bytes": 2364,
+      "sha256": "9674a20093990830f02510dfa0cf392d76e635799b7e77ddc4630f8c85fee42a"
+    }
+  ],
+  "missing_pack_redirects": [],
+  "missing_model_keys": [],
+  "runtime_literal_reference_count": 80,
+  "unresolved_current_project_literal_refs": {},
+  "pack_asset_evidence_counts": {
+    "animation_base_and_derivative_rights_pending": 9,
+    "artwork_and_model_rights_pending": 16,
+    "artwork_and_promotion_rights_pending": 8,
+    "generation_and_input_rights_pending": 2,
+    "legacy_fallback_rights_pending": 2,
+    "local_authoring_and_inputs_pending": 68,
+    "model_texture_and_source_rights_pending": 15,
+    "source_and_rights_pending": 1,
+    "verified_upstream_source": 22
+  },
+  "kenney_archive_verified": true,
+  "comparison": {
+    "comparison_candidate": "b.exe",
+    "comparison_sha256": "c07a448c2f3f136882b2294c38e4c336aef0d3d8a71cdd3f7d445f97ab9ad5f5",
+    "comparison_entries": 355,
+    "added_in_comparison": [],
+    "removed_in_comparison": [],
+    "scene_node_ids_only": [
+      ".godot/exported/133200997/export-3070c538c03ee49b7677ff960a3f5195-main.scn",
+      ".godot/imported/ammo_box.glb-8b5adc9d344b7b2abb68246ef2e5bbc1.scn",
+      ".godot/imported/blueprint_antiAirGun.glb-59f02352618038ec6d58665fcc6a30ea.scn",
+      ".godot/imported/blueprint_armorPiercingCannon.glb-d6f1431fa91897248f3fd6510eea12d5.scn",
+      ".godot/imported/blueprint_closeDefenseGun.glb-3a581a84ce538d13ef2425f6bbc991b1.scn",
+      ".godot/imported/blueprint_machineGun.glb-c149b1c511e3250438b7bcb361151754.scn",
+      ".godot/imported/blueprint_wall.glb-99df14a279fb6db6c1d7fd298addcc7b.scn",
+      ".godot/imported/blueprint_wire.glb-ea80fe639c018a022359af2550f0b37c.scn",
+      ".godot/imported/bomb_warning.glb-9b5208a7753fae802fa2cd57021f6a13.scn",
+      ".godot/imported/box.glb-83ca7da651ea235f5bdbe22d84bd7813.scn",
+      ".godot/imported/characterMedium.fbx-e7ca4543f6940505bbaaee0d3d140ea4.scn",
+      ".godot/imported/chef.glb-893c8da6ca0dc1d915e420ef43d22937.scn",
+      ".godot/imported/chest.glb-86816ee908eb7ba630265c5bb133f132.scn",
+      ".godot/imported/construction_terminal.glb-1615175167cdd86e9dd125bc2a40b2b1.scn",
+      ".godot/imported/enemy_attack_drone.glb-08e45be0644f24ba6c0a431f290e941a.scn",
+      ".godot/imported/enemy_cyber_dog.glb-215da2647aeba7dcd6a0b3b943eeb74a.scn",
+      ".godot/imported/engineer.glb-8ba8b1ed3554b4ea0e875eaa5f402e63.scn",
+      ".godot/imported/fence-fortified.glb-e57833fd95c3ea38f88744b9093de94c.scn",
+      ".godot/imported/fire_zone.glb-6c96b33843bf0c285104345d2f33dec2.scn",
+      ".godot/imported/floor.glb-94003859acc247465e2ac30c69530bfc.scn",
+      ".godot/imported/grass-large.glb-0d2937456cc49695953618b396306fe2.scn",
+      ".godot/imported/guardian_portal.glb-18acdbe297f995ab32f928bad63b770b.scn",
+      ".godot/imported/hero.glb-597b801be9f38e7204e0415f38c1b02b.scn",
+      ".godot/imported/hero2.glb-272b03181760001901984b9b598e4a00.scn",
+      ".godot/imported/hero3.glb-ccb4c8377a252cb82cb138067953bd48.scn",
+      ".godot/imported/human_defender_lander.glb-456df641033a95bc284e0639dd594313.scn",
+      ".godot/imported/market_armor_stall.glb-32ad2403f3ba51abb61f18285fb91577.scn",
+      ".godot/imported/market_food_stall.glb-4dc8b88e60c25ef502f3631311f20a6b.scn",
+      ".godot/imported/market_medical_stall.glb-77aa4e34bfaf4234dd4fb1530d7dfcef.scn",
+      ".godot/imported/medical_printer.glb-496dd332e80c7705a97f43a9eab93bd9.scn",
+      ".godot/imported/mercenary.glb-140fd7cf6e663defa6f2a0789e9768dd.scn",
+      ".godot/imported/monster_dog.glb-415b640fce6bede3cebbca6c0ea3458d.scn",
+      ".godot/imported/monster_flying.glb-75dd95e0cfaad90bd13c7d03109b2fb1.scn",
+      ".godot/imported/monster_heavy.glb-338f3b1f2a3cbbb4f6a1b1643f07cb4e.scn",
+      ".godot/imported/nurse.glb-2a273ffcfed12d87eeb732368d6f1649.scn",
+      ".godot/imported/projectile.glb-2d5f31f29dfc4661492c481dc1eae54b.scn",
+      ".godot/imported/resource-stone-large.glb-998f077f76f01ba961df7351c1b4e4f7.scn",
+      ".godot/imported/rock-b.glb-55b06576459238b5d1b6c72dc7262b75.scn",
+      ".godot/imported/role-blue.glb-fb16a0b1ee61ceefe758112e69b58602.scn",
+      ".godot/imported/role-red.glb-1e472e84a3ccf80adb84732589d7bae1.scn",
+      ".godot/imported/role-yellow.glb-00e41dec89e51cc930fac5618d118549.scn",
+      ".godot/imported/structure-floor.glb-966e09dae72516ef4ae352f9206bbfbf.scn",
+      ".godot/imported/structure-metal-doorway.glb-4f816c33c5f239c48b3e219d81f61f19.scn",
+      ".godot/imported/structure-metal-wall.glb-c1b03b37920be087e17dc687070e9250.scn",
+      ".godot/imported/structure_anti_air_gun.glb-451a8ac704a56f21a01969768059039b.scn",
+      ".godot/imported/structure_armor_piercing_cannon.glb-231a5034b754a87d1a22eb207f0b3b9f.scn",
+      ".godot/imported/structure_close_defense_gun.glb-131573aff0abafc1840bd2c840f8fef8.scn",
+      ".godot/imported/structure_machine_gun.glb-35038498701d48b34a6c5e9a196f91a6.scn",
+      ".godot/imported/structure_wall.glb-05199ae87eae6e7b5ac4791009d22d72.scn",
+      ".godot/imported/structure_wire.glb-def355421bcce283b1d4d11be982c4dc.scn",
+      ".godot/imported/structure_wreck.glb-13016e990bd7f6580221e8e2a931eb88.scn",
+      ".godot/imported/supply_package.glb-cab50daa9fc72b7df145c2699a9dba4e.scn",
+      ".godot/imported/tree.glb-e48091a3ad8ef48c1aec86b5cff4d982.scn",
+      ".godot/imported/tripo_convert_c81009c9-3b01-461d-8413-8087608d5c1b.glb-3f2334787ed517df363fc8866a246269.scn",
+      ".godot/imported/weapon_engineer_hammer.glb-a9160c40aea35172024deb0883df7048.scn",
+      ".godot/imported/weapon_engineer_laser.glb-8c28f6fb244a36370b33de1357610ea8.scn",
+      ".godot/imported/weapon_heavy_gatling.glb-1d6dfda30649df2a1e6e5839ad998266.scn",
+      ".godot/imported/weapon_knife.glb-6c12cee334d4453210673c1b0a80fad8.scn",
+      ".godot/imported/weapon_medic_heal_pistol.glb-c8c8e74f53fa582fed9d4deb58bb723a.scn",
+      ".godot/imported/weapon_medic_smg.glb-83603dcd7a314680065771681dc7ab0f.scn",
+      ".godot/imported/weapon_pistol.glb-eddb4a27ee5189aa0c63dd07cfe30763.scn",
+      ".godot/imported/weapon_rifle.glb-86b895ce8744aceb83a8c0ef366299cc.scn",
+      ".godot/imported/weapon_shop.glb-f3bc6c80b1c6f32357156c45521b15c3.scn",
+      ".godot/imported/weapon_shotgun.glb-6569425fc73272d301547d170106edbd.scn",
+      ".godot/imported/weapon_slug_shotgun.glb-705c043a4a58f941b961ffa6046fefb8.scn",
+      ".godot/imported/weapon_smg.glb-682ff9ac6cc9e3810b410388172855bc.scn",
+      ".godot/imported/weapon_sniper.glb-69ee7159ca4ba4a4ba6c6d1291641340.scn",
+      ".godot/imported/weapon_technician_grenade.glb-38bd253d290f7373c568f86703cd7f6a.scn"
+    ],
+    "other_payload_changes": []
+  },
+  "project_input_files_sha256": {
+    ".gitkeep": "16c4c04eabad659c738059d639703cf9c2a2eb498e094bc4328d737ab6855c8d",
+    "audio/firearm_synthesis.gd": "5b4af7e43aafeeb8ce335bae12e83d0c74d1dd16b7f2906f3e2300eabf9a8f9e",
+    "audio/temporary_audio.gd": "a2e278938f89f652f7f286f84f6dbcfe4e14001df2b6e459ff5dd7119e20c3b0",
+    "audio/temporary_audio.gd.uid": "c64432b2874b965f25da66f90e0b8f7fcf39f4e72c3f01b9fa78d7f25d837b8a",
+    "config/client_config.gd": "bcff257298ff1bafa9f2dd09feb0e6fab48b0bd7a42974b6486545686fe3185e",
+    "config/client_config.gd.uid": "330482221ff794f42c6181ad7d916ded4d5aa8414fb60f3746c889f6046fb10a",
+    "connection/dev_link.gd": "e7a1cc9e0b10c10b4a83e13c0acbbebd936fe56a4bae3d63f26b37d4c1c90bd6",
+    "connection/dev_link.gd.uid": "dd8405854dcc734a5f56e58f02a392d676a199a58dafd56c7c399b1e2a7693b7",
+    "default_bus_layout.tres": "1696000321a2c2a30cafbda765555d77f32896c426707f5d76782c956ccd61d7",
+    "export_presets.cfg": "4907ab03a439c2fb3977e06c0188a780e38e45e2bf47aa78f78ec7a64721d8f0",
+    "input/local_input.gd": "5be02d0c914bd43e3e858d51c9f0579b35ae7fd9edd8fd4415c1bce4ce534405",
+    "input/local_input.gd.uid": "ff9244271d495ca09cd9a157be0e761607d890bfd7a931d89cb0ae7b7a37267e",
+    "interpolation/blender.gd": "7ae7f35a0fa0e2aa16988dc97ff2e80dd33769800e3abbc0a115c287aab260ce",
+    "interpolation/blender.gd.uid": "2293683e886f701fade36bacbac950f1c033878b4841e3bc9392055fa0c203dd",
+    "main.gd": "83e95c1e92620478415af64a6ba7d684004286f451c9dea62a4c579de8c3be17",
+    "main.gd.uid": "6d234dbfc1312d579a384c718387db3fcb113484e0b37fe6935687ff49b62ca2",
+    "main.tscn": "48c33cef16d91f694062d8411c71806eede0a530f57f4664f260340e374b4d41",
+    "mold/activity/ammo_box.glb": "c083f307539ec6b698e2e5132de18c29c66e63eb49bdd559c378bfd7ea5e110e",
+    "mold/activity/ammo_box.glb.import": "58ca77e0e3ecb4e42943aaf6f7aa92cc729f424e0b64f3ee2e17efcdb31265c1",
+    "mold/activity/blueprint_antiAirGun.glb": "2bb39f0f258e2fb2ac9a8e0c02a6f4f3129e2ce51f44eecbc9a2e1d9e940d9d3",
+    "mold/activity/blueprint_antiAirGun.glb.import": "0756bddfb906fa80f0bba1b0d4a7c2838410bfa9343845aad8f994a444f25160",
+    "mold/activity/blueprint_armorPiercingCannon.glb": "dbeda702cb4b11406115106d03f6fd2ae8c4709e7faf926bfcfbc5acd1d3b05c",
+    "mold/activity/blueprint_armorPiercingCannon.glb.import": "37bdbf6af0ee940ef5b85be608ade728d335a8e1714102bae689b87ab5e62c3b",
+    "mold/activity/blueprint_closeDefenseGun.glb": "adc823510f593b15e63e0ac04748ed815dff0dd08478917f01ce952c2dc98564",
+    "mold/activity/blueprint_closeDefenseGun.glb.import": "952d4abed5798e4b7cbbc2f62445c7562cb8f8669572f41126ddb37f9f82627c",
+    "mold/activity/blueprint_machineGun.glb": "8d71d6f214132abfca6af08905e9f96f61740f146646a14933da16f01e9e4af5",
+    "mold/activity/blueprint_machineGun.glb.import": "5f931e3f96131f6456b06911ab6075fc63a08457d8ae9a3d8f27f0d32e4d1b5b",
+    "mold/activity/blueprint_wall.glb": "654f579ca64f541b67bc2621bd0d5b93af54682a334d89cb0c86867e511421c5",
+    "mold/activity/blueprint_wall.glb.import": "02fd07539a1c024e467edd5d555d1dde614c8f6b0c58804b7c7a95107031b0ec",
+    "mold/activity/blueprint_wire.glb": "f5c7dcfd39146de677f5adfc5b54513dd5a5efd2637738e54c05c6b402f9c1e3",
+    "mold/activity/blueprint_wire.glb.import": "5b24d64656345f0c8829b8b0d90a2d448ae4b4964a76e4b7bfba00786d11821a",
+    "mold/activity/bomb_warning.glb": "68c766eddeaa7b355cd43189dc0cab01bace168efad302024971d4a1809579f8",
+    "mold/activity/bomb_warning.glb.import": "1d4191f474167657fbe942650df7d15d236950cdcd2155f2351c7654ecbdfafe",
+    "mold/activity/construction_terminal.glb": "cd936124dd2e451bff771e4618741fbc4965b815aa6f0da0e83a9b47c410f85d",
+    "mold/activity/construction_terminal.glb.import": "33c8caaaef87538177714936980abd04fee36c57952a912e20976f910cc1179a",
+    "mold/activity/enemy_attack_drone.glb": "6dbc4f17240a8ee2342ec126a9fd5f22f18fbfc015f35a1f1d16ffc561dfd268",
+    "mold/activity/enemy_attack_drone.glb.import": "b57c47139e6146e9ef60e250110f38b4ff11e598283e1d19993aead5b3388f0f",
+    "mold/activity/enemy_cyber_dog.glb": "0615f973063e22244bc97e340bf2c51a16b180f1c6bbfff70edf29837632d4ce",
+    "mold/activity/enemy_cyber_dog.glb.import": "6e0ca68eee1bc1762b1932ef88f1e48abd4fe6a527cc0bb2385fcfe700cb4c4a",
+    "mold/activity/fire_zone.glb": "69042fc00ba64a99d2a02baf562bd496d5dae4f0dfaa0ecbe7bfdf29fbfb8d22",
+    "mold/activity/fire_zone.glb.import": "d1b718b4f38ab141dcda0971c89553dcc69ed71d47df29320a630199d2c8a3bd",
+    "mold/activity/guardian_portal.glb": "c674bd1f670d5dec2c4162198210f323ded2c84bd86cb5ddc35157202ee06c0a",
+    "mold/activity/guardian_portal.glb.import": "708632676bb91d8b8f22e6bb1427751cb9ab802066c6513c78b86530f48cbf10",
+    "mold/activity/human_defender_lander.glb": "4d92bc09ee0559b0b2af4c5209d0a7766a62f5833a87ae78b172afe949fd11a1",
+    "mold/activity/human_defender_lander.glb.import": "38b2c3beb4dd6da782f085176fcdbd32753c0530559e9f5f0851e7f781f9e073",
+    "mold/activity/market_armor_stall.glb": "8d3462b04e43359ad0fe915aad0a5984c7e859b2a72d5734cf715391d038fa7a",
+    "mold/activity/market_armor_stall.glb.import": "8c39b89aa68e23fac5a032ba7f8aaf8f41011cb90071c69b56e51fc454a0bdc7",
+    "mold/activity/market_food_stall.glb": "714e92cab68b59747e36b9beb9c4d23178bf2b4cde22ec2504089d700422c113",
+    "mold/activity/market_food_stall.glb.import": "d3c951a430d8368e6851ea64b2db44f60811db005bb69b0a285e354436ea359d",
+    "mold/activity/market_medical_stall.glb": "f436de3ec10c9a3e5468c30e9f5499191b2f1bd819b0b161de1f009398b425c7",
+    "mold/activity/market_medical_stall.glb.import": "148bc32b6ef16cf4251a92c6d41ac3829225dca4f28c7d7017c28f2c69275261",
+    "mold/activity/medical_printer.glb": "106904ef357b96383c93bd7b53c2adf62ecf1292795ee3320f88fe8405d81394",
+    "mold/activity/medical_printer.glb.import": "171700cac99b3113b5c7aaf1a6de963dd0d99b35246b2997e2afcc8e0d7888a9",
+    "mold/activity/monster_dog.glb": "34b5a0416983e81c9b3d4006e08f8788adb913f0c4772c41240c6ce2a4f2089f",
+    "mold/activity/monster_dog.glb.import": "af347b344a2c83b86228e8627472b077ec2ebf429284548648d6c1fc0d677afb",
+    "mold/activity/monster_flying.glb": "1eb7cc7673b4c250a956c685d032efe1b7db58df34711172b6f56e109a58166e",
+    "mold/activity/monster_flying.glb.import": "737ee23abdb0a2b3e7b330bed5f8e55f1eb623bc247a70f0bab26036aaa7f13c",
+    "mold/activity/monster_heavy.glb": "5a48978b7096c81a2dc616a14898c927d5863ae9852cb34f6d95222a35c7a5e2",
+    "mold/activity/monster_heavy.glb.import": "f039c9c999e05a5557c174cf24acb50b7fd1a47a6e2de20f47fac1786d57fb08",
+    "mold/activity/projectile.glb": "3c12842e1f69e3ca6bc9410ec664e69235197dba6a75e64a8d606fa1193e31ad",
+    "mold/activity/projectile.glb.import": "25d0ecbd77941fe529a32ee29c09a9c3ac13bc74a60d0e5f3221536ebed782ad",
+    "mold/activity/structure_anti_air_gun.glb": "48f7f287286c13fc20cde0e1b54a6e2ecc92b7a5df235882920065e1c638fec4",
+    "mold/activity/structure_anti_air_gun.glb.import": "9708a7505d0ef2f16882149cee70b7dcc310ae8e8bbf048b6e14fb10cec26692",
+    "mold/activity/structure_armor_piercing_cannon.glb": "80e073e357567edbf157c07b0dba7b4a2ba574c21411302f4a57c76275df6cb2",
+    "mold/activity/structure_armor_piercing_cannon.glb.import": "7cb28f8f93354777632be4b0faad05a52d7ee7d61df5b2476a4787b4571edae6",
+    "mold/activity/structure_close_defense_gun.glb": "d30fc20567fa9879667f3f2661c0bbb5b2f6982c926bdb5dbdc73cc1a46c120a",
+    "mold/activity/structure_close_defense_gun.glb.import": "b51e408d012a190cc22f74d5f146ed5045ec676a56ac842c86359fa670b9ac5f",
+    "mold/activity/structure_machine_gun.glb": "1ade06af32b754596662d09a05331d7e898bc6d922b0271de956893890706fb1",
+    "mold/activity/structure_machine_gun.glb.import": "a09cc639ae308a561979cd49b49f781cc6201e5992336e5ca9b6ea12788d9ab2",
+    "mold/activity/structure_wall.glb": "7c91559ac1106e31911e848cd162f783130c0eeafa4eb0c614e96c4710696b51",
+    "mold/activity/structure_wall.glb.import": "dca92160aa8c1130493ac66f85164e7f2d4e147651cf32ac4eaa82268b1412c3",
+    "mold/activity/structure_wire.glb": "7407f67cf5812d94016afc4e0f00a827bc3b30f79bdf181be04d81fa250d577f",
+    "mold/activity/structure_wire.glb.import": "3d9b62b7dadbb1228e9d2060f01a567afb51ea90262c8a245d96edc69fd4a7cc",
+    "mold/activity/structure_wreck.glb": "57c28d84593b14b12560a9b18aca5ef60405fe61d7a5ee60261f9696b1d0b558",
+    "mold/activity/structure_wreck.glb.import": "2a5054111a4a3ab3ae538d047c8f6800eefcab0915d651965df9e33f19c91fc0",
+    "mold/activity/supply_package.glb": "505cbcbfc6c493c8ea66bb16c5920fc591cfa53464dc2db680b6ee1de9c63fae",
+    "mold/activity/supply_package.glb.import": "8730bab8b0c8a3df419961695260e3de17746234b30c8b71a48b9850eb11a9d6",
+    "mold/activity/weapon_engineer_hammer.glb": "d985c0066891125ef91a045e3694512bcf48315fd060aa4547f5fa2a3b60375e",
+    "mold/activity/weapon_engineer_hammer.glb.import": "d7b8f3ab4470b583206c33f6b0be988efae76af1e6e03296e48f884460888fcb",
+    "mold/activity/weapon_engineer_laser.glb": "edaa6adc62835811a3103155583aa77f0272d9de5465df36e218baf445ce9232",
+    "mold/activity/weapon_engineer_laser.glb.import": "64f152bb0e66cea199e41cdbb1a80ba80e805afb772780ce587ea25c77a2d40a",
+    "mold/activity/weapon_heavy_gatling.glb": "ee9e7f0a9f3559dfbfb20705b5e93df97b0a7a532f9bf0909022f41dde6961bf",
+    "mold/activity/weapon_heavy_gatling.glb.import": "92dff0c4b03a0d7b5a4cf145254605207b9a34da5ded244ff3430a3645c22a75",
+    "mold/activity/weapon_knife.glb": "061e89213f646b80038eec9932f66fbb43b1091f150e9b7a848d426c131f5f00",
+    "mold/activity/weapon_knife.glb.import": "cbad88e66e2fbd6d878b916e06da96d24a2808c220162cff825fc5ea43822b86",
+    "mold/activity/weapon_medic_heal_pistol.glb": "ce1357a5e81b3eea5c9bfbb1110cd25536e64a56a3fbfe6fae881288fbd41ae3",
+    "mold/activity/weapon_medic_heal_pistol.glb.import": "6f64a755ed7ddd3061a408eb5df151b044fee9c176173c73a191886c6daeaaf1",
+    "mold/activity/weapon_medic_smg.glb": "0aa441df4bc85e23cdf563f8afe3d92799bf383a390030f5b6ad955014f80342",
+    "mold/activity/weapon_medic_smg.glb.import": "9187fffc1e3aa0ede691f6b89df72ad62a27d2520016c4d6a20fe023d3153872",
+    "mold/activity/weapon_pistol.glb": "3988a70b70b9ac856cc2c6f2971847b1541b8da1fa7ae2579c59c41db00208d0",
+    "mold/activity/weapon_pistol.glb.import": "8b9df5abaf2765ce245a0d3b94c64cf6ab0aa754cc864c05e9207d579f651fa6",
+    "mold/activity/weapon_rifle.glb": "bd03992c1808279e95c3302305ff886920c3b04c41eaa55f376b816164d8ea10",
+    "mold/activity/weapon_rifle.glb.import": "23308e0c07f35605ab5d74aa9a0ca71460e16c440c635ec19d38655be808df64",
+    "mold/activity/weapon_shotgun.glb": "dcc2b96f5263d69ef421b914ddd6c653661f3d547f3302c55e36b0b09881cdd9",
+    "mold/activity/weapon_shotgun.glb.import": "1c02b611dc9d102fb0d5744be277307dda815a60007b09869bd4ae4da17e7f62",
+    "mold/activity/weapon_slug_shotgun.glb": "fdd236d492c4567eb9232852c64f46319fdaf005aa6423288e426e946ecaa8b3",
+    "mold/activity/weapon_slug_shotgun.glb.import": "e785df04ca5eef0ca46ecd89a649254ab975fe73578eb5f448f33d90e4e9b424",
+    "mold/activity/weapon_smg.glb": "b2c3554d8425f445b9482a6cf1d3b5311618f0f88894f999fe565df36a41b015",
+    "mold/activity/weapon_smg.glb.import": "5f4335ae40cb40b182765af60191cd91df003b7272c0e906573b2bad17257642",
+    "mold/activity/weapon_sniper.glb": "cc55649cc7cf811d36647ac0f82fbf43ea12914087d39ecd9447645eaeba62d8",
+    "mold/activity/weapon_sniper.glb.import": "da120ddbc530ab5e29c42e4966f48301907b41aaf3b00956b15b8ea13a434584",
+    "mold/activity/weapon_technician_grenade.glb": "518c13989d0be06a4344fd573470e52a31d7e873d434d96550a6af804957c44f",
+    "mold/activity/weapon_technician_grenade.glb.import": "a96e590170aea1bc28fe43c511e8314cc7f4bc272ce6b7f920ec69e72fe10cbc",
+    "mold/brick/resource-stone-large.glb": "6faf73c4998d253f944c0f2372cbd770b2780dd45248221537bf9983d55e0323",
+    "mold/brick/resource-stone-large.glb.import": "76ff689177816dd86cd7c16393c473a8b5c1109838630a049d38925921d89e49",
+    "mold/brick/Textures/colormap.png": "6ca023be9f12e8c2358fcf94320c8a894b4c05a3dd0bad1f5c268312053caca1",
+    "mold/brick/Textures/colormap.png.import": "f983ea69f16a49aa0c8eb11ea07d77c065da56affd92aa006cd9826d779388ce",
+    "mold/crate/box.glb": "346eebd23986793b992ca6e05e9f98d6f5db96a9bfa3aa7c8360ac8b7920def8",
+    "mold/crate/box.glb.import": "6c649c3499bab8359adcb60ab63e100e147d3135c16c5fb2c4ca1ea210324aac",
+    "mold/crate/Textures/colormap.png": "6ca023be9f12e8c2358fcf94320c8a894b4c05a3dd0bad1f5c268312053caca1",
+    "mold/crate/Textures/colormap.png.import": "0953d99177e621a84b0ddeb1c227329b6c733552ee184042f2afc674d23b5aba",
+    "mold/drop/chest.glb": "84b03023e425cc1f96c6d0b0f352608be9e8e01b112790e6b00b8651bf84379b",
+    "mold/drop/chest.glb.import": "08f83ba54ae5c050319dcbb93be041d463f671a19cd55a430e0eb316df39703c",
+    "mold/drop/Textures/colormap.png": "6ca023be9f12e8c2358fcf94320c8a894b4c05a3dd0bad1f5c268312053caca1",
+    "mold/drop/Textures/colormap.png.import": "993dbd7f13b43e889abcd9aaec1daf222d76506d9d18d237a2750fe87ad7b866",
+    "mold/grass/grass-large.glb": "68d23ba79b8b8c7a8fc5da6c4b688cce6d9a739720fbf9c3134e5388e91d6f07",
+    "mold/grass/grass-large.glb.import": "613eba216d7309e5b7b3420d421e7fbb5ee7693d54b20bafaf34fd62e4a82a7f",
+    "mold/grass/Textures/colormap.png": "6ca023be9f12e8c2358fcf94320c8a894b4c05a3dd0bad1f5c268312053caca1",
+    "mold/grass/Textures/colormap.png.import": "08866eb0dfb75cd769b289161ad2fbb3b5139c762ef88f866a1011929e7e72fa",
+    "mold/ground/floor.glb": "f55838210cf23836db136de661ac260f7f667c277ed134a0faa8c2ca811db9ac",
+    "mold/ground/floor.glb.import": "d47ccb56d4edac94b26f71f3528147a98fbd64ad3f5448744b35f54551e23dfd",
+    "mold/ground/Textures/colormap.png": "6ca023be9f12e8c2358fcf94320c8a894b4c05a3dd0bad1f5c268312053caca1",
+    "mold/ground/Textures/colormap.png.import": "0a583ae644d70d95223bb2e2ba9a2d99fd7ba74460f9e21008b98aa4448dff1f",
+    "mold/index": "e2554d953b2c3bb2b53c3b9b4f20f5fbc9aaabc20b9a2e1d57bf78b10ba8da93",
+    "mold/iron/rock-b.glb": "f0f4eec72f18722dee56f799c6045953835a91856929dff6fb71331602b12c2e",
+    "mold/iron/rock-b.glb.import": "e5be3049030d98105a72ddbf5478f1a697066e794d588d581a73340b0f678702",
+    "mold/iron/Textures/colormap.png": "6ca023be9f12e8c2358fcf94320c8a894b4c05a3dd0bad1f5c268312053caca1",
+    "mold/iron/Textures/colormap.png.import": "deb84d7f5566c5d2a0f8e3d5e3b6aedbdde0a624de6f47767580ff352a15be50",
+    "mold/market/armor_front.jpg": "0b7dfa705f24e04c94429439ff2262e29a70f83467d49618fb7ed10a98aad9bb",
+    "mold/market/armor_front.jpg.import": "63fed74843f7d843128849753bc79e52aae6ee87936e57fd6dce81caea067e84",
+    "mold/market/armor_roof.jpg": "bad191ba7b5212072fffa9b37ac76a8436eb9779cb0a077a3b04e6fa47938360",
+    "mold/market/armor_roof.jpg.import": "34ce591b648a79d77fa8548774b241d4b5ea5b16431764587baaaa825aafb42d",
+    "mold/market/chef.glb": "22ba3ccf19f4b56ecb4434afeeebffb6e3257d677d48fe0551e025a38f314f03",
+    "mold/market/chef.glb.import": "47400b885a1419f1450b4c0fd5136a53736653cafa5cd452073fc864e58310c8",
+    "mold/market/chef_1794400293655-chef_glb_basecolor.jpg": "091741345266415f72381e21f2de701ca7396a9c0764c5d3dd2a89be015a7082",
+    "mold/market/chef_1794400293655-chef_glb_basecolor.jpg.import": "7d2dd64555877e8cc320b21e8031cc500c3007de05cea198676ece2cc37b1b5a",
+    "mold/market/engineer.glb": "aecd3f92c249f23b6e3f4b52a01dd4653d0bf661d2f17db68bd0c4d4a6fe17b9",
+    "mold/market/engineer.glb.import": "1f9761a85ea9254778490279e036a95d4c56fb1a721ed647fc745ad04c15d6d3",
+    "mold/market/engineer_engineer_glb_basecolor.jpg": "091741345266415f72381e21f2de701ca7396a9c0764c5d3dd2a89be015a7082",
+    "mold/market/engineer_engineer_glb_basecolor.jpg.import": "b203f9e707bf22e197f5c608d734529476fcf68bae5b573b314cb3b0c36b867c",
+    "mold/market/food_front.jpg": "aad038ec18451b63c0206b04e8f06fae1538af568ab35bd9e0e2e9f937dffcc0",
+    "mold/market/food_front.jpg.import": "3cd01047b6eebc10d51f2f4b09901d9a8f0d3ab422b976d607d3bfe9e5a676e8",
+    "mold/market/food_roof.jpg": "560ed6052322be0a0292336224a34f960d513b952f56db69b561707918d52fe5",
+    "mold/market/food_roof.jpg.import": "abdd52b51f419155036d73a21d8d14e25eb9e9c8c69f97ca70fa7509469e919f",
+    "mold/market/medical_front.jpg": "88217fac8c86e2ca07f1a820c85bf0141e6df57519a0cb530b14e7fd21f0051e",
+    "mold/market/medical_front.jpg.import": "35e429d34e633bdb02b0e17fa70c04b4c38ffd11ffb01874ce2e008166bd2779",
+    "mold/market/medical_roof.jpg": "7ed11dfa5307f90a9216841379678a65504625c7daec99ec8c38ef0e933c3894",
+    "mold/market/medical_roof.jpg.import": "4bd872a983722bb3951c550c75aa2ad189ab1e804d5e1295a6dbdf67e1b42878",
+    "mold/market/mercenary.glb": "37c8415f5f75c24ddd171f7d86062103251532630d896194d541a841abe65db7",
+    "mold/market/mercenary.glb.import": "596c691c00cae2e156471e265c16425bc3cbc4b941c8cdc711cb006eacc50db4",
+    "mold/market/mercenary_1794399373436-mer_glb_basecolor.jpg": "091741345266415f72381e21f2de701ca7396a9c0764c5d3dd2a89be015a7082",
+    "mold/market/mercenary_1794399373436-mer_glb_basecolor.jpg.import": "5ebeaece8340ae02fa12a6e595410943e0badabd72f2b8fdb8148a912e725ffc",
+    "mold/market/nurse.glb": "c34997b5389ba0e1d4404fc10445145a88715ac65ae8584d48030aeb2652057c",
+    "mold/market/nurse.glb.import": "37f0ef7ad9e6765cd64bc73b73d77fef8a54aa5e9782a5755d01ab0a5955cbfb",
+    "mold/market/nurse_nurse_glb_basecolor.jpg": "091741345266415f72381e21f2de701ca7396a9c0764c5d3dd2a89be015a7082",
+    "mold/market/nurse_nurse_glb_basecolor.jpg.import": "54883e3b84de64a6c3676d4c88da307755d22caf79094abaaa4f99fa3ff20d2c",
+    "mold/market/weapon_shop.glb": "97cd876a5d115084b16fa3c02d04d44867b8e5dda02ae621af32ec8e9200c2dc",
+    "mold/market/weapon_shop.glb.import": "83a4a5a8bbaa0dfd756874f725451f0d85b73df0b621045998171b3fca190476",
+    "mold/market/weapon_shop_tripo_image_9818cda4-97ce-4281-a2e8-829113ef623a_0_0.jpg": "f3e27a1f8d36d0d432ed662c69487670d6a62e79946bca64eee772e97fc45789",
+    "mold/market/weapon_shop_tripo_image_9818cda4-97ce-4281-a2e8-829113ef623a_0_0.jpg.import": "ff5d80aea7363381251b1463063f7666761d4a387abaf45d539ebe0ecacd5de9",
+    "mold/player/characterMedium.fbx": "18835fef534eede635b081ee7fe647d01a885550a591d2e6bf071010906167d8",
+    "mold/player/characterMedium.fbx.import": "efb12e6c27e1bc96bf8d6ce32fbcebfafc0e1e50ce85cc6a601580f7afe076de",
+    "mold/player/survivorFemaleA.png": "bb7123c98f0d85029447fed30794108657ec30c788e4a6039a14766a435a88d0",
+    "mold/player/survivorFemaleA.png.import": "087ecd0cdea271b9ebbe6e5171b88c35226008a4db51d1fe1cc251efc48f22de",
+    "mold/player/tripo_convert_c81009c9-3b01-461d-8413-8087608d5c1b.glb": "569bebef33e7ac5027960c3abc8818914b66a99736831992d0a9cb0eddc29fbc",
+    "mold/player/tripo_convert_c81009c9-3b01-461d-8413-8087608d5c1b.glb.import": "63395ac10cb2442768685ea4c5abd951416b422be48f4f628cf60a640cf97ac4",
+    "mold/player/tripo_convert_c81009c9-3b01-461d-8413-8087608d5c1b_tripo_image_c81009c9-3b01-461d-8413-8087608d5c1b_0_0.jpg": "3de23bbdd2eb0570ba76af1b9ac43dfaf17257e492f7973efb19d5e31cdb6df3",
+    "mold/player/tripo_convert_c81009c9-3b01-461d-8413-8087608d5c1b_tripo_image_c81009c9-3b01-461d-8413-8087608d5c1b_0_0.jpg.import": "b51596c518ac5b7f9bbc4755f8c338c16a68952918434a66fcec95274814b790",
+    "mold/RULE.txt": "02cf217a13fb2b5eed5183316c5ea1d1072915602262f9ff6f7ede8d72115f77",
+    "mold/shop_door/structure-metal-doorway.glb": "c91e83d64cc0991e73758fe722618e07b0c282894f7a3f4b9040209a6d006b9e",
+    "mold/shop_door/structure-metal-doorway.glb.import": "d7276989164c22da4ec400160f92c18f67aca201364f275a11a3dac3f0300aae",
+    "mold/shop_door/Textures/colormap.png": "6ca023be9f12e8c2358fcf94320c8a894b4c05a3dd0bad1f5c268312053caca1",
+    "mold/shop_door/Textures/colormap.png.import": "fbca0fef39a454fdf09e59be787dc6c4aeec0c0dbd5cb50e75a356f49e2d09be",
+    "mold/shop_floor/structure-floor.glb": "43271d5b1f55c0c832408293454e49c04d8d5d2ed41acdfb9de7fc9d26a5a275",
+    "mold/shop_floor/structure-floor.glb.import": "5720f2df5678bab44ddb7f7d9f1c4c991480871ffe981a905b086d9251a1c10d",
+    "mold/shop_floor/Textures/colormap.png": "6ca023be9f12e8c2358fcf94320c8a894b4c05a3dd0bad1f5c268312053caca1",
+    "mold/shop_floor/Textures/colormap.png.import": "27c762968a58752ed861e4ccf680d13020126419c0f0856dbbabec692187c705",
+    "mold/shop_wall/structure-metal-wall.glb": "7577a371dde174ba48b59187f3ce0ed2dd9e20c1cca130f38cecafe2d485f5fb",
+    "mold/shop_wall/structure-metal-wall.glb.import": "2db548663333764079311b24468862bd7975315973063496d38bb78a4caa17e0",
+    "mold/shop_wall/Textures/colormap.png": "6ca023be9f12e8c2358fcf94320c8a894b4c05a3dd0bad1f5c268312053caca1",
+    "mold/shop_wall/Textures/colormap.png.import": "b1322c206cfe8e175009d8210a6c0b8a7b093d09931dea61e77e913bc6d04d85",
+    "mold/skins/hero.glb": "569bebef33e7ac5027960c3abc8818914b66a99736831992d0a9cb0eddc29fbc",
+    "mold/skins/hero.glb.import": "45e7ff8803f282c6b6bfb0cd6c9b5f984818a0336ec4eb259231247be93b69c4",
+    "mold/skins/hero2.glb": "9a37f77c9aca5117265cfbee0ae7ee47bb27c11d290a1e69c12f99556e746595",
+    "mold/skins/hero2.glb.import": "76442e7f741bbaeae3abae0f4ac9a1e8ca41275a6ddc19e76f9112b2322735f2",
+    "mold/skins/hero2_tripo_image_8a7707b3-7ded-478f-aa84-1f9a4377d37a_0_0.jpg": "b57f15b30204992f306d3c47635337d05717e0281a0cd31a8b93e72bdd565799",
+    "mold/skins/hero2_tripo_image_8a7707b3-7ded-478f-aa84-1f9a4377d37a_0_0.jpg.import": "c67e6a4988bb6b52c4b72f7fa63e34f737cc4a868fff5988aca32e5e9223a36b",
+    "mold/skins/hero3.glb": "3a927f32b9628bbc116b80f3c1fcc98ca44e9737ff2a22136f16f24bc440f83c",
+    "mold/skins/hero3.glb.import": "fb0199f3ef8a2d4a35ab6403341502b4784329fcc1ba770c27219ec675a24e38",
+    "mold/skins/hero3_tripo_image_b519eea7-7b96-492e-9783-8cf0828ac1a3_0_0.jpg": "2f517585a57c15e816641cc03344eb623c1920c6635f856a33db2fc70972d0fc",
+    "mold/skins/hero3_tripo_image_b519eea7-7b96-492e-9783-8cf0828ac1a3_0_0.jpg.import": "22647588afb2dab4ac18a14dd4f6f3382ece2d90b0156b35e11ca3f61e111362",
+    "mold/skins/hero_tripo_image_c81009c9-3b01-461d-8413-8087608d5c1b_0_0.jpg": "3de23bbdd2eb0570ba76af1b9ac43dfaf17257e492f7973efb19d5e31cdb6df3",
+    "mold/skins/hero_tripo_image_c81009c9-3b01-461d-8413-8087608d5c1b_0_0.jpg.import": "e9caa1385e51b09fa3e9f919d8ce0f152832eec2845c707f76d951ff8d5271ba",
+    "mold/skins/hero_tripo_image_d06fa9c4-91e2-4e6d-9d47-460cfbc56692_0_0.jpg": "fda7847c97e727c15ae971c5ce4604b1cfae1c02634a0610a1eb60c58fa583be",
+    "mold/skins/hero_tripo_image_d06fa9c4-91e2-4e6d-9d47-460cfbc56692_0_0.jpg.import": "84bc68dc09df1f1608f5a758346769a68cc1dd71f47627faaf515e1df8b94ce2",
+    "mold/skins/role-blue.glb": "55c0260aeabe121e5e6a8a0db78dc77e51ac94d89344b7a4621e107b3af1a65b",
+    "mold/skins/role-blue.glb.import": "0514e6ee19afa7be7a9a1bf8775b3a7f89a4a87b2dcdca6c23d927aa3dfc64d5",
+    "mold/skins/role-blue_tripo_image_95cc8f1b-6ade-48b4-8866-472341b78342_0_0.jpg": "9d95150477a454d193073610f4dce9d98949fd7c039a397db4a92ff2df3de923",
+    "mold/skins/role-blue_tripo_image_95cc8f1b-6ade-48b4-8866-472341b78342_0_0.jpg.import": "53eb6498f592f62a9fbe14d196ae82a79959668964b98d1d199f8958d8f660b3",
+    "mold/skins/role-red.glb": "9fdfaa2af6b0f621a28bd5a5eed2014c8fcac4e19efab6b1b6c63ba865927e48",
+    "mold/skins/role-red.glb.import": "c1451222c1ed25046671546716726d6be1794633049215d354f168cba1e352f0",
+    "mold/skins/role-red_tripo_image_3e0818e0-8ddc-476a-9a9b-18bbb8a67709_0_0.jpg": "4adcd4841a63c40f7d28c0ded98b21ecc4bd65f77763555b0b17a086ad048ffb",
+    "mold/skins/role-red_tripo_image_3e0818e0-8ddc-476a-9a9b-18bbb8a67709_0_0.jpg.import": "c283d0f5a393dcc6f54610b1fc52960c4ed44b56f356e6d3118227a8b7ecfcf8",
+    "mold/skins/role-yellow.glb": "f0da3c188785ff932629ef9ac5462ed8baca093394b3550cebcc106e95f15b65",
+    "mold/skins/role-yellow.glb.import": "13b8ceee7279959dc01641a6f709f1f75294854ca530f69c976439d6d88aa500",
+    "mold/skins/role-yellow_blocky_robot_3d_model_metallic-blocky_robot_3d_model_roughness.png": "3a3567f92ead10056cd3bab67547bc4173df205d1b91964b0e0207459bd7f0f7",
+    "mold/skins/role-yellow_blocky_robot_3d_model_metallic-blocky_robot_3d_model_roughness.png.import": "e77731f677803cbd187ec020dd78e629f223c4da85ecc89c804de1e324cc389c",
+    "mold/skins/role-yellow_tripo_image_3d13ef0a-d8e8-46ce-ac40-c8af1e2b757f_0_0.jpg": "7ec622ace610bb3d0e854f0531f6636919c48a3fb738a70f536a462902c581de",
+    "mold/skins/role-yellow_tripo_image_3d13ef0a-d8e8-46ce-ac40-c8af1e2b757f_0_0.jpg.import": "caab54ad76bf2cef37bbbb3cecec45f5e82404bd5aa6af847b29c9b10d6ddb75",
+    "mold/skins/role-yellow_tripo_image_3d13ef0a-d8e8-46ce-ac40-c8af1e2b757f_0_3.jpg": "524d3b2db6b010243a32f8518edab204afef5bac2c67c394da5f118df1b37dc6",
+    "mold/skins/role-yellow_tripo_image_3d13ef0a-d8e8-46ce-ac40-c8af1e2b757f_0_3.jpg.import": "f135dfdc5d866a32a906dd6969d847ecfe138f34b1bcf05cb4dfa6f74dbd4e13",
+    "mold/SOURCES.md": "5a7e43052a67c1e49179915eb192bfa865941ce7a9ef04cf67b5a2a241484a6c",
+    "mold/tree/Textures/colormap.png": "6ca023be9f12e8c2358fcf94320c8a894b4c05a3dd0bad1f5c268312053caca1",
+    "mold/tree/Textures/colormap.png.import": "b1c69d29b59c12d608f0973280ca75aec4c0f5cc38c269718d57e90a15cfd786",
+    "mold/tree/tree.glb": "7f8c2381a747882fc4fb534dcf803002f2cc925aa400f1328b24bd5576c3dca0",
+    "mold/tree/tree.glb.import": "efade9a9175fa50781721fc4e5c3dd042061dcf944413f9755ee08e51cddf072",
+    "mold/wall/fence-fortified.glb": "c50f420e9ebf0f1383a9f95766d47f377b19852651760b8223219cc2be850ece",
+    "mold/wall/fence-fortified.glb.import": "4f305e29208f70bc24a2639b1195ffcde7e1ccad240e0a7c73e6748f179c5b2e",
+    "mold/wall/Textures/colormap.png": "6ca023be9f12e8c2358fcf94320c8a894b4c05a3dd0bad1f5c268312053caca1",
+    "mold/wall/Textures/colormap.png.import": "40df310319a57c684214ad2e69cada4caae8afb196ce51fc142409270db291f1",
+    "prediction/local_collision.gd": "856a3efda8c78beee90e543257b54ec062907334fcc26b8f974590d91e427f16",
+    "prediction/local_collision.gd.uid": "f2e12d0ab861f89e417db10e29b83e9585c1f3e236932cdf7bdeb9090c60d1bc",
+    "prediction/local_combat.gd": "6849fb48787e3c06841bd803e5c32cb2d3b23f5244be85134b527c37e018a945",
+    "prediction/local_combat.gd.uid": "1ac7452e8584e49ecf180f7bd6accda493b15c0fef897b856414484e1f3c96a7",
+    "prediction/predictor.gd": "cc84adee465a8a7a83caadc1c90496edc9868c54e071bc5c97f5b503098b3cd1",
+    "prediction/predictor.gd.uid": "5e9bcd9c33b92b92c99b4a270ecf712af4a649a61c5f1545d702bce6d18b999f",
+    "presentation/activity_ground_marks.gd": "5b2e3feefe8dc0b3797699e7d30cf930237fad67f9bcfb7c8f2206897233d4a5",
+    "presentation/activity_ground_marks.gd.uid": "1d5775efdd2f2eb6059f80a67e75b2761e4d111b068df04234d002edda048145",
+    "presentation/activity_hit_feedback.gd": "52b8c07e243d23311d7216b9f74913bc0d5bbd7f86e21348721bc8c87000b978",
+    "presentation/activity_hit_feedback.gd.uid": "37e9efedd16fe10f1a62dbfb6c9cf8beeea01cf483755fe710bdd43a60b69141",
+    "presentation/arena_terrain.gd": "16a046cfa9e54d8e71d2fd1a8c727b56f4f4370ab2a3a5639f78615ad0634eee",
+    "presentation/arena_terrain.gd.uid": "cad70d962dcb44bfa46faeeb502c92a3d316ea59f85890fcc2f63b8955c42942",
+    "presentation/blue_soldier_actions.res": "996fffee827003f2af429b030254a456cc6f70a0527c24bf6b0bbc3d2ef7e53f",
+    "presentation/blue_soldier_locomotion.res": "abbd3a727a1139c2393f5890e7a875752e5e818961bb8366a0f496d09fb576c7",
+    "presentation/blue_soldier_walk.res": "28e3ac5aff4cea49c155d1bd264f3f44e3470088b588f6475c8d93f6367e46e0",
+    "presentation/build_hologram.gdshader": "4c4d1bd46a87abe28cf9b979c7652e60810129a3c8d576057a38dacbc121ad79",
+    "presentation/build_hologram.gdshader.uid": "6794e739fa74cd0c830396aa362639c0b9c29c9df89c163ede503ae7ca84b8c4",
+    "presentation/build_placement.gd": "5130d5aaa830bfae88a9b35dae6c9017bc822eee51ea15a69d0b348376e01f9b",
+    "presentation/build_placement.gd.uid": "36dc97ebc28d6ee8bd9633fabdaf5553fc7e18bb2163637d05190b9389d892a1",
+    "presentation/dragon_flame.gdshader": "4ca0175fd9bd47e89d88922ec5400e8e9f888022450316c5f07afd691960297a",
+    "presentation/dragon_flame.gdshader.uid": "a7eb8945223df1690413e393614bf1dfde909f4d17a17c3f098bc526ddeb0b1f",
+    "presentation/hit_feel.gd": "654e551e3669a2ae6b69db3fca5040120d09097740b816e428645f08de1716fc",
+    "presentation/hit_feel.gd.uid": "ef7ad587862c9223cf4406aae8f193dc826fbdfe227e020b5080db8664118b78",
+    "presentation/hit_rim.gdshader": "c0a35fd8e1199ef1e399e27d4f2db4ba096ff6278ae68fd81bc05d7b9f3b2322",
+    "presentation/hit_rim.gdshader.uid": "605288de70e2a59798d04f770e37c6391dd75a0a1b7bd49c8efca07dec7f55f1",
+    "presentation/life_vignette.gd": "b106310b7e6de137172a7c0c018f56b7a84bb04906cd749313cb60843f8135ea",
+    "presentation/life_vignette.gd.uid": "51eff5bcfb7e3d3b8c32f52a7368ca8ee06841a774b68079db0fe9c2537fc30b",
+    "presentation/life_vignette.gdshader": "979f3736c932ac9721b3b5e54e9b439e9ae5764486d87760be64d3ae8b5114ad",
+    "presentation/life_vignette.gdshader.uid": "b33f3b4059ce7f9322faadf67d9d76456fdad4454ece4c7b40a5288f038f72bd",
+    "presentation/market_plaza.gd": "6836f3c72d2662947e69a022145c7e5e910795194b397153290cd0423a700978",
+    "presentation/market_plaza.gd.uid": "1d7c896580c27e9a98112edb9059c4e616da7288dde2543c3ac0f031448aac4b",
+    "presentation/minecraft_style_models.gd": "bfc17f636497244d8901ed8ba73dbd30d95de3134a9e1774e5965e28dda55300",
+    "presentation/minecraft_style_models.gd.uid": "cb8ff234a8202f81ce9a824e5613d57bb0e48097f5f6127bc53c8db613a4d69d",
+    "presentation/model_catalog.gd": "49a3899fc5f53ca6134a4dd963a55774ee35df05097e0b87ec81ff280603e4c5",
+    "presentation/model_catalog.gd.uid": "0e7437e331a43cf68eb6fccdf4d84341b10e14188e3273373fcbc7f3bebaad58",
+    "presentation/model_dimensions.gd": "d23d317acf228d8677e2e4d7695e449f017a78be4a5b2343e0118790fe73db87",
+    "presentation/model_dimensions.gd.uid": "421468d1ea890985ff8fe8e635e638e08cb1d2a83a4be61d744cb6cbc8dac7e5",
+    "presentation/red_soldier_actions.res": "625c9d03e401e63b946f2770eb4fc0d982ade0c9718b727f7bb54098d7eb3bba",
+    "presentation/red_soldier_locomotion.res": "f3d4282552aad542ba721f46f58152e9d1e3e974ab12989ff64e89043bedc8df",
+    "presentation/red_soldier_walk.res": "cbbfe9f5d3eef21565f1cc840578b477390f896035bc2c7f1409fd25eea6f093",
+    "presentation/soldier_hit_pose.gd": "6fc685c03c0aa9f3acb99fdd9b0a679ae252cbabc0ad02ef4b1fb3a34263ea11",
+    "presentation/soldier_hit_pose.gd.uid": "2d1c5f9907299bbfe545f6592d9860bb4cc0b67ff4df78e5c4b51b6ad5ddae8b",
+    "presentation/soldier_weapon_pose.gd": "6519471e70adbb0a08c205e6e1d47c4e9c78c70e23eefbc43e6f676bb081bce1",
+    "presentation/soldier_weapon_pose.gd.uid": "a8b555ff58a5fa76bf0739dcf2716bfba361ec71b527612b4946414d69fa4397",
+    "presentation/spawn_preview.gd": "6663d0babedd358d822f87e93b62e3cb9e7b71d50c224328b3f2a7533db027f0",
+    "presentation/spawn_preview.gd.uid": "d7ef4710b4ebf9a723fc338b97265b1d69214785b58302d1637cd416cef6e0c7",
+    "presentation/temporary_view.gd": "28896ff9a9f23fa4e916018e21bd3773ce49b16e78bcee39de89a4ae347558a2",
+    "presentation/temporary_view.gd.uid": "bd9c9d8d0c887c44199caf842c61d2c56360b531f9291f03d1791bc7c2b9667c",
+    "presentation/voxel_character_art.gd": "44f9e39f1136787a04fca777c205f541eb2e91b050baa96a26e72807616caa2c",
+    "presentation/voxel_character_art.gd.uid": "a4da87cf7ef7e07374376deeca9e3a085e9ada152cd622aa8461bdd76408bc22",
+    "presentation/voxel_creature_art.gd": "2c7101c10e3bd8ae3a1a71b12f636aa770e3d2e2a12f3cfb7008ecd2167922af",
+    "presentation/voxel_creature_art.gd.uid": "000395647126268ab201e0c619a6cb169099b2f4acdb9953d2f45e53b53531f4",
+    "presentation/voxel_paint.gd": "ad6656c5370753d786af4f8f1c6898978ad4fcdc9d19349078a7213c5788f236",
+    "presentation/voxel_paint.gd.uid": "c4bee465de236066e77be82ae511861eeb44755a10b2ecd31a3c53e6573b2d2d",
+    "presentation/voxel_terrain.gdshader": "ee0c2dd4b6b892fea8628fff2e22da7732ce59ff38be92afac8b13def261786e",
+    "presentation/voxel_terrain.gdshader.uid": "e4958ac4f27d031a1a4cd80f2754ea2eb203aafc904db1ad28c06a44df3ad538",
+    "presentation/voxel_water.gdshader": "67c238d642fd4b12f246664af029d179b0ee24e0d0f8a113dbd4ce01f2a0d022",
+    "presentation/voxel_water.gdshader.uid": "d1ab80ab4bf6ef2f6e0da507bb574759e34bd16138629ebcbc0d9c663a7855b7",
+    "presentation/voxel_weapon_art.gd": "ff620bb7259a6e33a28f7454bcdb7b1a328a19e5500c35c5408ffa0983eab521",
+    "presentation/voxel_weapon_art.gd.uid": "fb12c5660da9cd3ac9186cf5254e45664521de303b74c43d65b3d2c989b6f68a",
+    "presentation/yellow_soldier_actions.res": "e7eb295834bfc0e5035f72ed891ba680c59000f0c09760277d0cafe37fd4d8a0",
+    "presentation/yellow_soldier_locomotion.res": "46aa3137e076f86d6cc0236fdb530b3efdcb27b8ae7a48f06072db2f639314a2",
+    "presentation/yellow_soldier_walk.res": "8fb770f72fc036bba9b904397f03aa6717f59606561d93bdfca3c01cc9589c38",
+    "project.godot": "c0ac582f147a593beb44e2846fcc5709bc7095cdfc079813f2fa5bbd1b8362bb",
+    "protocol/envelope.gd": "e3776f24273fc41081c7279eb34a89aa6f2743908f59823c04c9cfe3bf7c85c4",
+    "protocol/envelope.gd.uid": "988146c81ef09bf0a4615a04212cbfad47d2b0d584da3d2d6228c790e2b3c3d7",
+    "tests/check_action_notice_queue.gd": "ba9ed8075e1d852b5438b9affa3b40fd681406649b4a6cabb1c9a2cd6112fadf",
+    "tests/check_action_notice_queue.gd.uid": "c5268c7515cf087a597ad5c5fea12e97dd862c22e759ae34988f9df2ff886003",
+    "tests/check_activity_ground_marks.gd": "6ca35e365807ea15a747eef81100e8a57769763d07deb5291a38f2de985c2563",
+    "tests/check_activity_ground_marks.gd.uid": "f5fefff6f85c316ee07013f2c54daac45abf0c9652af6941c5e05564f90e1ea6",
+    "tests/check_activity_hit_feedback.gd": "52cc252b80085e0db014c7f6ae81c72f5eaf90b79efde9cfcb53323f6dd5cc67",
+    "tests/check_activity_hit_feedback.gd.uid": "a5b12211fe3999261b937711993ea8bcb14dd0d5bc48e9068e6926b7a1153efa",
+    "tests/check_activity_hud.gd": "7f49f94fbac43793eb82c368b3a1de2c2accaaf42448da55fa7e3952b9eda905",
+    "tests/check_activity_hud.gd.uid": "e345472a2d1c5164401a219ed06cf8283be13eea17f6e6e993a2ceb45810287d",
+    "tests/check_aim_reticle_states.gd": "b0dbf478b81552ad4a19a85216d010d6c18ff701f935d86c57d4714e21f7d035",
+    "tests/check_aim_reticle_states.gd.uid": "5a5ccf0b5c133a6b659ff1a5c7febda5ad7769c43aa843c6cb5fe88e22271fdd",
+    "tests/check_audio_mix.gd": "81e4975975d462fad84896fcdbd4444645acaff93aabd30f8cb6003271c06ce6",
+    "tests/check_audio_mix.gd.uid": "d386c774eeea4a4570577b906979ba4d6576354d947386339a2cacda4fa2d4c8",
+    "tests/check_battle_hud_state.gd": "66a13d4f6d9d673bd13cdc41eb63b1dda8837aa7aa3966171a8af028f95ce538",
+    "tests/check_battle_hud_state.gd.uid": "d312ec83738912a9e0d08f6e149332ddad0d76da6c3b8bcdb94f24f9df133205",
+    "tests/check_build_placement.gd": "55be5998ee2cccdb90eb5cbfde10ad25101002f7f16b62281e2fb6adc7936193",
+    "tests/check_build_placement.gd.uid": "0fce3d02284843d7b747977fffd5761b4640fb37dea5971f637f8a5d61e00460",
+    "tests/check_combat_effect_budget.gd": "9249eeb3a3b21e21bff72c8de5832a97691b4f6d217c92b3064aa4bd46b595c7",
+    "tests/check_combat_effect_budget.gd.uid": "a95e9cd7d17720f36bf970e35f2a2b37934153cbed11e9e8ef6c24ec45774489",
+    "tests/check_combat_feedback_readability.gd": "216924a09c5ad9d874193d981882b4d7bfc6c2441b154d34002ea8b40bb21428",
+    "tests/check_combat_feedback_readability.gd.uid": "de7e3943cd32f0077a6eb8751ba7e38a788a6363d57b63c9d9b8c7de4353d56f",
+    "tests/check_combat_render_clearance.gd": "6b62f43ddb2065c49144b0c59de887e714c46272962be79fe0f92650c68f2dbe",
+    "tests/check_combat_render_clearance.gd.uid": "d646d4df8175d7e1dd1f983e6ebd5970635835a81766d27e99cdbc6482eb2389",
+    "tests/check_combat_source_contract.gd": "a44861ecbd700c3041af24a9edf2af77cb20ca922b1334902cabd132b0f1f7bc",
+    "tests/check_combat_source_contract.gd.uid": "fd13ae468e93d1bacb7c9cce2e088499cf4c77e3c7482dd2ab9b85bfee35a83b",
+    "tests/check_creature_animation.gd": "ed5107fd98fadbc6005998f7c9900407698d549a526cbd266a67de958f270eaf",
+    "tests/check_creature_animation.gd.uid": "acc00cc7084a0463ae508ad51f58fcc058fe3d71e014fbdc600385fd034f3c8b",
+    "tests/check_deployment_flow.gd": "92a462c9b200f58d2a7a6e646b8378f2ced885475dc7b1b923391512d0327648",
+    "tests/check_deployment_flow.gd.uid": "e1ab4b42f0607a2062a4966f408e12e353ec24c7e1ce5026418c1bc0825ee4e4",
+    "tests/check_dev_link.gd": "89b164aeef6d800203bba583fd4154ae60ca41a412493b3afdbace6cbc41a148",
+    "tests/check_dev_link.gd.uid": "1718ae945caab7da7368845cd3019ad2ef23202d041b1f9bf12da6fd81562dd9",
+    "tests/check_direction_hud.gd": "5e90d39da84c0394d7f4a3d589974a59c40b4bef49ee3928bac6a563cd7ab6b2",
+    "tests/check_direction_hud.gd.uid": "0823b3aacc43dda119f461973d65a894f45343e511aff5d43d9787f2e50398ee",
+    "tests/check_field_claim.gd": "14c07bdac24ee834b91c187118c0a2a644c0391584d91b8650ac03bf5b59f55a",
+    "tests/check_field_claim.gd.uid": "f15c9aa9b12f9da9e96e51ac1564d93c117320a808c6cc79ae6fa0b5817101bd",
+    "tests/check_fire_feedback.gd": "5324d94f1159f7d954cae2c22611b0c70875d33edf0f4ae3afe49bb7e7a9f695",
+    "tests/check_fire_feedback.gd.uid": "f6b4a07c00c5aa36f0dca6a2e8142d0c93a033ce7f9dd4575706867e7f1e84c6",
+    "tests/check_first_person_head.gd": "a220c9d04f8df4568bd9a6ba5363a2e49161b74e3d488652a57506810a9b6540",
+    "tests/check_first_person_head.gd.uid": "ba2c90c2a05371a010343923b4960e6a7bd72d6c04626edc7731b95cc4d6dec4",
+    "tests/check_health_bar_layout.gd": "754740f62de999514fd3a250bf34b66854fcbd5ebf35c519a5b85a46ec6ab0bf",
+    "tests/check_health_bar_layout.gd.uid": "691a648be91942084d7769c73d1b9e1442bdf246fa04fc8a42255969b88357e3",
+    "tests/check_hit_feel.gd": "2b03ebdcaccd23bc2e9ab8984eca6b2279cf86d723b992d2d46f0070470fbdd3",
+    "tests/check_hit_feel.gd.uid": "b7d50489f79bc3fbdfa8c5a66604a459b794628ab92d9abd9f46c257575d5250",
+    "tests/check_inventory_slot_feedback.gd": "84c4fed3c0e15a1c551296addda6bd8005966b19784237054fdd20d66b56eb49",
+    "tests/check_inventory_slot_feedback.gd.uid": "fdfc82c08831481223f135b38e12cf31119caf2c3b1cac3c844c8aa300a1a41c",
+    "tests/check_item_feedback_flow.gd": "2d56e3168d68bdd3fbdb53fe5e8bc3efa3f5da5624cb5b8f6bf2bf14aade8c88",
+    "tests/check_item_feedback_flow.gd.uid": "7eabd3a852a500ed703de98a4cf54f6380803fe764680f17622a54d3df9acdf9",
+    "tests/check_life_transition_feedback.gd": "10e4cd079fc2ed0b965e11de3355f7735fc28eaf24a7d6ab2bf10e94b3a8e001",
+    "tests/check_life_transition_feedback.gd.uid": "ed47e985264d6235702c20cd7380c878aac5c6c67b4444d7aa0a79df8169d2c2",
+    "tests/check_loot_transfer_feedback.gd": "4fd1df40da6122a75ced1f8c47f0d19d08c57b0b9edcde32e3fb2d68ed4dca81",
+    "tests/check_loot_transfer_feedback.gd.uid": "87cb05f1a9fdee361d81a4b825639ad035a383a3cfcf4b26df4454e3e69c3824",
+    "tests/check_melee_cadence.gd": "b09d5f120c1f973cda71b439d03fc0edc34d6633a1df9aacddea4e9757d6200a",
+    "tests/check_melee_cadence.gd.uid": "b6e04518a2f0ad827fca53ad5e7be6776863b6cff81d50b5ace44e946f86ca29",
+    "tests/check_menu_safe_layout.gd": "044c1b9d7a98490566ecf57696f8fa211ff1c04ef56b293d51c593d127851fae",
+    "tests/check_menu_safe_layout.gd.uid": "ceea45f3568676f28339af48d69b4c2748c1e7663ea254dc4c612265a5248e70",
+    "tests/check_minecraft_style_models.gd": "ab523d5f4ebaf87b74e8acb4d25a9a05dc9ab0b3d063163001505028088f4e11",
+    "tests/check_minecraft_style_models.gd.uid": "45c5729561051178811abf6b940390d6d5e2fe6ea4d1a657d2fe45e22387fb1a",
+    "tests/check_model_dimensions.gd": "4417efd3233fc06de821559c5a8c63ea5168732040e6fdf65b2cc239a14bbebd",
+    "tests/check_model_dimensions.gd.uid": "fa39b9d0f56f00eb707c9fd2948462d3dbc927162b02a2c690f679bf32133a4c",
+    "tests/check_modules.gd": "a3cb83b76c8ade096744486bc69e720833a5c9d5a0d11f8e151c688890320a21",
+    "tests/check_modules.gd.uid": "faabd427ff46bbd1148b1f75ab4584b4f5632d84abc5553b007003a82b7b511f",
+    "tests/check_motion.gd": "c5138345d93e55ba3471843117b840539b861dabf244d4848f1dbbf212a17d9c",
+    "tests/check_motion.gd.uid": "eb26e48cc263c6b3b65d1dc14d80f49e4dc6d30d058fe52e4f735acad01b355a",
+    "tests/check_player_presentation.gd": "9bd20dd5915c835bf8f70524dd4cbace105bccd086fb674ec9527125c99a6451",
+    "tests/check_player_presentation.gd.uid": "57c695cc51f942ea92b53e4133f1a4df6129836c5df6fbceaa3cedcbe4d82660",
+    "tests/check_player_vitals_ammo.gd": "e796434c2239c1e13b31ebb981536aaf8c3e0b8fc1a1558e89635ae328fce09d",
+    "tests/check_player_vitals_ammo.gd.uid": "cdee344a0a2936ab6d41c77abf373b7d2d1c8dc69dee4f3305b71f58be79c4bb",
+    "tests/check_projectile_height.gd": "b378401135947e45c4c38adbc2e435a8c886c7f6f45f7567f385cb3fc97b99de",
+    "tests/check_projectile_height.gd.uid": "7519c30b0c6c41fa3a75266c3ce9157766698a502523c095afce1207011e5eb3",
+    "tests/check_reconnect_flow.gd": "fa94a921fe03e1b51d66b6ae2f125099be4812e57284b3c02e1d8c6d05a031bc",
+    "tests/check_reconnect_flow.gd.uid": "8e5c28cfafcf80250b1c41e959739549d517eb2b1391cf9f1477b0576c6fa392",
+    "tests/check_shop_panel.gd": "b55a9b59edb55854c5309812f25eb40c5641539597ef3b23ce7a92eff56ca056",
+    "tests/check_shop_panel.gd.uid": "07a4e1d26a7ffa2a983f186d758efc5945b4b7a5c2a16a88cef860d874e4389f",
+    "tests/check_spawn_preview.gd": "f382484d5d3511a67d3022b5648d9f53903c53dfec44b3750f77ca6f074e3ad2",
+    "tests/check_spawn_preview.gd.uid": "c8f397f5b6c73f92105b90c789a6b68ecc64e3f36e283b3abdd39613a54a96d3",
+    "tests/check_turret_control.gd": "2a3256de479cc962920376daaf13cc39ed6a183492a62f8ff47182097817e75d",
+    "tests/check_turret_control.gd.uid": "fd36bf1b5574f5ea05d2fb786fe2543ea1107dc138d51a85466e50a2e3acb091",
+    "tests/check_world_modal_input.gd": "6d76351f2ea0966924c2b1d7b2817b996844a5cc1e72a10be3be317b7f19f9d4",
+    "tests/check_world_modal_input.gd.uid": "49865b376faafbdf5676aee600609662fcdbe790626af75e074b5698a43148c8",
+    "tests/render_activity_models_proof.gd": "59a0f0e2273a02a89fa0b14b33c194a755aca573a406e4f54303083181480c53",
+    "tests/render_activity_models_proof.gd.uid": "ff3fd32a065d52cfbb616d0ebd06076428ee537b509487ac7158f89aa7895997",
+    "tests/render_art_review.gd": "f28902f34209dae38b6895297f9af7150529a79ae3534fea78d54dd9c48660d4",
+    "tests/render_art_review.gd.uid": "02380346c2784be4190ea505ef591f7332879234a87360ed3643adc735386ec7",
+    "ui/action_notice_queue.gd": "176d3eb1cda41e622b40742ae4ca5d61445eb40c5b96e3dd599fec779c53fb07",
+    "ui/action_notice_queue.gd.uid": "f0d16ba43f9ae345d8a6491c6bad9f2243a56d99b3ec4947ee0f95c201d7bd6b",
+    "ui/activity_minimap.gd": "4b6c160b9dc685304d986fd7df971e6b2ac26de4e139cd86fcb3d868a504b04c",
+    "ui/activity_minimap.gd.uid": "030b059ddef32e052083022b6e4a937320dce7ad20bb8fc694c87163bf7a123f",
+    "ui/activity_status.gd": "e71f88ed7b57df2cb1a425cc30f1eccb094289fa56e348bcd929e980bc2ccfe6",
+    "ui/activity_status.gd.uid": "59d501f3f9f1f136f7dd40e42bc91f92c05e6f168447606246d77d2f4c27b704",
+    "ui/aim_reticle.gd": "3244d7728b517f31e7aa70fcbefee25fc6fa18a17c66499611d5c41054138dec",
+    "ui/aim_reticle.gd.uid": "33e667d8d7f28a76e8674c50d6e079787a34874bbb4ebc6cab0800f2bf624770",
+    "ui/build_icons/antiAirGun.png": "88e4554b4dde9d76d53c7a3d618e16c0905689fc61fc040b3c86e458de2bb7fd",
+    "ui/build_icons/antiAirGun.png.import": "8d14bd6947a87919f3b341c6c8ec00d00ae16a26a5a8dd5af821013fb670a192",
+    "ui/build_icons/armorPiercingCannon.png": "78b875abd5273ac149651e8ae33dc61baae447750952f08d91bddbc8c6b00f47",
+    "ui/build_icons/armorPiercingCannon.png.import": "e4fe117b46ab79c551ec302fac55d189ffd15aaf0538a401fbecbc1a38419adf",
+    "ui/build_icons/closeDefenseGun.png": "f4703e939dcea17d3691ecd6247cdcdb2c6af4c55ab783a1bcedd15ef9a62155",
+    "ui/build_icons/closeDefenseGun.png.import": "3df23e2af5f73919f5262fd3fd864ae0740e4152c02c29a29e6bbc4de175c7be",
+    "ui/build_icons/machineGun.png": "9f1949505b9824de420baf5359cf7e8ac3f50ab7a007d4cfdf7340a2fbd926ea",
+    "ui/build_icons/machineGun.png.import": "66450aa93934a39c434545313ea54c4b3da6dbf100c0a5aed6ee68e46d1083fc",
+    "ui/build_icons/wall.png": "27fe84c941911a54e04ab008fde01ed187bd9f4f6b20378f3ad78417f9689ffa",
+    "ui/build_icons/wall.png.import": "c26bac25113bad9c3ccade47aec1c35779b46006d2e166bff9beba1e6373bbf4",
+    "ui/build_icons/wire.png": "bce5d114ea2f13c35d5b150b7c51d5cce13f855ed447d3dbda5face6d8962540",
+    "ui/build_icons/wire.png.import": "cbc2fe2611f9bee381feab139576bd24aa71b451e48a572717c71eab866df4f1",
+    "ui/build_wheel.gd": "b5e3e218e38c33daf239d99e267e3a3b4cbb18fad5ceec6e5d925ca609750523",
+    "ui/build_wheel.gd.uid": "6c0db73bce44881451ae312e15f660b7ff53d121b1508cfed2c5fab647033282",
+    "ui/compass.gd": "65f0ac1b6f334504cba89961bc22c873ce5f2754ab65fd5c0c9a693f47c51af1",
+    "ui/compass.gd.uid": "d02fac3c0911d59ca6804a01f332bcbda6fb09febaa0c072dd4daa2f3772bdf5",
+    "ui/deployment_status.gd": "45491a350306820a95b750b7d1849c26a13a18324ae40e724d7c1cae598b2800",
+    "ui/deployment_status.gd.uid": "091fbb83a9e8cde4b3b005b9ffcd742c49b59cbed9f2da3fdc324c1a180ec761",
+    "ui/health_bars.gd": "3b75c52c203a2c2c954c95b4e6d2b6ebd91b8ec6f5c4d644da261d9b57220cef",
+    "ui/health_bars.gd.uid": "fda45ae7ccf7b258eb6e65ccd1e0e553257fde3fc33a87843a668bfaa666353b",
+    "ui/home/character_pedestal.svg": "55b00c9e7b143f5fb97b992d9fb2217477a7bd43c4b4c8a7c05231f358790616",
+    "ui/home/character_pedestal.svg.import": "a92ceb21bd0cdb299a2b768772a38b8c3a1ddde02826278c5d68b5334234ccf1",
+    "ui/home/covers/03封面.png": "7e380ee34eb9e10b65ef88e798d5805b87d58bf6d41cdc459631af2250c9ded1",
+    "ui/home/covers/03封面.png.import": "e4180fb4a1d1525be0ae81b41f3d5fb75e15c3b7ac6596ded2edcd7461ab60a4",
+    "ui/home/covers/07封面.png": "63605ca4287e70ab61e3d788a2ecb6e3fc37b321a9150992bf02355dfdfcea1e",
+    "ui/home/covers/07封面.png.import": "462872e8cd1871b16b81e138fb1aaa2e4f867ed3d6e3450e213fd5c274ccda68",
+    "ui/home/covers/普通角色(红)封面.png": "850e1975aa19a51c89a09201aa65217ad9c4c95f63fd57e186832ba9be62f7b4",
+    "ui/home/covers/普通角色(红)封面.png.import": "562d5465c9aba63b3f2bd8865cf56132f3ba9e7c7cfd2740039de28b95f48e2d",
+    "ui/home/covers/普通角色(蓝)封面.png": "b8d699cb26ad91a2972373e481ecaf1788bbf00f660291eeddfff36ee95df9ff",
+    "ui/home/covers/普通角色(蓝)封面.png.import": "ff506aac48b95225a7099a5ef139c37af63c82b04b8a4f622c0c17b622c20f83",
+    "ui/home/covers/普通角色(黄)封面.png": "d22d4ab6842d9716dc034b9e31b5a7822d16d03616629a41fda855cd808ab374",
+    "ui/home/covers/普通角色(黄)封面.png.import": "1b61df3c39020220ceb488bd7cb4bd512ab0e0f0d306317b0b4c0ce241a5e4c7",
+    "ui/home/covers/残次品封面.png": "190d3bb31572398686093d4f2ed7fc7eaba07c59d8123d34c9b190672bf52597",
+    "ui/home/covers/残次品封面.png.import": "f47549e2cced165734fdb361773033fc82a27daa0e10251028f03f4dc9ae62e6",
+    "ui/home/hero.png": "90d9c6d6695f3b38c0a94d7b6a63f2318bafa8721771b85b86e9e74d0c3f5163",
+    "ui/home/hero.png.import": "871d3be443c2baf1ce1cfa68bad3a9ea68478c32cf3c097bdc3a9f16be72c3d1",
+    "ui/home/lobby_bg.png": "5485aae837f5e21cc807c32d959d2556c97463887e63546bdea7be60045acaac",
+    "ui/home/lobby_bg.png.import": "bcd3e3cf1e36b851d7119fabf364b03b9afbf9f85c0a3101c33b5f8a37bb053e",
+    "ui/home/shop_pedestal.svg": "b04e79955d37dc38a1c6a9ff12ec04c1ddba193bf1c8e0e4d457c498ddfbaf0e",
+    "ui/home/shop_pedestal.svg.import": "cb73bf13d70745c5ddd218632b77497da5c66b5a62cd2eef6372e2e17d7cfd77",
+    "ui/home/weapon_ring_inner.svg": "6c85c60d5588148edd542fc0cf5c8ae7b65b7be75367295556d008f064724dc9",
+    "ui/home/weapon_ring_inner.svg.import": "b1647f278a69517808d2016923dd13c4c42feeebc263c4da25ffd6da58727947",
+    "ui/home/weapon_ring_outer.svg": "141097ee10b8ed11bf57d01b5b2bb366c4d4ae5084c260c4e87a07f678300a25",
+    "ui/home/weapon_ring_outer.svg.import": "af0f420dc7f7acf20fcbefb2fedcff1feed602732845bd4919a3ca8f93d81dbd",
+    "ui/home_lobby.gd": "7918162092f9cd4cadb27817d29c53ac9a8dd87f6b84c7dcf766c3a7ef687ea8",
+    "ui/home_lobby.gd.uid": "a4ee81b2de5ca02bef6597da0bb65ae04b31c1a7f2e8ce9be9968960451a78f9",
+    "ui/inventory_panel.gd": "af28d50aa421834edc06a6dea284561f79952745ad4a214fe348df2c21ceba07",
+    "ui/inventory_panel.gd.uid": "2836fce2393a098dc9026b7fd64d7dc2bd967000b0dace2f491327a7c3062e7f",
+    "ui/loot_box_panel.gd": "62b327201ec2dc99984395cfe3e113928c0f73f2eeab9c8f646a2fff9a4c1e98",
+    "ui/loot_box_panel.gd.uid": "6161308c60a25e5709b11be725948559b7f77a3fb6fbd4bc68d6461a9590f718",
+    "ui/loot_items.gd": "1caf0b399a7ef58345a20bef48324fa3da53342a05992573c4042973ce067ded",
+    "ui/loot_items.gd.uid": "c7f83036a095ce48160e82371b33c3fd12ee9fa7168f7cfbf8c40fec4d0f54d4",
+    "ui/network_sync_status.gd": "4e2cb089d6d9b0d53d76bf07405d6e70011c4b79b44d24a4588c798194f7dd31",
+    "ui/pause_menu.gd": "7a02f57a60bc8bb2db7f478db643d8c465bbdbe6d0532d75bf45a30be25cce95",
+    "ui/pause_menu.gd.uid": "b42806cd5ec69ea2b01bbe4eab01c3a9cb615c57033dc94c907b83ec17a97510",
+    "ui/player_hud.gd": "7a68abb4cd39685a0e37e0a346dc817fb98bee3a05f7c83506b35b7c099fd770",
+    "ui/player_hud.gd.uid": "7daa2719b37a7a1a5a11393c7233668f99dfd65783d4299de26e3cb40e95065c",
+    "ui/resource_gains.gd": "16fc9f0daca81f0d0a95db3621709465403ec7949e84b12a4e6f6d5e4df7c193",
+    "ui/resource_gains.gd.uid": "7f5d699f5bf9136ad6a9ca645ba1f02521c4d5a1101149922c2526bdf43a4520",
+    "ui/shop_panel.gd": "2002a224be6f1162750c1745267663b42e67a154db3da254a7cae5a49bf40324",
+    "ui/shop_panel.gd.uid": "ec3650f7d9466f562f452c99281fa5582fc52b39d86088f3cec8673c6930ee38",
+    "ui/temporary_hud.gd": "c485c13b635c7c01001eb34711375da66f2b8c55aa92a19f8532f6762045a4ca",
+    "ui/temporary_hud.gd.uid": "095ab0def3dd7686d78f24cb8dde87483ff898f4cf8f846e4293de13f2f778e1",
+    "ui/world_action_hint.gd": "36235fdc67f11620ad78834d31f8a39302ad3666d1562189ac4f27d2351e69e9",
+    "ui/world_action_hint.gd.uid": "0e45d87a72272ab548666925ad85ef7af1f22e02eeb17598bbc71cc61973742d"
+  }
+}

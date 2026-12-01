@@ -8,7 +8,7 @@ const SPEED := 2.5
 const CORNER_MARGIN := 0.28
 const COLLISION_RADIUS := 0.32
 
-static func move(position: Vector2, input: Vector2, dt: float, terrain: String, map_width: int, map_height: int, cells: Array, actors: Dictionary, self_id: String, inside: bool, shop_id: String, shops: Array) -> Vector2:
+static func move(position: Vector2, input: Vector2, dt: float, terrain: String, map_width: int, map_height: int, cells: Array, actors: Dictionary, self_id: String, inside: bool, shop_id: String, shops: Array, footprints := {}) -> Vector2:
 	var direction := input
 	if direction.length() > 1.0:
 		direction = direction.normalized()
@@ -20,21 +20,29 @@ static func move(position: Vector2, input: Vector2, dt: float, terrain: String, 
 	var result := position
 	for _index in steps:
 		var try_x := result.x + delta.x
-		if _can_occupy(Vector2(try_x, result.y), terrain, map_width, map_height, cells, actors, self_id, inside, shop_id, shops):
+		if _can_occupy(Vector2(try_x, result.y), terrain, map_width, map_height, cells, actors, self_id, inside, shop_id, shops, [], footprints):
 			result.x = try_x
 		var try_y := result.y + delta.y
-		if _can_occupy(Vector2(result.x, try_y), terrain, map_width, map_height, cells, actors, self_id, inside, shop_id, shops):
+		if _can_occupy(Vector2(result.x, try_y), terrain, map_width, map_height, cells, actors, self_id, inside, shop_id, shops, [], footprints):
 			result.y = try_y
 	return result
 
-static func _can_occupy(position: Vector2, terrain: String, map_width: int, map_height: int, cells: Array, actors: Dictionary, self_id: String, inside: bool, shop_id: String, shops: Array) -> bool:
+static func can_climb_between(origin: Vector2, destination: Vector2, surfaces: Array[Vector2i], terrain: String, bounds: Vector2i, cells: Array, actors: Dictionary, self_id: String, shops: Array, footprints := {}) -> bool:
+	var samples := maxi(1, ceili(origin.distance_to(destination) / 0.16))
+	for index in range(1, samples + 1):
+		var point := origin.lerp(destination, float(index) / samples)
+		if not _can_occupy(point, terrain, bounds.x, bounds.y, cells, actors, self_id, false, "", shops, surfaces, footprints):
+			return false
+	return true
+
+static func _can_occupy(position: Vector2, terrain: String, map_width: int, map_height: int, cells: Array, actors: Dictionary, self_id: String, inside: bool, shop_id: String, shops: Array, surfaces: Array[Vector2i] = [], footprints := {}) -> bool:
 	if inside:
 		var shop := _find_shop(shop_id, shops)
 		if shop.is_empty() or not _inside_shop(position, int(shop.get("w", 0)), int(shop.get("h", 0))):
 			return false
 	else:
 		for point in _corners(position):
-			if _blocked_tile(floori(point.x), floori(point.y), terrain, map_width, map_height, cells, shops):
+			if _blocked_tile(floori(point.x), floori(point.y), terrain, map_width, map_height, cells, shops, surfaces, footprints, position):
 				return false
 	for actor_id in actors:
 		if str(actor_id) == self_id:
@@ -61,11 +69,15 @@ static func _corners(position: Vector2) -> Array[Vector2]:
 		Vector2(position.x + CORNER_MARGIN, position.y + CORNER_MARGIN),
 	]
 
-static func _blocked_tile(x: int, y: int, terrain: String, map_width: int, map_height: int, cells: Array, shops: Array) -> bool:
+static func _blocked_tile(x: int, y: int, terrain: String, map_width: int, map_height: int, cells: Array, shops: Array, surfaces: Array[Vector2i], footprints: Dictionary, position: Vector2) -> bool:
 	if x < 0 or y < 0 or x >= map_width or y >= map_height:
 		return true
 	var index := y * map_width + x
-	if index >= terrain.length() or terrain.unicode_at(index) != 48:
+	if index >= terrain.length() or terrain.unicode_at(index) == 50:
+		return true
+	if Vector2i(x, y) in surfaces:
+		return false
+	if terrain.unicode_at(index) != 48:
 		return true
 	for shop in shops:
 		var sx := int(shop.get("x", 0))
@@ -76,8 +88,16 @@ static func _blocked_tile(x: int, y: int, terrain: String, map_width: int, map_h
 		if int(cell.get("x", -1)) != x or int(cell.get("y", -1)) != y:
 			continue
 		var kind := str(cell.get("kind", ""))
-		if kind == "water" or (int(cell.get("hp", 0)) > 0 and kind in ["crate", "iron", "brick", "grass", "tree"]):
+		if kind == "water":
 			return true
+		if int(cell.get("hp", 0)) > 0 and kind in ["crate", "iron", "brick", "grass", "tree"]:
+			var tile := Vector2i(x, y)
+			if not footprints.has(tile):
+				return true
+			var margin := Vector2.ONE * CORNER_MARGIN
+			var body := Rect2(position - margin, margin * 2.0)
+			if body.intersects(footprints[tile]):
+				return true
 	return false
 
 static func _inside_shop(position: Vector2, width: int, height: int) -> bool:

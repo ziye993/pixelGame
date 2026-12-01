@@ -1,0 +1,202 @@
+{
+  "request": {
+    "clients": 12,
+    "mode": "move",
+    "worker_seconds": 10,
+    "stagger_ms": 30,
+    "server_seconds": 18,
+    "world": "map_20260731_121503",
+    "bind": "127.0.0.1:57858",
+    "bots": false
+  },
+  "host": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "logical_cpus": 28,
+    "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel"
+  },
+  "wall_seconds": 18.894,
+  "inputs_sha256": {
+    "win/assets/maps/map_20260731_121503.png": "8bc2dfb59a3a4ed6b035b40228f58c03731925772ab1c6f0501ef407e7b396b0",
+    "win/assets/config/colors.json": "26e3dd31269af8173f043283fab9039d3e92dabbf4bceb4d3d4fc834c84d8b47",
+    "dev-server": "0780d2e68c3e6dacdc1d3718e560fd7f5bd679641d64128058fafd1552e98af3",
+    "load-client": "b6d5a328497806036c5cabf5d20495e7bb8d0c23b96e719e065417a91b22804a"
+  },
+  "exit_codes": {
+    "load_client": 0,
+    "dev_server": 0
+  },
+  "load": [
+    {
+      "mode": "move",
+      "clients": 12,
+      "connected": 12,
+      "rejected": 0,
+      "entered": 12,
+      "alive": 12,
+      "visions": 7972,
+      "bytes_in": 36547240,
+      "ack_samples": 780,
+      "ack_ms_p50": 20,
+      "ack_ms_p99": 20,
+      "ack_ms_max": 20,
+      "reconnect_same": 0,
+      "reconnect_differ": 0,
+      "errors": ""
+    }
+  ],
+  "metrics": [
+    {
+      "unique_accepted": 12,
+      "unique_entered": 12,
+      "unique_action_written": 12,
+      "unique_input_echoed": 12,
+      "peak_online_workers": 12,
+      "peak_in_field_workers": 12,
+      "spawn_written": 12,
+      "input_written": 780,
+      "input_exact_echo": 780,
+      "input_without_exact_echo": 0,
+      "attack_written": 0,
+      "exact_echo_ms_p50": 20,
+      "exact_echo_ms_p95": 20,
+      "exact_echo_ms_p99": 20,
+      "exact_echo_ms_max": 20,
+      "read_polls": 11844,
+      "invalid_frames": 0,
+      "transport_errors": 0,
+      "workers_failed": 0
+    }
+  ],
+  "aoi": [
+    {
+      "worker": 0,
+      "in_field_samples": 485,
+      "other_actors_min": 11,
+      "other_actors_max": 11,
+      "other_actors_last": 11,
+      "view_seq_gaps": 0
+    },
+    {
+      "worker": 1,
+      "in_field_samples": 484,
+      "other_actors_min": 11,
+      "other_actors_max": 11,
+      "other_actors_last": 11,
+      "view_seq_gaps": 0
+    },
+    {
+      "worker": 2,
+      "in_field_samples": 485,
+      "other_actors_min": 11,
+      "other_actors_max": 11,
+      "other_actors_last": 11,
+      "view_seq_gaps": 0
+    },
+    {
+      "worker": 3,
+      "in_field_samples": 485,
+      "other_actors_min": 11,
+      "other_actors_max": 11,
+      "other_actors_last": 11,
+      "view_seq_gaps": 0
+    },
+    {
+      "worker": 4,
+      "in_field_samples": 484,
+      "other_actors_min": 11,
+      "other_actors_max": 11,
+      "other_actors_last": 11,
+      "view_seq_gaps": 0
+    },
+    {
+      "worker": 5,
+      "in_field_samples": 485,
+      "other_actors_min": 11,
+      "other_actors_max": 11,
+      "other_actors_last": 11,
+      "view_seq_gaps": 0
+    },
+    {
+      "worker": 6,
+      "in_field_samples": 484,
+      "other_actors_min": 11,
+      "other_actors_max": 11,
+      "other_actors_last": 11,
+      "view_seq_gaps": 0
+    },
+    {
+      "worker": 7,
+      "in_field_samples": 486,
+      "other_actors_min": 11,
+      "other_actors_max": 11,
+      "other_actors_last": 11,
+      "view_seq_gaps": 0
+    },
+    {
+      "worker": 8,
+      "in_field_samples": 485,
+      "other_actors_min": 11,
+      "other_actors_max": 11,
+      "other_actors_last": 11,
+      "view_seq_gaps": 0
+    },
+    {
+      "worker": 9,
+      "in_field_samples": 485,
+      "other_actors_min": 11,
+      "other_actors_max": 11,
+      "other_actors_last": 11,
+      "view_seq_gaps": 0
+    },
+    {
+      "worker": 10,
+      "in_field_samples": 485,
+      "other_actors_min": 11,
+      "other_actors_max": 11,
+      "other_actors_last": 11,
+      "view_seq_gaps": 0
+    },
+    {
+      "worker": 11,
+      "in_field_samples": 485,
+      "other_actors_min": 11,
+      "other_actors_max": 11,
+      "other_actors_last": 11,
+      "view_seq_gaps": 0
+    }
+  ],
+  "final_health": [
+    {
+      "tick": 1079,
+      "humans": 12,
+      "bots": 0,
+      "drops": 0,
+      "bullets": 0,
+      "live_cells": 60,
+      "pending": 0
+    }
+  ],
+  "graceful_checkpoint": [
+    {
+      "tick": 1079,
+      "players": 12
+    }
+  ],
+  "timing": [
+    {
+      "tick_ns": {
+        "max": 150200,
+        "p50": 17200,
+        "p99": 47000
+      },
+      "loop_ns": {
+        "max": 5518300,
+        "p50": 700300,
+        "p99": 4321700
+      },
+      "behind_ticks": 0,
+      "behind_loops": 0
+    }
+  ],
+  "final_bodies_if_reported": []
+}

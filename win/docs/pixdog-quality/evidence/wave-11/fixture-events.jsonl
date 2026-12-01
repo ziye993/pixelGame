@@ -1,0 +1,14 @@
+{"logical":"F11","normalized":"F11","page":"binding_capture","physical":"Pause","pressed":true}
+{"logical":"F11","normalized":"F11","page":"binding_capture","physical":"Pause","pressed":false}
+{"logical":"J","normalized":"J","page":"binding_capture","physical":"Pause","pressed":true}
+{"logical":"J","normalized":"J","page":"binding_capture","physical":"Pause","pressed":false}
+{"logical":"K","normalized":"K","page":"binding_capture","physical":"K","pressed":true}
+{"logical":"K","normalized":"K","page":"binding_capture","physical":"K","pressed":false}
+{"logical":"End","normalized":"Kp 1","page":"binding_capture","physical":"Kp 1","pressed":true}
+{"logical":"End","normalized":"Kp 1","page":"binding_capture","physical":"Kp 1","pressed":false}
+{"logical":"U","normalized":"U","page":"binding_capture","physical":"U","pressed":true}
+{"logical":"U","normalized":"U","page":"binding_capture","physical":"U","pressed":false}
+{"logical":"L","normalized":"L","page":"binding_capture","physical":"L","pressed":true}
+{"logical":"L","normalized":"L","page":"binding_capture","physical":"L","pressed":false}
+{"logical":"O","normalized":"O","page":"binding_capture","physical":"O","pressed":true}
+{"logical":"O","normalized":"O","page":"bindings","physical":"O","pressed":false}

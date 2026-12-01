@@ -3,6 +3,7 @@
 //! One `World` value is the only writer. `persist` stores that world in a local
 //! directory. `gateway` checks identity and envelopes before anything reaches it.
 
+mod activity;
 mod dev_link;
 mod gateway;
 mod interest;
@@ -12,6 +13,10 @@ mod slice;
 mod vision;
 mod world;
 
+pub use activity::{
+    ActivityEvent, ActivityPhase, ActivityView, PlanetDefenseActivity, Profession, StructureKind,
+    ACTIVITY_END_MS, BUILD_UP_END_MS, GUARDIAN_RETURN_MS, PREPARE_MS, SHIP_MAX_HP, SHIP_SUPPLY_CAP,
+};
 pub use dev_link::{
     handle_hello, host_limits, parse_bind, serve_one, serve_slice, AuthoritativePose, DevReply,
 };

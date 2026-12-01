@@ -1,12 +1,17 @@
 ; Engine configuration file.
-; Temporary window and renderer so a 3D view can start. Not a final look.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
 
 config_version=5
 
 [application]
 
-config/name="pixelgame"
-config/description="TEMPORARY Godot 4 client foundation"
+config/name="PixDog"
+config/description="PixDog client"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 

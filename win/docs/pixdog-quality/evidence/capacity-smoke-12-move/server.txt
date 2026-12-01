@@ -1,0 +1,18 @@
+MAP file=[workspace]\win\assets\maps\map_20260731_121503.png id=map_20260731_121503 size=100x100
+dev-server listening 127.0.0.1:57858 world map_20260731_121503 slice [isolated-temp]\session
+BOTS off
+IN_LINES player=dev-fd2d2bec1f77080c count=66
+IN_LINES player=dev-fd2d2cec1f7709bf count=66
+IN_LINES player=dev-fd2d2dec1f770b72 count=66
+IN_LINES player=dev-fd2d2eec1f770d25 count=66
+IN_LINES player=dev-fd2d27ec1f770140 count=66
+IN_LINES player=dev-fd2d28ec1f7702f3 count=66
+IN_LINES player=dev-fd2d29ec1f7704a6 count=66
+IN_LINES player=dev-fd2d2aec1f770659 count=66
+IN_LINES player=dev-fd2d33ec1f7715a4 count=66
+IN_LINES player=dev-fd2d34ec1f771757 count=66
+IN_LINES player=dev-fd30b1ec1f7a2195 count=66
+IN_LINES player=dev-fd30b0ec1f7a1fe2 count=66
+TICK_NS max=150200 p50=17200 p99=47000 LOOP_NS max=5518300 p50=700300 p99=4321700 behind_ticks=0 behind_loops=0
+HEALTH tick=1079 humans=12 bots=0 drops=0 bullets=0 live_cells=60 pending=0
+SLICE_SAVED tick=1079 players=12

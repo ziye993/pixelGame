@@ -15,8 +15,57 @@ cell_tree /tree/tree.glb // 可破坏树
 cell_iron /iron/rock-b.glb // 可破坏铁矿
 cell_water // 水格：程序生成水面，不使用模型
 drop /drop/chest.glb // 地面掉落物
-projectile // 投射物：程序生成子弹，不使用模型
-bomb // 资源炸弹范围：程序生成特效，不使用模型
+projectile /activity/projectile.glb // 低多边形能量弹
+bomb /activity/bomb_warning.glb // 资源炸弹警报标记
 shop_wall /shop_wall/structure-metal-wall.glb // 商店墙体
 shop_floor /shop_floor/structure-floor.glb // 商店地板
 shop_door /shop_door/structure-metal-doorway.glb // 商店门口
+
+market_nurse /market/nurse.glb
+market_chef /market/chef.glb
+market_mercenary /market/mercenary.glb
+market_engineer /market/engineer.glb
+market_weapon_shop /market/weapon_shop.glb
+market_armor_stall /activity/market_armor_stall.glb
+market_medical_stall /activity/market_medical_stall.glb
+market_food_stall /activity/market_food_stall.glb
+medical_printer /activity/medical_printer.glb
+ammo_box /activity/ammo_box.glb
+construction_terminal /activity/construction_terminal.glb
+structure_wreck /activity/structure_wreck.glb
+
+# 星球防御活动：Blender 制作的低多边形场景物件。
+activity_guardian_portal /activity/guardian_portal.glb // 守护者三阵营的怪物传送阵
+activity_human_lander /activity/human_defender_lander.glb // 侵略者 2×2×5 人类防御舰船
+monster_flying /activity/enemy_attack_drone.glb // AI 攻击无人机：四边面、推进器与能量核心
+monster_heavy /activity/monster_heavy.glb // 绿色重装怪
+monster_dog /activity/enemy_cyber_dog.glb // AI 残破四足机械兽：四边面、损坏装甲与传感器
+structure_wall /activity/structure_wall.glb // 可堆叠防御墙
+structure_wire /activity/structure_wire.glb // 铁丝网
+structure_machineGun /activity/structure_machine_gun.glb // 固定机枪
+structure_closeDefenseGun /activity/structure_close_defense_gun.glb // 近防炮
+structure_armorPiercingCannon /activity/structure_armor_piercing_cannon.glb // 穿甲固定炮
+structure_antiAirGun /activity/structure_anti_air_gun.glb // 防空固定炮
+blueprint_wall /activity/blueprint_wall.glb // 未完成围墙蓝图
+blueprint_wire /activity/blueprint_wire.glb // 未完成铁丝网蓝图
+blueprint_machineGun /activity/blueprint_machineGun.glb // 未完成固定机枪蓝图
+blueprint_closeDefenseGun /activity/blueprint_closeDefenseGun.glb // 未完成近防炮蓝图
+blueprint_armorPiercingCannon /activity/blueprint_armorPiercingCannon.glb // 未完成穿甲炮蓝图
+blueprint_antiAirGun /activity/blueprint_antiAirGun.glb // 未完成防空炮蓝图
+supply_package /activity/supply_package.glb // 活动补给箱
+fire_zone /activity/fire_zone.glb // 飞行怪地面火焰区
+
+# 大厅武器和职业武器的低多边形占位模型；手持挂点接入前先由资源目录统一管理。
+weapon_knife /activity/weapon_knife.glb
+weapon_pistol /activity/weapon_pistol.glb
+weapon_rifle /activity/weapon_rifle.glb
+weapon_smg /activity/weapon_smg.glb
+weapon_sniper /activity/weapon_sniper.glb
+weapon_slug_shotgun /activity/weapon_slug_shotgun.glb
+weapon_shotgun /activity/weapon_shotgun.glb
+weapon_activity_medic_heal_pistol /activity/weapon_medic_heal_pistol.glb
+weapon_activity_medic_smg /activity/weapon_medic_smg.glb
+weapon_activity_heavy_gatling /activity/weapon_heavy_gatling.glb
+weapon_activity_technician_grenade /activity/weapon_technician_grenade.glb
+weapon_activity_engineer_laser /activity/weapon_engineer_laser.glb
+weapon_activity_engineer_hammer /activity/weapon_engineer_hammer.glb

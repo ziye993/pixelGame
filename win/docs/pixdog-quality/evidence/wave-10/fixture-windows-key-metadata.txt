@@ -1,0 +1,6 @@
+F11 scan 00                     physical=Pause  logical=F11    label=F11    physical_F_down=False logical_F_down=False
+F11 scan 57                     physical=F11    logical=F11    label=F11    physical_F_down=False logical_F_down=False
+F scan 00                       physical=Pause  logical=F      label=F      physical_F_down=False logical_F_down=True
+F scan 21                       physical=F      logical=F      label=F      physical_F_down=True  logical_F_down=True
+F logical J physical scan 24    physical=J      logical=F      label=J      physical_F_down=False logical_F_down=True
+Pause scan 00                   physical=Pause  logical=Pause  label=Pause  physical_F_down=False logical_F_down=False

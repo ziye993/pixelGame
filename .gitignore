@@ -5,6 +5,10 @@
 /win/client/build/
 /win/run/server-session/
 
+# Local exports. GitHub rejects blobs larger than 100 MB.
+/win/PixelGameLauncher.exe
+/win/client/PixelGameClient.exe
+
 # Logs and OS metadata
 *.log
 .DS_Store

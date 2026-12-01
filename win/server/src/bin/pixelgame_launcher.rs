@@ -24,7 +24,7 @@ fn launch_client(check_only: bool) -> Result<(), String> {
     let root = install_root()?;
     let client = root.join("client/build/pixelgame-client-current-player.exe");
     if !client.is_file() {
-        return Err(format!("缺少客户端文件：{}", client.display()));
+        return Err("缺少客户端文件 client/build/pixelgame-client-current-player.exe。".into());
     }
     if check_only {
         return Ok(());
@@ -45,11 +45,15 @@ fn launch_client(check_only: bool) -> Result<(), String> {
 
 fn install_root() -> Result<PathBuf, String> {
     let exe = env::current_exe().map_err(|error| format!("无法定位启动器：{error}"))?;
-    exe.parent().map(|path| path.to_path_buf()).ok_or("启动器没有父目录".into())
+    exe.parent()
+        .map(|path| path.to_path_buf())
+        .ok_or("启动器没有父目录".into())
 }
 
 fn port_is_open() -> bool {
-    let Ok(address) = ADDRESS.parse::<SocketAddr>() else { return false; };
+    let Ok(address) = ADDRESS.parse::<SocketAddr>() else {
+        return false;
+    };
     TcpStream::connect_timeout(&address, Duration::from_millis(100)).is_ok()
 }
 
@@ -58,11 +62,18 @@ fn show_error(message: &str) {
     use std::ffi::OsStr;
     use std::os::windows::ffi::OsStrExt;
     #[link(name = "user32")]
-    unsafe extern "system" { fn MessageBoxW(window: isize, text: *const u16, caption: *const u16, kind: u32) -> i32; }
+    unsafe extern "system" {
+        fn MessageBoxW(window: isize, text: *const u16, caption: *const u16, kind: u32) -> i32;
+    }
     let text: Vec<u16> = OsStr::new(message).encode_wide().chain(Some(0)).collect();
-    let caption: Vec<u16> = OsStr::new("PixelGame Client").encode_wide().chain(Some(0)).collect();
+    let caption: Vec<u16> = OsStr::new("PixDog")
+        .encode_wide()
+        .chain(Some(0))
+        .collect();
     unsafe { MessageBoxW(0, text.as_ptr(), caption.as_ptr(), 0x10) };
 }
 
 #[cfg(not(windows))]
-fn show_error(message: &str) { eprintln!("{message}"); }
+fn show_error(message: &str) {
+    eprintln!("{message}");
+}
