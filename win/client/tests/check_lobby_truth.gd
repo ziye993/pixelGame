@@ -1,4 +1,4 @@
-extends SceneTree
+﻿extends SceneTree
 
 const Lobby := preload("res://ui/home_lobby.gd")
 const Art := preload("res://presentation/voxel_weapon_art.gd")
@@ -12,6 +12,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	Locale.set_locale("en-US")
 	_check_window()
 	_check_tracers()
 	_check_crit_policy()
@@ -54,13 +55,13 @@ func _check_lobby() -> void:
 	lobby.start_requested.connect(func() -> void: starts += 1)
 	lobby._show_page("planet")
 	lobby._set_servers(true)
-	_check(lobby._server_population.text == "未知" and lobby._server_latency.text == "未知", "Unknown population or latency was shown as a measurement.")
+	_check(lobby._server_population.text == "Unknown" and lobby._server_latency.text == "Unknown", "Unknown population or latency was shown as a measurement.")
 	_check(not lobby._server_population.text.contains("ms") and not lobby._server_latency.text.contains("ms"), "Latency was shown in milliseconds without a sample.")
-	_check(lobby._weapon_status.text == "正在预览" and lobby._weapon_toggle.text == "浏览武器 ↑", "The weapon page still reads as an equipment change.")
+	_check(lobby._weapon_status.text == "Previewing..." and lobby._weapon_toggle.text == "Browse Weapons ↑", "The weapon page still reads as an equipment change.")
 	var copy := _texts(lobby)
-	_check(copy.has("预览武器，不改变开局装备"), "The weapon page did not say preview leaves the loadout unchanged.")
-	_check(copy.has("购买未开放"), "The shop still implies a purchase can sync.")
-	_check(not copy.has("购买状态待同步"), "The shop still says purchase state is waiting to sync.")
+	_check(copy.has("Preview weapons without changing starting equipment"), "The weapon page did not say preview leaves the loadout unchanged.")
+	_check(copy.has("Purchase not available"), "The shop still implies a purchase can sync.")
+	_check(not copy.has("Purchase status pending synchronization"), "The shop still says purchase state is waiting to sync.")
 	lobby._choose_server_tab("third")
 	_check(lobby._enter_button.disabled and lobby._server_return.visible, "The empty server list still offered entry.")
 	lobby._activate()

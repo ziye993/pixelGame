@@ -1,0 +1,86 @@
+{
+  "rigid": {
+    "hammer_swing": {
+      "finite": true,
+      "max_stretch": 0.0000017975847651096,
+      "max_tip_offset_from_rigid": 0.0,
+      "min_clearance": 0.0911321047991471,
+      "tip_path": 1.90001625847071
+    },
+    "idle": {
+      "finite": true,
+      "max_stretch": 0.00000124843200408154,
+      "max_tip_offset_from_rigid": 0.0,
+      "min_clearance": 0.101664444454292,
+      "tip_path": 0.00876440281061264
+    },
+    "jump": {
+      "finite": true,
+      "max_stretch": 0.00000201136155722109,
+      "max_tip_offset_from_rigid": 0.0,
+      "min_clearance": 0.0888095114372406,
+      "tip_path": 0.476227235863917
+    },
+    "run": {
+      "finite": true,
+      "max_stretch": 0.00000221241217155791,
+      "max_tip_offset_from_rigid": 0.0,
+      "min_clearance": 0.0703471395409952,
+      "tip_path": 0.764083302812651
+    },
+    "strafe_left": {
+      "finite": true,
+      "max_stretch": 0.00000104036000340128,
+      "max_tip_offset_from_rigid": 0.0,
+      "min_clearance": 0.105707390782521,
+      "tip_path": 0.896186434663832
+    }
+  },
+  "springs": {
+    "hammer_swing": {
+      "extra_tip_travel_m": -0.0396283493610099,
+      "finite": true,
+      "max_stretch": 0.0000015901705886611,
+      "max_tip_offset_from_rigid": 0.359907507896423,
+      "min_clearance": 0.0838359858540055,
+      "pass": true,
+      "tip_path": 1.8603879091097
+    },
+    "idle": {
+      "extra_tip_travel_m": 0.0616064146153974,
+      "finite": true,
+      "max_stretch": 0.0000010370674167107,
+      "max_tip_offset_from_rigid": 0.0338100716471672,
+      "min_clearance": 0.0982316453645291,
+      "pass": true,
+      "tip_path": 0.07037081742601
+    },
+    "jump": {
+      "extra_tip_travel_m": -0.0914253331720829,
+      "finite": true,
+      "max_stretch": 0.00000166457496638772,
+      "max_tip_offset_from_rigid": 0.0699762925505638,
+      "min_clearance": 0.0862815678046227,
+      "pass": true,
+      "tip_path": 0.384801902691834
+    },
+    "run": {
+      "extra_tip_travel_m": -0.049310767906718,
+      "finite": true,
+      "max_stretch": 0.00000138714628636664,
+      "max_tip_offset_from_rigid": 0.107320860028267,
+      "min_clearance": 0.0656678061828537,
+      "pass": true,
+      "tip_path": 0.714772534905933
+    },
+    "strafe_left": {
+      "extra_tip_travel_m": -0.0223679810296744,
+      "finite": true,
+      "max_stretch": 0.00000103706763181251,
+      "max_tip_offset_from_rigid": 0.135939300060272,
+      "min_clearance": 0.098741204206404,
+      "pass": true,
+      "tip_path": 0.873818453634158
+    }
+  }
+}

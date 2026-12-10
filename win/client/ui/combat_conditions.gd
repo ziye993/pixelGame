@@ -1,22 +1,24 @@
-extends Control
+﻿extends Control
 
 const Vitals := preload("res://ui/player_hud.gd")
+const BlockUI := preload("res://ui/block_ui.gd")
 const INK := Color("#0b1524f4")
 const PAPER := Color("#f2f7ff")
 const MUTED := Color("#b3c5d5")
 const ROW_WIDTH := 263.0
-const ROW_HEIGHT := 27.0
+# Two lines per row: the condition, then what it means for the player.
+const ROW_HEIGHT := 40.0
 const ROW_GAP := 4.0
 const REGAIN_MS := 1050
 const ACCENT_MS := 140
 
 enum Row { SUPPRESSED, CEASEFIRE, SAFE_ZONE, PROTECTION, RECOVERED }
-const ROWS := [
-	["机器狗压制", "行动与攻击已锁定", Color("#ff8790")],
-	["全局停火", "当前无法攻击", Color("#ffce78")],
-	["飞船保护区", "玩家伤害受限", Color("#80dce9")],
-	["临时保护", "", Color("#91ebd4")],
-	["压制解除", "已恢复行动", Color("#a8f3b1")],
+var ROWS := [
+	[Locale.tr_key("status.combat.robot.dog.suppression.850394"), Locale.tr_key("status.combat.actions.and.attacks.are.locked.a0448e"), Color("#ff8790")],
+	[Locale.tr_key("status.combat.global.ceasefire.3c8a98"), Locale.tr_key("status.combat.unable.to.attack.at.this.time.18b34b"), Color("#ffce78")],
+	[Locale.tr_key("status.combat.spaceship.protection.zone.c3283a"), Locale.tr_key("status.combat.player.damage.is.limited.357756"), Color("#80dce9")],
+	[Locale.tr_key("status.combat.temporary.protection.bedef8"), "", Color("#91ebd4")],
+	[Locale.tr_key("status.combat.suppression.lifted.6c31d5"), Locale.tr_key("status.combat.operations.resumed.0adbda"), Color("#a8f3b1")],
 ]
 
 var _font := SystemFont.new()
@@ -37,7 +39,7 @@ func _ready() -> void:
 	name = "COMBAT_CONDITIONS"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	_font.font_names = PackedStringArray(["Microsoft YaHei UI", "Noto Sans SC", "Microsoft YaHei"])
+	_font.font_names = PackedStringArray(["Segoe UI", "Yu Gothic UI", "Meiryo UI", "Microsoft YaHei UI", "Noto Sans CJK JP"])
 	resized.connect(queue_redraw)
 	hide()
 
@@ -122,13 +124,12 @@ func _draw() -> void:
 		var tint: Color = style[2]
 		var caption: String = style[1]
 		if row == Row.PROTECTION:
-			caption = "%d 秒" % _seconds
+			caption = Locale.tr_key("status.combat.num.seconds.79b727", {"num": _seconds, "seconds": _seconds})
 		var rect := Rect2(0.0, height, ROW_WIDTH, ROW_HEIGHT)
-		draw_rect(rect, INK)
-		draw_rect(rect, Color(tint, 0.44 + _accent_mix * 0.20), false, 1.0)
-		_draw_icon(row, Vector2(15.0, height + 13.5), tint)
-		draw_string(_font, Vector2(31.0, height + 18.5), style[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, PAPER)
-		draw_string(_font, Vector2(118.0, height + 18.5), caption, HORIZONTAL_ALIGNMENT_RIGHT, ROW_WIDTH - 127.0, 12, MUTED)
+		BlockUI.panel(self, rect, 1.0, Color(tint, 0.6 + _accent_mix * 0.4), false, 0.92)
+		_draw_icon(row, Vector2(16.0, height + 19.0), tint)
+		BlockUI.text(self, str(style[0]), Vector2(33.0, height + 17.0), 14, PAPER, ROW_WIDTH - 40.0)
+		BlockUI.text(self, caption, Vector2(33.0, height + 32.0), 12, Color(tint.lightened(0.35), 0.95), ROW_WIDTH - 40.0, HORIZONTAL_ALIGNMENT_LEFT, false)
 		height += ROW_HEIGHT + ROW_GAP
 
 

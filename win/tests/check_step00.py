@@ -2,8 +2,6 @@
 
 Succeeds only when the real schemas, the legal envelope, and the baseline
 all pass, and when the illegal fixtures and a sourceless section fail.
-Chinese markers are written as unicode escapes so a lost encoding cannot
-turn every heading into question marks and still pass.
 """
 
 from __future__ import annotations
@@ -20,22 +18,22 @@ BASELINE = ROOT / "win" / "baseline" / "rules.txt"
 COMPAT = ROOT / "win" / "shared" / "COMPATIBILITY.txt"
 FIXTURES = ROOT / "win" / "tests" / "fixtures"
 
-SOURCE = "\u6765\u6e90:"
-UNKNOWN = "\u672a\u77e5:"
+SOURCE = "Source:"
+UNKNOWN = "Unknown:"
 REQUIRED_SECTIONS = [
-    "\u51fa\u751f",
-    "\u79fb\u52a8",
-    "\u78b0\u649e",
-    "\u6b66\u5668",
-    "\u4f24\u5bb3",
-    "\u6b7b\u4ea1",
-    "\u6389\u843d",
-    "\u80cc\u5305",
-    "\u5546\u5e97",
-    "\u5408\u6210",
-    "\u518d\u751f",
-    "Bot",
-    "\u5730\u56fe",
+    "Spawning",
+    "Movement",
+    "Collision",
+    "Weapons",
+    "Damage",
+    "Death",
+    "Drops",
+    "Inventory",
+    "Shops",
+    "Crafting",
+    "Regeneration",
+    "Bots",
+    "Map",
 ]
 
 REQUIRED_DIRS = [
@@ -198,20 +196,20 @@ def main() -> int:
     expect_invalid(load_json(FIXTURES / "bad-player-id.json"), envelope_schema, "bad-player-id", errors)
     expect_invalid(load_json(FIXTURES / "bad-event-seq.json"), envelope_schema, "bad-event-seq", errors)
 
-    sourceless = "## \u51fa\u751f\n\u6ca1\u6709\u51fa\u5904\u3002\n"
+    sourceless = "## Spawning\nNo source.\n"
     if not section_errors(sourceless):
         fail(errors, "sourceless baseline section was accepted")
 
     baseline = BASELINE.read_text(encoding="utf-8").replace("\r\n", "\n").replace("\r", "\n")
-    if "\u6b65\u9aa4 00" not in baseline.splitlines()[0]:
-        fail(errors, "baseline file is not UTF-8 Chinese; encoding was lost")
+    if "Step 00" not in baseline.splitlines()[0]:
+        fail(errors, "baseline file is not UTF-8 English; encoding was lost")
     if SOURCE not in baseline or UNKNOWN not in baseline:
         fail(errors, "baseline file has no real source or unknown marks")
     errors.extend(section_errors(baseline))
 
     compat = COMPAT.read_text(encoding="utf-8")
-    if "version_mismatch" not in compat or "\u517c\u5bb9" not in compat:
-        fail(errors, "compatibility note is missing or not UTF-8 Chinese")
+    if "version_mismatch" not in compat or "Compatibility" not in compat:
+        fail(errors, "compatibility note is missing or not UTF-8 English")
 
     if errors:
         print("FAIL")

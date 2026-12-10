@@ -1,4 +1,4 @@
-extends SceneTree
+﻿extends SceneTree
 
 const LootPanel = preload("res://ui/loot_box_panel.gd")
 var _sent: Array[String] = []
@@ -19,6 +19,7 @@ func _payload(box: String, source: String, revision: int, key: String, id: Strin
 
 
 func run() -> void:
+	Locale.set_locale("en-US")
 	var viewport := SubViewport.new()
 	viewport.size = Vector2i(960, 540)
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -35,7 +36,7 @@ func run() -> void:
 	panel._drop(Vector2.ZERO, gun, "secondary")
 	panel._drop(Vector2.ZERO, gun, "primary")
 	panel._drop(Vector2.ZERO, gun, "primary")
-	if _sent != ["loot:box-a:7:#0"] or not _receipts.is_empty() or not panel._status.text.begins_with("等待服务器确认"):
+	if _sent != ["loot:box-a:7:#0"] or not _receipts.is_empty() or not panel._status.text.begins_with("Waiting for server confirmation"):
 		_fail("A valid drag must create only one pending request without claiming success")
 		return
 	if not proof.is_empty() and not await _capture(viewport, proof[0], "loot-pending.png"):
@@ -54,7 +55,7 @@ func run() -> void:
 		return
 	panel.sync_snapshot(updated, equipped, 21)
 	panel.sync_snapshot(updated, equipped, 21)
-	if _receipts.size() != 1 or _receipts[0] != ["已装备 · 步枪", true] or not panel._pending.is_empty():
+	if _receipts.size() != 1 or _receipts[0] != ["Equipped · Rifle", true] or not panel._pending.is_empty():
 		_fail("Only an exact updated source and equipped contents should confirm the swap once")
 		return
 	if not proof.is_empty() and not await _capture(viewport, proof[0], "loot-confirmed.png"):
@@ -64,7 +65,7 @@ func run() -> void:
 	gun.box = "box-conflict"
 	panel._drop(Vector2.ZERO, gun, "primary")
 	panel.sync_snapshot(updated, carried, 22)
-	if _receipts.size() != 2 or _receipts[1][1] or not panel._status.text.contains("无法核实"):
+	if _receipts.size() != 2 or _receipts[1][1] or not panel._status.text.contains("Unable to verify"):
 		_fail("An updated shared box with unchanged inventory is a conflict, not confirmation")
 		return
 	if not proof.is_empty() and not await _capture(viewport, proof[0], "loot-conflict.png"):
@@ -84,7 +85,7 @@ func run() -> void:
 	stowed.spare = {"revision": 3, "guns": [["pistol", 3, 5]], "items": {"head_2": 1}}
 	var after_stow := {"revision": 8, "guns": [["rifle", 6, 40]], "items": {"apple": 2}}
 	panel.sync_snapshot(after_stow, stowed, 24)
-	if _sent[-1] != "loot:box-stow:7:stow/head_2" or _receipts[-1] != ["已收纳 · 2 级头盔", true]:
+	if _sent[-1] != "loot:box-stow:7:stow/head_2" or _receipts[-1] != ["Collected · Level 2 Helmet", true]:
 		_fail("Stow must verify the authoritative spare inventory and accept the original command")
 		return
 	var spare := _payload("box-stow", "spare", 3, "head_2", "head_2")
@@ -93,7 +94,7 @@ func run() -> void:
 	reserved.head = "head_2"
 	reserved.spare = {"revision": 4, "guns": [["pistol", 3, 5]], "items": {"head_1": 1}}
 	panel.sync_snapshot(after_stow, reserved, 25)
-	if _sent[-1] != "equipSpare:3:head_2" or _receipts[-1] != ["已装备 · 2 级头盔", true]:
+	if _sent[-1] != "equipSpare:3:head_2" or _receipts[-1] != ["Equipped · Level 2 Helmet", true]:
 		_fail("Equipping from private spare must use the spare rather than public box revision")
 		return
 	var apple := _payload("box-stow", "box", 8, "apple", "apple")
@@ -108,7 +109,7 @@ func run() -> void:
 	panel._drop(Vector2.ZERO, apple, "pack")
 	panel._wait_until_ms = Time.get_ticks_msec() - 1
 	panel._process(0.0)
-	if panel._pending.is_empty() or panel._valid(apple, "pack") or not panel._status.text.begins_with("尚未收到"):
+	if panel._pending.is_empty() or panel._valid(apple, "pack") or not panel._status.text.begins_with("Not yet received"):
 		_fail("Timeout should give feedback while preserving the no-repeat lock")
 		return
 	var after_food := {"revision": 10, "guns": [["rifle", 6, 40]], "items": {}}
@@ -116,7 +117,7 @@ func run() -> void:
 	received_food.apple = 5
 	var receipt_count := _receipts.size()
 	panel.sync_snapshot(after_food, received_food, 27)
-	if not panel._pending.is_empty() or _receipts.size() != receipt_count or not panel._status.text.begins_with("背包已同步"):
+	if not panel._pending.is_empty() or _receipts.size() != receipt_count or not panel._status.text.begins_with("Backpack synced"):
 		_fail("Fungible quantities must reconcile the inventory without attributing an ambiguous receipt")
 		return
 	panel.dismiss()

@@ -1,71 +1,71 @@
-# 模型映射：每行格式为“游戏键 模型路径 // 注释”。
-# 仅写游戏键与注释代表该对象没有外部模型，客户端继续使用现有占位外观。
+# Model mapping: each line uses "game key model path // comment".
+# A game key with only a comment means the object has no external model; the client keeps its existing placeholder appearance.
 
-player_system /player/tripo_convert_c81009c9-3b01-461d-8413-8087608d5c1b.glb // 官方系统皮肤；本地与远端均优先展示，所有玩家一致可见
-player_local /player/characterMedium.fbx // 旧本地替换入口；只有官方系统皮肤缺失时才作为兼容兜底
-player_remote /player/characterMedium.fbx // 旧远端替换入口；只有官方系统皮肤缺失时才作为兼容兜底
-player /player/characterMedium.fbx // 兼容的通用旧键；只有官方系统皮肤缺失时才作为兼容兜底
-terrain_ground // 地面：程序生成平面，不使用模型
-terrain_wall /wall/fence-fortified.glb // 不可破坏墙
-terrain_water // 水面：程序生成水面，不使用模型
-cell_crate /crate/box.glb // 可破坏木箱
-cell_brick /brick/resource-stone-large.glb // 可破坏砖块
-cell_grass /grass/grass-large.glb // 可破坏草丛
-cell_tree /tree/tree.glb // 可破坏树
-cell_iron /iron/rock-b.glb // 可破坏铁矿
-cell_water // 水格：程序生成水面，不使用模型
-drop /drop/chest.glb // 地面掉落物
-projectile /activity/projectile.glb // 低多边形能量弹
-bomb /activity/bomb_warning.glb // 资源炸弹警报标记
-shop_wall /shop_wall/structure-metal-wall.glb // 商店墙体
-shop_floor /shop_floor/structure-floor.glb // 商店地板
-shop_door /shop_door/structure-metal-doorway.glb // 商店门口
+player_system /player/tripo_convert_c81009c9-3b01-461d-8413-8087608d5c1b.glb // Official system skin; preferred for local and remote players and displayed consistently to everyone
+player_local /player/characterMedium.fbx // Legacy local replacement entry; compatibility fallback only when the official system skin is missing
+player_remote /player/characterMedium.fbx // Legacy remote replacement entry; compatibility fallback only when the official system skin is missing
+player /player/characterMedium.fbx // Compatible generic legacy key; compatibility fallback only when the official system skin is missing
+terrain_ground // Ground: procedurally generated plane; no model
+terrain_wall /wall/fence-fortified.glb // Indestructible wall
+terrain_water // Water surface: procedurally generated; no model
+cell_crate /crate/box.glb // Destructible wood crate
+cell_brick /brick/resource-stone-large.glb // Destructible brick
+cell_grass /grass/grass-large.glb // Destructible grass
+cell_tree /tree/tree.glb // Destructible tree
+cell_iron /iron/rock-b.glb // Destructible iron ore
+cell_water // Water tile: procedurally generated surface; no model
+drop /drop/chest.glb // Ground drop
+projectile /activity/projectile.glb // Low-poly energy projectile
+bomb /activity/bomb_warning.glb // Resource bomb warning marker
+shop_wall /shop_wall/structure-metal-wall.glb // Shop wall
+shop_floor /shop_floor/structure-floor.glb // Shop floor
+shop_door /shop_door/structure-metal-doorway.glb // Shop doorway
 
 market_nurse /market/nurse.glb
 market_chef /market/chef.glb
 market_mercenary /market/mercenary.glb
 market_engineer /market/engineer.glb
 market_weapon_shop /market/weapon_shop.glb
-market_armor_stall /activity/market_armor_stall.glb
-market_medical_stall /activity/market_medical_stall.glb
-market_food_stall /activity/market_food_stall.glb
-medical_printer /activity/medical_printer.glb
-ammo_box /activity/ammo_box.glb
-construction_terminal /activity/construction_terminal.glb
-structure_wreck /activity/structure_wreck.glb
+market_armor_stall /activity/market_armor_stall_meshy.glb yaw=180 // Neon voxel prop generated with Meshy (Dec 2026); previous block placeholder kept as market_armor_stall.glb
+market_medical_stall /activity/market_medical_stall_meshy.glb yaw=180 // Neon voxel prop generated with Meshy (Dec 2026); previous block placeholder kept as market_medical_stall.glb
+market_food_stall /activity/market_food_stall_meshy.glb yaw=180 // Neon voxel prop generated with Meshy (Dec 2026); previous block placeholder kept as market_food_stall.glb
+medical_printer /activity/medical_printer_meshy.glb yaw=180 // Neon voxel prop generated with Meshy (Dec 2026); previous block placeholder kept as medical_printer.glb
+ammo_box /activity/ammo_box_meshy.glb // Neon voxel prop generated with Meshy (Dec 2026); previous block placeholder kept as ammo_box.glb
+construction_terminal /activity/construction_terminal_meshy.glb yaw=180 // Neon voxel prop generated with Meshy (Dec 2026); previous block placeholder kept as construction_terminal.glb
+structure_wreck /activity/structure_wreck_meshy.glb // Neon voxel prop generated with Meshy (Dec 2026); previous block placeholder kept as structure_wreck.glb
 
-# 星球防御活动：Blender 制作的低多边形场景物件。
-activity_guardian_portal /activity/guardian_portal.glb // 守护者三阵营的怪物传送阵
-activity_human_lander /activity/human_defender_lander.glb // 侵略者 2×2×5 人类防御舰船
-monster_flying /activity/enemy_attack_drone.glb // AI 攻击无人机：四边面、推进器与能量核心
-monster_heavy /activity/monster_heavy.glb // 绿色重装怪
-monster_dog /activity/enemy_cyber_dog.glb // AI 残破四足机械兽：四边面、损坏装甲与传感器
-structure_wall /activity/structure_wall.glb // 可堆叠防御墙
-structure_wire /activity/structure_wire.glb // 铁丝网
-structure_machineGun /activity/structure_machine_gun.glb // 固定机枪
-structure_closeDefenseGun /activity/structure_close_defense_gun.glb // 近防炮
-structure_armorPiercingCannon /activity/structure_armor_piercing_cannon.glb // 穿甲固定炮
-structure_antiAirGun /activity/structure_anti_air_gun.glb // 防空固定炮
-blueprint_wall /activity/blueprint_wall.glb // 未完成围墙蓝图
-blueprint_wire /activity/blueprint_wire.glb // 未完成铁丝网蓝图
-blueprint_machineGun /activity/blueprint_machineGun.glb // 未完成固定机枪蓝图
-blueprint_closeDefenseGun /activity/blueprint_closeDefenseGun.glb // 未完成近防炮蓝图
-blueprint_armorPiercingCannon /activity/blueprint_armorPiercingCannon.glb // 未完成穿甲炮蓝图
-blueprint_antiAirGun /activity/blueprint_antiAirGun.glb // 未完成防空炮蓝图
-supply_package /activity/supply_package.glb // 活动补给箱
-fire_zone /activity/fire_zone.glb // 飞行怪地面火焰区
+# Planet Defense event: low-poly scene objects created in Blender.
+activity_guardian_portal /activity/guardian_portal.glb // Monster portal for the three Guardian factions
+activity_human_lander /activity/human_defender_lander.glb // Invader 2×2×5 human defense ship
+monster_flying /activity/enemy_attack_drone.glb // AI attack drone with quad surfaces, thrusters, and an energy core
+monster_heavy /activity/monster_heavy.glb // Green heavy monster
+monster_dog /activity/enemy_cyber_dog.glb // AI damaged quadruped machine with quad surfaces, broken armor, and sensors
+structure_wall /activity/structure_wall.glb // Stackable defensive wall
+structure_wire /activity/structure_wire.glb // Barbed wire
+structure_machineGun /activity/structure_machine_gun.glb // Mounted machine gun
+structure_closeDefenseGun /activity/structure_close_defense_gun.glb // Close-defense gun
+structure_armorPiercingCannon /activity/structure_armor_piercing_cannon.glb // Mounted armor-piercing cannon
+structure_antiAirGun /activity/structure_anti_air_gun.glb // Mounted anti-aircraft gun
+blueprint_wall /activity/blueprint_wall.glb // Unfinished wall blueprint
+blueprint_wire /activity/blueprint_wire.glb // Unfinished barbed-wire blueprint
+blueprint_machineGun /activity/blueprint_machineGun.glb // Unfinished mounted machine-gun blueprint
+blueprint_closeDefenseGun /activity/blueprint_closeDefenseGun.glb // Unfinished close-defense-gun blueprint
+blueprint_armorPiercingCannon /activity/blueprint_armorPiercingCannon.glb // Unfinished armor-piercing-cannon blueprint
+blueprint_antiAirGun /activity/blueprint_antiAirGun.glb // Unfinished anti-aircraft-gun blueprint
+supply_package /activity/supply_package.glb // Event supply crate
+fire_zone /activity/fire_zone.glb // Ground fire zone created by flying monsters
 
-# 大厅武器和职业武器的低多边形占位模型；手持挂点接入前先由资源目录统一管理。
+# Low-poly placeholder models for lobby and role weapons; managed in the asset directory until hand attachment points are integrated.
 weapon_knife /activity/weapon_knife.glb
-weapon_pistol /activity/weapon_pistol.glb
-weapon_rifle /activity/weapon_rifle.glb
-weapon_smg /activity/weapon_smg.glb
-weapon_sniper /activity/weapon_sniper.glb
-weapon_slug_shotgun /activity/weapon_slug_shotgun.glb
-weapon_shotgun /activity/weapon_shotgun.glb
-weapon_activity_medic_heal_pistol /activity/weapon_medic_heal_pistol.glb
-weapon_activity_medic_smg /activity/weapon_medic_smg.glb
-weapon_activity_heavy_gatling /activity/weapon_heavy_gatling.glb
+weapon_pistol /activity/weapon_pistol_meshy.glb // Meshy neon weapon (Dec 2026), aligned with tests/align_weapon.gd; block version kept as weapon_pistol.glb
+weapon_rifle /activity/weapon_rifle_meshy.glb // Meshy neon weapon (Dec 2026), aligned with tests/align_weapon.gd; block version kept as weapon_rifle.glb
+weapon_smg /activity/weapon_smg_meshy.glb // Meshy neon weapon (Dec 2026), aligned with tests/align_weapon.gd; block version kept as weapon_smg.glb
+weapon_sniper /activity/weapon_sniper_meshy.glb // Meshy neon weapon (Dec 2026), aligned with tests/align_weapon.gd; block version kept as weapon_sniper.glb
+weapon_slug_shotgun /activity/weapon_slug_shotgun_meshy.glb // Meshy neon weapon (Dec 2026), aligned with tests/align_weapon.gd; block version kept as weapon_slug_shotgun.glb
+weapon_shotgun /activity/weapon_shotgun_meshy.glb // Meshy neon weapon (Dec 2026), aligned with tests/align_weapon.gd; block version kept as weapon_shotgun.glb
+weapon_activity_medic_heal_pistol /activity/weapon_medic_heal_pistol_meshy.glb // Meshy neon weapon (Dec 2026), aligned with tests/align_weapon.gd; block version kept as weapon_medic_heal_pistol.glb
+weapon_activity_medic_smg /activity/weapon_medic_smg_meshy.glb // Meshy neon weapon (Dec 2026), aligned with tests/align_weapon.gd; block version kept as weapon_medic_smg.glb
+weapon_activity_heavy_gatling /activity/weapon_heavy_gatling_meshy.glb // Meshy neon weapon (Dec 2026), aligned with tests/align_weapon.gd; block version kept as weapon_heavy_gatling.glb
 weapon_activity_technician_grenade /activity/weapon_technician_grenade.glb
-weapon_activity_engineer_laser /activity/weapon_engineer_laser.glb
+weapon_activity_engineer_laser /activity/weapon_engineer_laser_meshy.glb // Meshy neon weapon (Dec 2026), aligned with tests/align_weapon.gd; block version kept as weapon_engineer_laser.glb
 weapon_activity_engineer_hammer /activity/weapon_engineer_hammer.glb

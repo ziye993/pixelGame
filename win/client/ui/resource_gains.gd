@@ -1,4 +1,4 @@
-extends Control
+﻿extends Control
 
 const ITEMS := preload("res://ui/loot_items.gd")
 const PlayerHud := preload("res://ui/player_hud.gd")
@@ -28,8 +28,8 @@ func _ready() -> void:
 	stack.add_theme_constant_override("separation", 3)
 	_card.add_child(stack)
 	var font := SystemFont.new()
-	font.font_names = PackedStringArray(["Microsoft YaHei UI", "Noto Sans SC", "Microsoft YaHei"])
-	var title := _label("物资入账", MINT, font, 13)
+	font.font_names = PackedStringArray(["Segoe UI", "Yu Gothic UI", "Meiryo UI", "Microsoft YaHei UI", "Noto Sans CJK JP"])
+	var title := _label(Locale.tr_key("hud.resources.material.entry.6c8fb8"), MINT, font, 13)
 	stack.add_child(title)
 	for key in KEYS:
 		var row := HBoxContainer.new()

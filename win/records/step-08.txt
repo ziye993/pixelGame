@@ -1,36 +1,36 @@
-步骤 08 交接
-日期：2026-11-03
-阶段：做了一次本机调试构建的短时测量。没有容量达标结论。这几秒到几十秒不能证明长期稳定。追加工作记在 win/records/step-08-addendum.txt，那里也没有把步骤 08 写成全部通过。
+Step 08 handoff
+Date: 2026-11-03
+Status: One short measurement was taken on a local debug build. There is no capacity-pass conclusion. These seconds to tens of seconds cannot prove long-term stability. Addendum work is recorded in win/records/step-08-addendum.txt, and that record also does not mark step 08 as fully passed.
 
-预算
-先定的唯一时限来自模拟自己的一步。TICK_RATE_HZ 是 60，STEP_NS 是 16666666 纳秒。某一拍的 tick 或带上发布的循环超过这个数，就记一次落后，并在第一次打印 BEHIND。没有另外设定 100、200、500 连接的通过线。配置和文档里没有这份通过线。
+Budget
+The only time limit set in advance comes from one simulation step. TICK_RATE_HZ is 60. STEP_NS is 16666666 nanoseconds. If a tick, or a loop that includes publish, exceeds that number, it counts as one behind and prints BEHIND the first time. No separate pass line was set for 100, 200, or 500 connections. The configuration and the documents do not contain that pass line.
 
-机器和构建
-CPU 是 Intel Core i7-14700KF。内存 31.8 GB。rustc 1.95.0。构建是 debug，不是 release。程序是 win/server/target/debug/dev-server.exe 和 load-client.exe。无界面客户端走 development-hello 和 protocolVersion 1。原文在 win/records/step-08-measure。
+Machine and build
+CPU is Intel Core i7-14700KF. Memory is 31.8 GB. rustc 1.95.0. The build is debug, not release. The programs are win/server/target/debug/dev-server.exe and load-client.exe. Headless clients use development-hello and protocolVersion 1. The original logs are in win/records/step-08-measure.
 
-测量
-空房 5 秒，端口 17680。tick=300，真人 0，Bot 0，掉落 0，子弹 0，活资源 3，pending 0。TICK_NS max=2964000，LOOP_NS max=3001100，落后 0。日志 300 行、4200 字节。
-编组 5,5,5 加 1 个真人，10 秒，端口 17681。tick=599，真人 1，Bot 2。bot-00000001 生命 14 金币 4，bot-00000002 生命 100 金币 0。活资源 2。落后 0。
-移动 100 连接，墙钟 14 秒，端口 17682。这是改读循环之前。tick=247，不是 14 乘 60。真人 100。behind_ticks=1，behind_loops=55。TICK_NS max=81630500，LOOP_NS max=254641300。客户端标准输出没有留下来。日志 522 行、16188 字节。
-移动 200 连接，墙钟 16 秒，端口 17683。改读循环之前。tick=674。真人 200。behind_loops=11，behind_ticks=0。TICK_NS max=4336600，LOOP_NS max=67435200。客户端 connected=162 rejected=38，invalid_spawn=18，move_blocked=4668，visions=70095，bytes_in=39116845。38 个没有读到会话行，人仍留在表里。
-移动 500 连接，墙钟 22 秒，端口 17684。改读循环之前。tick=1320。真人 500。behind_ticks=8，behind_loops=73。TICK_NS max=83063800，LOOP_NS max=106647000。过程中抽了一次工作集 30273536 字节，进程 CPU 时间 85 秒。那不是全程峰值。客户端标准输出没有留下来。日志 2586 行、76612 字节。
-重连 10 个，8 秒，端口 17688。10 个密钥重连后的 playerId 都相同。tick=479，真人 10。TICK_NS max=5608600，LOOP_NS max=5659700。
-再生 1 个真人移动 26 秒，端口 17687。tick=1559。lastRegenMs=20283，pending 空，活资源仍是 3。这一轮没有破坏，预算是 0，所以没有落点。有一拍落后，TICK_NS max=146599100。
-战斗是改读循环之后，2 个客户端互砍约 8 秒，端口 17695。一个生命 0 金币 0，另一个生命 100 金币 4。tick=599。attack_blocked=58。落后 0。TICK_NS max=5302300，LOOP_NS max=5855000。
-掉落是改读循环之后，1 个客户端在 4,2 朝东攻击。日志里有 27 条 attack。结束金币 2，活资源 2。tick=479。
-集中攻击是改读循环之后，20 个客户端约 8 秒，端口 17696。20 个都连上。结束时 19 个活着，1 个生命不大于 0。活资源 2。attack_blocked=529，invalid_spawn=1。visions=4692，bytes_in=2637448。LOOP_NS max=16377300，没有越过 16666666。TICK_NS max=1913100。
+Measurements
+Empty room, 5 seconds, port 17680. tick=300, humans 0, Bots 0, drops 0, projectiles 0, live resources 3, pending 0. TICK_NS max=2964000, LOOP_NS max=3001100, behind 0. Log 300 lines, 4200 bytes.
+Roster 5,5,5 plus 1 human, 10 seconds, port 17681. tick=599, humans 1, Bots 2. bot-00000001 life 14 gold 4, bot-00000002 life 100 gold 0. Live resources 2. Behind 0.
+Movement, 100 connections, wall clock 14 seconds, port 17682. This is before the read-loop change. tick=247, not 14 times 60. Humans 100. behind_ticks=1, behind_loops=55. TICK_NS max=81630500, LOOP_NS max=254641300. Client standard output was not kept. Log 522 lines, 16188 bytes.
+Movement, 200 connections, wall clock 16 seconds, port 17683. Before the read-loop change. tick=674. Humans 200. behind_loops=11, behind_ticks=0. TICK_NS max=4336600, LOOP_NS max=67435200. Client connected=162 rejected=38, invalid_spawn=18, move_blocked=4668, visions=70095, bytes_in=39116845. 38 never read a session line. Those people remained in the table.
+Movement, 500 connections, wall clock 22 seconds, port 17684. Before the read-loop change. tick=1320. Humans 500. behind_ticks=8, behind_loops=73. TICK_NS max=83063800, LOOP_NS max=106647000. One working-set sample during the run was 30273536 bytes, and process CPU time was 85 seconds. That is not a peak for the whole run. Client standard output was not kept. Log 2586 lines, 76612 bytes.
+Reconnect, 10 clients, 8 seconds, port 17688. All 10 secrets reconnected to the same playerId. tick=479, humans 10. TICK_NS max=5608600, LOOP_NS max=5659700.
+Regeneration, 1 human moving for 26 seconds, port 17687. tick=1559. lastRegenMs=20283, pending empty, live resources still 3. Nothing was destroyed this round, the budget was 0, so nothing was placed. One tick was behind. TICK_NS max=146599100.
+Combat is after the read-loop change. 2 clients hitting each other for about 8 seconds, port 17695. One had life 0 gold 0, the other life 100 gold 4. tick=599. attack_blocked=58. Behind 0. TICK_NS max=5302300, LOOP_NS max=5855000.
+Drops are after the read-loop change. 1 client at 4,2 attacking east. The log has 27 attack records. Ending gold 2, live resources 2. tick=479.
+Concentrated attacks are after the read-loop change. 20 clients for about 8 seconds, port 17696. All 20 connected. At the end 19 were alive and 1 had life not greater than 0. Live resources 2. attack_blocked=529, invalid_spawn=1. visions=4692, bytes_in=2637448. LOOP_NS max=16377300, which did not cross 16666666. TICK_NS max=1913100.
 
-读循环
-改之前，会话线程先把积压的视野写完才读客户端。攻击在积压时进不了日志。100、200、500 的数字是改之前的。改之后每次只写一条视野，再读一条命令。战斗、掉落和 20 人攻击是改之后的，不能拿来推断 500 人。
+Read loop
+Before the change, the session thread finished writing the backlog of vision messages before reading the client. Attacks could not enter the log while the backlog existed. The 100, 200, and 500 numbers are from before the change. After the change, each pass writes one vision message and then reads one command. Combat, drops, and the 20-player attack are after the change. They cannot be used to infer 500 players.
 
-恢复
-把 move100 目录复制出来，删掉 slice.json，再用 dev-server --replay 读日志。退出码 0，打出的 tick 仍是 247。快照不是回放所必需的。这是这一次演练，不是长期备份制度。
+Recovery
+The move100 directory was copied, slice.json was deleted, and dev-server --replay read the log. Exit code 0. The printed tick was still 247. The snapshot is not required for replay. This was one drill, not a long-term backup policy.
 
-关闭和健康
-到时后先冻结输入，再保存 slice.json，然后 recover。结束行有 HEALTH 和 TICK_NS。第一次落后会打印 BEHIND。
+Shutdown and health
+At the time limit, input is frozen first, then slice.json is saved, then recover runs. The ending line has HEALTH and TICK_NS. The first behind prints BEHIND.
 
-限制
-调试构建，不是 release。时长是数秒到 26 秒，不能当成长期稳定。100 和 200 在那次墙钟里没有跑满 60 拍每秒。500 的 tick 数和 22 秒乘 60 一致，但有 73 次循环超过一步，不能写成容量达标。占位图放不下 500 个不同出生点，回放里能看到还有人停在选点。视野通道仍是无界 mpsc。日志没有条数上限。没有采购云。步骤 07 第 6 项的导入图仍然没有画进窗口。
+Limits
+Debug build, not release. Durations are a few seconds to 26 seconds and cannot be treated as long-term stability. 100 and 200 did not complete 60 ticks per second inside that wall clock. The 500 tick count matches 22 seconds times 60, but 73 loops exceeded one step, so it cannot be written as a capacity pass. The placeholder map cannot hold 500 distinct spawn points. The replay shows people still stopped on selection. The vision channel is still an unbounded mpsc. The log has no record cap. No cloud was purchased. The imported map from step 07 item 6 is still not drawn in the window.
 
-下一步
-步骤 09 尚未开始。
+Next
+Step 09 has not started.

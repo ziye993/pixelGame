@@ -17,9 +17,9 @@ const HEIGHTS := {
 }
 const LENGTHS := {
 	"monster_flying": 2.6, "drop": 0.4, "ammo_box": 0.45, "projectile": 0.1,
-	"weapon_knife": 0.28, "weapon_pistol": 0.23, "weapon_smg": 0.6, "weapon_activity_medic_smg": 0.6,
+	"weapon_pistol": 0.23, "weapon_smg": 0.6, "weapon_activity_medic_smg": 0.6,
 	"weapon_rifle": 0.9, "weapon_sniper": 1.15, "weapon_shotgun": 0.95, "weapon_slug_shotgun": 0.95,
 	"weapon_activity_engineer_laser": 0.8, "weapon_activity_heavy_gatling": 1.1,
-	"weapon_activity_medic_heal_pistol": 0.25, "weapon_activity_engineer_hammer": 0.45,
+	"weapon_activity_medic_heal_pistol": 0.25, "weapon_hammer": 0.45, "weapon_activity_engineer_builder": 0.32,
 	"weapon_activity_technician_grenade": 0.12,
 }

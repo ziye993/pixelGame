@@ -1,26 +1,26 @@
-步骤 04 交接
-日期：2026-11-03
-阶段：开发身份、会话和连接检查已在 win/server 实现。没有套接字，没有 Steam 登录。
+Step 04 handoff
+Date: 2026-11-03
+Status: Development identity, sessions, and connection checks are implemented in win/server. There is no socket, and there is no Steam login.
 
-代码
-DevelopmentIdentity 把本地密钥收成稳定的 player id，标签是 development，secure 为 false。同一个密钥两次解析结果相同。空密钥是 invalid_credential。
-SessionIssuer 把这个身份和 world id 绑成会话。令牌前缀是 dev-。签发时若提供者不是 development，或 secure 为 true，返回 not_a_security_scheme。
-Gateway 在交给世界之前检查原始字节。顺序是：会话是否存在、频率、长度、JSON、protocolVersion、必填字段和 type、世界是否一致、playerId 是否冒充。
-频率和长度由宿主传入。测试里用的是 256 字节、1000 毫秒内 2 条。这不是正式上限，旧代码里没有对应数字，schema 也不写默认值。
-displayName 和 role 可以出现在版本 1 信封里，通过结果里的显示名是空，privileged 是 false。
-SteamIdentity 只返回 steam_not_authorized。
+Code
+DevelopmentIdentity folds a local secret into a stable player id. The label is development, and secure is false. The same secret resolves to the same result twice. An empty secret is invalid_credential.
+SessionIssuer binds that identity to a world id as a session. The token prefix is dev-. If the provider is not development at issue time, or secure is true, it returns not_a_security_scheme.
+Gateway checks the raw bytes before handing them to the world. The order is: whether the session exists, rate, length, JSON, protocolVersion, required fields and type, whether the world matches, and whether playerId is being impersonated.
+Rate and length are passed in by the host. The tests use 256 bytes and 2 messages per 1000 milliseconds. That is not a production cap. The legacy code has no matching number, and the schema does not write a default.
+displayName and role may appear in a version 1 envelope. The display name in a passing result is empty, and privileged is false.
+SteamIdentity returns only steam_not_authorized.
 
-证据
-在仓库根目录执行 cargo test --manifest-path win/server/Cargo.toml。
-结果：36 passed，0 failed。其中包含同一密钥重连到同一玩家和世界、坏 JSON、版本 2、超长正文、超频率、冒充 playerId、串世界、未知令牌、Steam 拒绝，以及 Cargo.toml 不含 steam 和 godot。
-通过网关的消息没有把 World.tick 从 0 改掉。观察者连接用的是会话里的 player id。
-py -3 win/tests/check_step00.py 结果 PASS。
+Evidence
+Ran cargo test --manifest-path win/server/Cargo.toml from the repository root.
+Result: 36 passed, 0 failed. Coverage includes reconnecting the same secret to the same player and world, bad JSON, version 2, an oversized body, over-rate, an impersonated playerId, a crossed world, an unknown token, Steam rejection, and Cargo.toml containing neither steam nor godot.
+A message that passes the gateway does not change World.tick from 0. The observer connection uses the player id from the session.
+py -3 win/tests/check_step00.py result PASS.
 
-限制
-没有监听端口，也没有 WebSocket 帧。调用方把字节交给 Gateway::accept。
-开发令牌没有签名。这一步没有撤销。不能把它当成正式登录。
-频率用调用方传入的 now_ms，网关自己不读墙钟。
-没有把旧 axum 路由换掉。
+Limits
+There is no listening port and no WebSocket frame. The caller hands bytes to Gateway::accept.
+Development tokens are not signed. This step has no revocation. It cannot be treated as a production login.
+Rate uses now_ms passed by the caller. The gateway does not read the wall clock itself.
+The legacy axum routes were not replaced.
 
-下一步
-步骤 05 尚未开始。
+Next
+Step 05 has not started.

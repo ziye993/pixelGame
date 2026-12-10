@@ -6,6 +6,7 @@ class_name ModelCatalog
 const SUPPORTED_EXTENSIONS = ["glb", "gltf", "dae", "obj", "escn", "blend", "fbx"]
 
 var _entries: Dictionary = {}
+var _yaws: Dictionary = {}
 const Dimensions = preload("res://presentation/model_dimensions.gd")
 
 func load_index() -> void:
@@ -13,7 +14,9 @@ func load_index() -> void:
 	var file := FileAccess.open("res://mold/index", FileAccess.READ)
 	if file == null:
 		return
-	_entries = parse_index(file.get_as_text())
+	var text := file.get_as_text()
+	_entries = parse_index(text)
+	_yaws = parse_yaws(text)
 
 static func parse_index(text: String) -> Dictionary:
 	var result := {}
@@ -22,7 +25,7 @@ static func parse_index(text: String) -> Dictionary:
 		if line.is_empty() or line.begins_with("#"):
 			continue
 		var fields := line.replace("\t", " ").split(" ", false)
-		if fields.size() != 2:
+		if fields.size() != 2 and not (fields.size() == 3 and str(fields[2]).begins_with("yaw=")):
 			continue
 		var key := str(fields[0]).strip_edges()
 		var relative := str(fields[1]).strip_edges()
@@ -34,6 +37,18 @@ static func parse_index(text: String) -> Dictionary:
 		result[key] = "res://mold" + relative
 	return result
 
+## Optional third index field `yaw=<degrees>` turns a model about Y inside a
+## wrapper node, so a model authored facing +Z can face the game's -Z front
+## without callers that set their own rotation undoing it.
+static func parse_yaws(text: String) -> Dictionary:
+	var result := {}
+	for raw_line in text.split("\n"):
+		var line := raw_line.split("//", true, 1)[0].strip_edges()
+		var fields := line.replace("\t", " ").split(" ", false)
+		if fields.size() == 3 and str(fields[2]).begins_with("yaw="):
+			result[str(fields[0])] = str(fields[2]).trim_prefix("yaw=").to_float()
+	return result
+
 func instantiate_any(keys: Array[String], footprint: float) -> Node3D:
 	for key in keys:
 		if not _entries.has(key):
@@ -42,6 +57,13 @@ func instantiate_any(keys: Array[String], footprint: float) -> Node3D:
 		var model := _instantiate(resource)
 		if model == null:
 			continue
+		if not is_zero_approx(float(_yaws.get(key, 0.0))):
+			var wrapper := Node3D.new()
+			wrapper.name = model.name
+			model.rotation.y = deg_to_rad(float(_yaws[key]))
+			wrapper.add_child(model)
+			model = wrapper
+		model.set_meta("model_path", str(_entries[key]))
 		apply_dimensions(model, key, footprint)
 		return model
 	return null

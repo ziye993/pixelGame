@@ -9,6 +9,9 @@ const GOLD := Color("#ffd15a")
 const LASER_FLASH := Color("#50eaff")
 const RIFLE_FLASH := Color("#ffc274")
 const NEUTRAL_TRACER := Color("#d7e4f2")
+## The build laser: light tool casing and its mint construction glow.
+const BUILD_CASE := Color("#c3ced8")
+const BUILD_GLOW := Color("#5ff0c8")
 
 static func tracer_tint(weapon: String) -> Color:
 	match weapon:
@@ -134,14 +137,35 @@ static func add_recoil_detail(weapon: Node3D, weapon_id: String) -> Node3D:
 # The held-weapon convention is +Y down the barrel, with the grip at origin.
 static func compose(id: String) -> Node3D:
 	var prop := Node3D.new()
-	if id == "knife":
-		_block(prop, Vector3(0, 0.0, 0), Vector3(.17, .34, .19), GRIP)
-		_block(prop, Vector3(0, .16, 0), Vector3(.36, .075, .23), PINK)
-		for i in 5:
-			_block(prop, Vector3(-i * .012, .22 + i * .115, 0), Vector3(.25 - i * .033, .12, .095), CYAN if i % 2 == 0 else STEEL, 0.18)
+	if id.is_empty():
 		return prop
-	if id == "activity_engineer_hammer":
-		_block(prop, Vector3.ZERO, Vector3(.15, .64, .18), GRIP)
+	if id == "activity_engineer_builder":
+		# The engineer's build laser: a chunky handheld emitter that projects a
+		# steady construction beam. Light casing, mint power cell and focusing
+		# coils, a gold collar; the beam leaves from BuildEmitter at the lens.
+		_block(prop, Vector3(0, -.02, .14), Vector3(.11, .13, .20), GRIP)
+		_block(prop, Vector3(0, .07, .11), Vector3(.05, .05, .07), STEEL)
+		_block(prop, Vector3(0, -.09, 0), Vector3(.18, .06, .18), STEEL)
+		_block(prop, Vector3(0, .12, 0), Vector3(.22, .36, .22), BUILD_CASE)
+		_block(prop, Vector3(0, .12, -.12), Vector3(.16, .30, .03), STEEL)
+		_block(prop, Vector3(0, .10, -.155), Vector3(.10, .24, .07), BUILD_GLOW, .65)
+		for side: float in [-1.0, 1.0]:
+			_block(prop, Vector3(side * .115, .14, .02), Vector3(.02, .22, .12), STEEL)
+			for i in 3:
+				_block(prop, Vector3(side * .127, .07 + i * .065, .02), Vector3(.012, .03, .10), BUILD_GLOW, .5)
+		_block(prop, Vector3(0, .305, 0), Vector3(.235, .035, .235), GOLD)
+		_block(prop, Vector3(0, .36, 0), Vector3(.13, .09, .13), STEEL)
+		_block(prop, Vector3(0, .475, 0), Vector3(.085, .21, .085), CASE)
+		for i in 3:
+			_block(prop, Vector3(0, .41 + i * .062, 0), Vector3(.17 - i * .02, .026, .17 - i * .02), BUILD_GLOW, .95)
+		_block(prop, Vector3(0, .585, 0), Vector3(.075, .024, .075), Color("#effffa"), 1.8)
+		var emitter := Marker3D.new()
+		emitter.name = "BuildEmitter"
+		emitter.position = Vector3(0, .60, 0)
+		prop.add_child(emitter)
+		return prop
+	if id == "hammer":
+		_block(prop, Vector3(0, -.06, 0), Vector3(.068, .76, .08), GRIP)
 		_block(prop, Vector3(0, .34, 0), Vector3(.56, .32, .32), CASE)
 		for side in [-1.0, 1.0]:
 			_block(prop, Vector3(side * .30, .34, 0), Vector3(.14, .37, .36), GOLD, 0.14)

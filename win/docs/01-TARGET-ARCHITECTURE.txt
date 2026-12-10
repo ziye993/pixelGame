@@ -1,14 +1,16 @@
-目标架构
+Target Architecture
+CORE PRINCIPLE: Client-Trusted Architecture (see win/docs/CORE-PRINCIPLE-CLIENT-TRUSTED-ARCHITECTURE.md). This is the governing principle of the whole architecture. The client handles as much game logic and computation as reasonably possible; the server applies reported results, keeps shared state, and runs only autonomous or inherently shared systems. Every new feature, system, refactor and technical decision is evaluated against it, and no server-side processing or validation is added without a recorded load and feasibility justification.
 
-后续新增或修改玩家操作时统一采用客户端信任模式。玩家操控近防炮等建筑时也遵循同一规则：客户端依据开火当帧画面判定射程、遮挡和命中目标，服务端使用上报结果更新共享状态。自动炮台和 Bot 由服务端模拟。
 
-原生 Windows 俯视角 3D 多人世界，无胜利、无结算。
-空房、Bot 和再生保持旧代码：普通房没有真人就清空 Bot 计划；玩家表为空就不再排再生；没有 WebSocket 且空闲超过 roomTtlSec 就拆掉房间。只有打开的自对弈房例外。2026-11-03 确认，取代早先「无人时仍模拟资源再生与既有 Bot、无空房回收」。
-客户端采用 Godot 4，Rust 服务端维护并广播共享世界状态。3D 属于表现层，逻辑继续使用二维格子平面。
-一个世界同时由一个模拟进程独占写入。通过版本化快照与有序事件恢复，通过空间兴趣区域和差量同步复制状态。
-身份与网络接口可替换，开发阶段先用本地身份，Steam 接入最后单独授权。
-旧规则、配置和地图作为迁移参考，不整包复制旧项目。
-几百人是待验证目标，先定义硬件、视距、地图、弹丸密度、带宽与 tick 预算，不以配置上限证明容量。
-当前已有视野过滤，应核对实际实现，不能假定所有消息都全房广播。
-无人 Bot 与空房回收已按旧代码确认，记录在 win/baseline/rules.txt 的已确认决定。商店门格不可走入。吃苹果可以移动，移动或攻击打断且不锁位移。食物效果以读条完成为准。
-本地多人模式采用可信客户端。Godot 客户端在本地计算人类玩家的移动碰撞、近战目标、发射方的弹道碰撞和伤害。服务端接收位置及命中结果，按顺序应用共享状态并广播。服务端仍负责出生、生命状态、弹药与冷却、商店、掉落和资源再生。Bot 与旧客户端保留原有模拟路径。开发握手允许空凭据，服务端为该连接分配临时玩家 ID，并继续检查协议格式和消息大小。
+Use the trusted-client model consistently for all new or modified player-controlled gameplay. The same rule applies when a player controls a structure such as a close-defense gun: the client determines range, occlusion, and the target hit from the frame in which the shot is fired, and the server updates shared state from the reported result. The server simulates autonomous turrets and Bots.
+
+The game is a native Windows, top-down 3D multiplayer world with no victory condition or end-of-match settlement.
+Preserve the legacy behavior for empty rooms, Bots, and regeneration: normal rooms clear planned Bots when no human players remain; regeneration is no longer scheduled when the player table is empty; and a room is removed when it has no WebSocket connections and has been idle longer than roomTtlSec. Only enabled self-play rooms are exempt. This was confirmed on 2026-11-03 and supersedes the earlier requirement to continue simulating resource regeneration and existing Bots with no players and never reclaim empty rooms.
+The client uses Godot 4. The Rust server maintains and broadcasts shared world state. 3D is a presentation layer; game logic continues to use a two-dimensional tile plane.
+One simulation process has exclusive write access to a world at any given time. Worlds recover from versioned snapshots and ordered events, and state is replicated through spatial areas of interest and delta synchronization.
+Identity and networking interfaces are replaceable. Development starts with local identity; Steam integration requires separate authorization at the end.
+Legacy rules, configuration, and maps are migration references. Do not copy the legacy project wholesale.
+Support for hundreds of players is an unverified target. Define hardware, view distance, map, projectile density, bandwidth, and tick budgets before testing; configuration limits do not prove capacity.
+Visibility filtering already exists and the implementation must be verified. Do not assume that every message is broadcast to the entire room.
+Bot behavior with no human players and empty-room reclamation have been confirmed from the legacy code and recorded under Confirmed Decisions in win/baseline/rules.txt. Shop doorway tiles are not walkable. Players may move while eating an apple; movement or attacking interrupts consumption but does not lock movement. Food effects apply only when the progress bar completes.
+Local multiplayer uses a trusted client. The Godot client locally calculates movement collisions, melee targets, shooter-side projectile collisions, and damage for human players. The server receives position and hit results, applies them to shared state in order, and broadcasts them. The server remains responsible for spawning, life state, ammunition and cooldowns, shops, drops, and resource regeneration. Bots and legacy clients retain their original simulation paths. The development handshake permits empty credentials; the server assigns a temporary player ID to that connection and continues to validate protocol format and message size.

@@ -40,6 +40,11 @@ mod app {
     const ID_APPLY_CAMERA: usize = 1005;
     const ID_OPEN_SERVER: usize = 1006;
     const ID_OPEN_CLIENT: usize = 1007;
+    const ID_OPEN_MOON_CLIENT: usize = 1008;
+    const ID_OPEN_FLAT_SERVER: usize = 1009;
+    const ID_OPEN_FLAT_CLIENT: usize = 1010;
+    /// The flat 10 km world (docs/37) runs its own server beside the normal one.
+    const FLAT_ADDRESS: &str = "127.0.0.1:17661";
     const ES_AUTOHSCROLL: u32 = 0x0080;
     const WS_BORDER: u32 = 0x0080_0000;
     static CAMERA_EDITS: [AtomicIsize; 4] = [
@@ -114,10 +119,10 @@ mod app {
 
     fn install_root() -> Result<PathBuf, String> {
         std::env::current_exe()
-            .map_err(|error| format!("无法定位工具：{error}"))?
+            .map_err(|error| format!("Could not locate the tool: {error}"))?
             .parent()
             .map(|path| path.to_path_buf())
-            .ok_or_else(|| "工具没有安装目录".to_string())
+            .ok_or_else(|| "The tool does not have an installation directory.".to_string())
     }
 
     fn stop_server() {
@@ -130,7 +135,8 @@ mod app {
     fn clear_session(root: &PathBuf) -> Result<(), String> {
         let session = root.join("run").join("server-session");
         if session.exists() {
-            fs::remove_dir_all(&session).map_err(|error| format!("无法清空会话数据：{error}"))?;
+            fs::remove_dir_all(&session)
+                .map_err(|error| format!("Could not clear the session data: {error}"))?;
         }
         Ok(())
     }
@@ -157,26 +163,42 @@ mod app {
         Command::new(root.join("PixelGameServer.exe"))
             .current_dir(&root)
             .spawn()
-            .map_err(|error| format!("无法启动本地服务：{error}"))?;
+            .map_err(|error| format!("Could not start the local server: {error}"))?;
         for _ in 0..50 {
             if server_is_running() {
                 return Ok(());
             }
             thread::sleep(Duration::from_millis(100));
         }
-        Err("本地服务未能在 5 秒内开始监听".to_string())
+        Err("The local server did not start listening within 5 seconds.".to_string())
     }
 
     fn open_client() -> Result<(), String> {
         let root = install_root()?;
         if !server_is_running() {
-            return Err("请先点击「打开服务端」。".to_string());
+            return Err("Click \"Open Server\" first.".to_string());
         }
+        // Prefer an exported client. Without one (for example when Godot's
+        // export templates are not installed), run the client straight from
+        // its source project with the bundled Godot, which always matches the
+        // current code and assets.
         let client = root.join("client/build/pixelgame-client-current-player.exe");
-        if !client.is_file() {
-            return Err(format!("缺少客户端：{}", client.display()));
-        }
-        Command::new(client)
+        let mut command = if client.is_file() {
+            Command::new(client)
+        } else {
+            let godot = root.join("tools/godot/editor/Godot_v4.7.2-stable_win64.exe");
+            let project = root.join("client");
+            if !godot.is_file() || !project.join("project.godot").is_file() {
+                return Err(format!(
+                    "Client not found: {} (and no Godot source project to run instead)",
+                    client.display()
+                ));
+            }
+            let mut source = Command::new(godot);
+            source.arg("--path").arg(project);
+            source
+        };
+        command
             .current_dir(&root)
             .env("PIXELGAME_CANONICAL_DEV_LAUNCH", "1")
             .env("PIXELGAME_DEV_ADDR", "127.0.0.1")
@@ -184,35 +206,123 @@ mod app {
             .env("PIXELGAME_DEV_KEY", "slice-alpha")
             .env("PIXELGAME_WORLD", "map_20260731_121503")
             .spawn()
-            .map_err(|error| format!("无法启动客户端：{error}"))?;
+            .map_err(|error| format!("Could not start the client: {error}"))?;
+        Ok(())
+    }
+
+    /// Opens the spherical moon map client (design doc 36, P1 dev scene). It is a
+    /// client-only spike: it needs no server and does not touch the local server,
+    /// the dev link settings or the normal client. Always runs from source with the
+    /// bundled Godot, because the exported client does not include the moon scene
+    /// or its baked data.
+    fn open_moon_client() -> Result<(), String> {
+        let root = install_root()?;
+        let godot = root.join("tools/godot/editor/Godot_v4.7.2-stable_win64.exe");
+        let project = root.join("client");
+        let baked = project.join("moon/baked/manifest.json");
+        if !godot.is_file() || !project.join("moon/moon_dev.tscn").is_file() {
+            return Err(format!(
+                "Spherical map client not found: needs {} and client/moon/moon_dev.tscn.",
+                godot.display()
+            ));
+        }
+        if !baked.is_file() {
+            return Err("The moon has not been baked yet. Run win/tools/moon_bake/bake.py first.".to_string());
+        }
+        Command::new(godot)
+            .arg("--path")
+            .arg(project)
+            .arg("res://moon/moon_dev.tscn")
+            .current_dir(&root)
+            .spawn()
+            .map_err(|error| format!("Could not start the spherical map client: {error}"))?;
+        Ok(())
+    }
+
+    fn flat_server_is_running() -> bool {
+        let Ok(address) = FLAT_ADDRESS.parse::<SocketAddr>() else {
+            return false;
+        };
+        TcpStream::connect_timeout(&address, Duration::from_millis(100)).is_ok()
+    }
+
+    /// Starts the flat-world server (`PixelGameServer.exe --flat-world`: port
+    /// 17661, world world_flat10k, session run/server-session-flat). It is
+    /// independent of "Open Server" and leaves the normal server alone.
+    fn open_flat_server() -> Result<(), String> {
+        let root = install_root()?;
+        if flat_server_is_running() {
+            return Ok(());
+        }
+        if !root.join("client/worlds/flat10k/manifest.json").is_file() {
+            return Err("The flat world has not been baked yet. Run win/tools/flat_world_bake/bake.py first.".to_string());
+        }
+        Command::new(root.join("PixelGameServer.exe"))
+            .arg("--flat-world")
+            .current_dir(&root)
+            .spawn()
+            .map_err(|error| format!("Could not start the flat world server: {error}"))?;
+        for _ in 0..200 {
+            if flat_server_is_running() {
+                return Ok(());
+            }
+            thread::sleep(Duration::from_millis(100));
+        }
+        Err("The flat world server did not start listening within 20 seconds. See run/server-session-flat/server.stderr.log".to_string())
+    }
+
+    /// Opens the normal game client against the flat-world server. Always
+    /// runs from source with the bundled Godot: the baked world files live in
+    /// client/worlds and are not part of an exported client.
+    fn open_flat_client() -> Result<(), String> {
+        let root = install_root()?;
+        if !flat_server_is_running() {
+            return Err("Click \"Open Flat World Server\" first.".to_string());
+        }
+        let godot = root.join("tools/godot/editor/Godot_v4.7.2-stable_win64.exe");
+        let project = root.join("client");
+        if !godot.is_file() || !project.join("project.godot").is_file() {
+            return Err(format!("Godot or the client project was not found: {}", godot.display()));
+        }
+        Command::new(godot)
+            .arg("--path")
+            .arg(project)
+            .current_dir(&root)
+            .env("PIXELGAME_CANONICAL_DEV_LAUNCH", "1")
+            .env("PIXELGAME_DEV_ADDR", "127.0.0.1")
+            .env("PIXELGAME_DEV_PORT", "17661")
+            .env("PIXELGAME_DEV_KEY", "slice-alpha")
+            .env("PIXELGAME_WORLD", "world_flat10k")
+            .spawn()
+            .map_err(|error| format!("Could not start the flat world client: {error}"))?;
         Ok(())
     }
 
     fn send_command(body: &str) -> Result<String, String> {
         if !server_is_running() {
-            return Err("请先启动本地服务。".to_string());
+            return Err("Start the local server first.".to_string());
         }
         let mut stream = TcpStream::connect("127.0.0.1:17660")
-            .map_err(|error| format!("无法连接本地服务：{error}"))?;
+            .map_err(|error| format!("Could not connect to the local server: {error}"))?;
         stream
             .set_write_timeout(Some(Duration::from_secs(2)))
-            .map_err(|error| format!("无法设置连接：{error}"))?;
+            .map_err(|error| format!("Could not configure the connection: {error}"))?;
         stream
             .set_read_timeout(Some(Duration::from_secs(3)))
-            .map_err(|error| format!("无法设置接收：{error}"))?;
+            .map_err(|error| format!("Could not configure the receive timeout: {error}"))?;
         stream
             .write_all(b"{\"kind\":\"development-hello\",\"credential\":\"pixelgame-devtools\",\"worldId\":\"map_20260731_121503\"}\n")
             .and_then(|_| stream.flush())
-            .map_err(|error| format!("无法发送工具握手：{error}"))?;
+            .map_err(|error| format!("Could not send the dev tools handshake: {error}"))?;
         let session = read_server_line(&mut stream)?;
         if !session.contains("development-session") {
-            return Err(format!("服务拒绝了开发工具连接：{session}"));
+            return Err(format!("The server rejected the dev tools connection: {session}"));
         }
         let _map = read_server_line(&mut stream)?;
         stream
             .write_all(body.as_bytes())
             .and_then(|_| stream.flush())
-            .map_err(|error| format!("无法发送命令：{error}"))?;
+            .map_err(|error| format!("Could not send the command: {error}"))?;
         let receipt = read_receipt(&mut stream)?;
         let _ = stream.shutdown(Shutdown::Both);
         if receipt.contains("\"type\":\"error\"") {
@@ -223,17 +333,17 @@ mod app {
 
     fn command_error(reply: &str) -> String {
         if reply.contains("activity_not_running") {
-            "请先使用「启动未知进攻」，等活动开始后再进入下一阶段。".to_string()
+            "Use \"Start Unknown Assault\" first, then wait for the activity to begin before advancing the phase.".to_string()
         } else if reply.contains("activity_phase_pending") {
-            "阶段切换已在倒计时。".to_string()
+            "A phase change is already counting down.".to_string()
         } else if reply.contains("activity_phase_finished") {
-            "活动已经没有下一阶段。".to_string()
+            "This activity has no additional phases.".to_string()
         } else if reply.contains("activity_already_pending") {
-            "未知进攻已在倒计时或已经开始。".to_string()
+            "The Unknown Assault is already counting down or has started.".to_string()
         } else if reply.contains("bad_camera") {
-            "摄像机数值无效。高度 0.2 到 40，仰角 -85 到 85，偏移 -30 到 30。".to_string()
+            "Invalid camera values. Height must be 0.2 to 40, pitch -85 to 85, and offsets -30 to 30.".to_string()
         } else {
-            format!("服务器未接受命令：{reply}")
+            format!("The server rejected the command: {reply}")
         }
     }
 
@@ -248,25 +358,32 @@ mod app {
             .split("\"phase\":\"")
             .nth(1)
             .and_then(|rest| rest.split('"').next())
-            .unwrap_or("下一阶段");
-        Ok(format!("10 秒后进入{label}。"))
+            .map(|phase| match phase {
+                "phase.buildUp" => "Build Phase",
+                "phase.assault" => "Assault Phase",
+                "phase.resolution" => "Resolution Phase",
+                "phase.freeForAll" => "Free-for-All",
+                _ => "next phase",
+            })
+            .unwrap_or("next phase");
+        Ok(format!("Entering {label} in 10 seconds."))
     }
 
     fn read_number(index: usize) -> Result<f32, String> {
         let hwnd = CAMERA_EDITS[index].load(Ordering::Relaxed);
         if hwnd == 0 {
-            return Err("摄像机输入框尚未准备好。".to_string());
+            return Err("The camera input is not ready yet.".to_string());
         }
         let mut buf = [0u16; 64];
         let count = unsafe { GetWindowTextW(hwnd, buf.as_mut_ptr(), buf.len() as i32) };
         if count <= 0 {
-            return Err("请填写全部四个摄像机数值。".to_string());
+            return Err("Enter all four camera values.".to_string());
         }
         let text = String::from_utf16_lossy(&buf[..count as usize])
             .trim()
             .replace(',', ".");
         text.parse::<f32>()
-            .map_err(|_| format!("无法识别数字：{text}"))
+            .map_err(|_| format!("Invalid number: {text}"))
     }
 
     fn apply_camera() -> Result<(), String> {
@@ -289,11 +406,13 @@ mod app {
                 Ok(0) => break,
                 Ok(_) if byte[0] == b'\n' => break,
                 Ok(_) => line.push(byte[0]),
-                Err(error) => return Err(format!("读取服务器确认失败：{error}")),
+                Err(error) => {
+                    return Err(format!("Could not read the server confirmation: {error}"))
+                }
             }
         }
         if line.is_empty() {
-            return Err("服务器未返回活动启动确认。".to_string());
+            return Err("The server did not confirm the activity start.".to_string());
         }
         Ok(String::from_utf8_lossy(&line).trim().to_string())
     }
@@ -310,7 +429,7 @@ mod app {
                 return Ok(line);
             }
         }
-        Err("服务器未返回确认。".to_string())
+        Err("The server did not return a confirmation.".to_string())
     }
 
     fn show_result(hwnd: Hwnd, title: &str, body: String, error: bool) {
@@ -341,11 +460,11 @@ mod app {
                 ID_RESTART => match restart_server() {
                     Ok(()) => show_result(
                         hwnd,
-                        "PixelGame 开发工具",
-                        "本地服务已重启，并使用全新的地图会话。".to_string(),
+                        "PixelGame Dev Tools",
+                        "The local server restarted with a fresh map session.".to_string(),
                         false,
                     ),
-                    Err(error) => show_result(hwnd, "PixelGame 开发工具", error, true),
+                    Err(error) => show_result(hwnd, "PixelGame Dev Tools", error, true),
                 },
                 ID_CLEAR => match install_root().and_then(|root| {
                     stop_server();
@@ -353,43 +472,58 @@ mod app {
                 }) {
                     Ok(()) => show_result(
                         hwnd,
-                        "PixelGame 开发工具",
-                        "已停止本地服务并清空本次地图会话数据。点击“重启本地服务”创建新地图。"
-                            .to_string(),
+                        "PixelGame Dev Tools",
+                        "The local server has stopped and the current map session data has been cleared. Click \"Restart Local Server\" to create a new map.".to_string(),
                         false,
                     ),
-                    Err(error) => show_result(hwnd, "PixelGame 开发工具", error, true),
+                    Err(error) => show_result(hwnd, "PixelGame Dev Tools", error, true),
                 },
                 ID_START_ACTIVITY => match start_activity() {
                     Ok(()) => show_result(
                         hwnd,
-                        "PixelGame 开发工具",
-                        "已向全图发送预警：未知进攻将在 10 秒后开始。".to_string(),
+                        "PixelGame Dev Tools",
+                        "A map-wide warning was sent: Unknown Assault begins in 10 seconds."
+                            .to_string(),
                         false,
                     ),
-                    Err(error) => show_result(hwnd, "PixelGame 开发工具", error, true),
+                    Err(error) => show_result(hwnd, "PixelGame Dev Tools", error, true),
                 },
                 ID_ADVANCE_PHASE => match advance_phase() {
-                    Ok(message) => show_result(hwnd, "PixelGame 开发工具", message, false),
-                    Err(error) => show_result(hwnd, "PixelGame 开发工具", error, true),
+                    Ok(message) => show_result(hwnd, "PixelGame Dev Tools", message, false),
+                    Err(error) => show_result(hwnd, "PixelGame Dev Tools", error, true),
                 },
                 ID_APPLY_CAMERA => match apply_camera() {
                     Ok(()) => show_result(
                         hwnd,
-                        "PixelGame 开发工具",
-                        "已把摄像机设置发给当前连接的玩家。".to_string(),
+                        "PixelGame Dev Tools",
+                        "The camera settings were sent to all connected players.".to_string(),
                         false,
                     ),
-                    Err(error) => show_result(hwnd, "PixelGame 开发工具", error, true),
+                    Err(error) => show_result(hwnd, "PixelGame Dev Tools", error, true),
                 },
                 ID_OPEN_SERVER => {
                     if let Err(error) = install_root().and_then(|root| open_server(&root)) {
-                        show_result(hwnd, "PixelGame 开发工具", error, true);
+                        show_result(hwnd, "PixelGame Dev Tools", error, true);
                     }
                 }
                 ID_OPEN_CLIENT => {
                     if let Err(error) = open_client() {
-                        show_result(hwnd, "PixelGame 开发工具", error, true);
+                        show_result(hwnd, "PixelGame Dev Tools", error, true);
+                    }
+                }
+                ID_OPEN_MOON_CLIENT => {
+                    if let Err(error) = open_moon_client() {
+                        show_result(hwnd, "PixelGame Dev Tools", error, true);
+                    }
+                }
+                ID_OPEN_FLAT_SERVER => {
+                    if let Err(error) = open_flat_server() {
+                        show_result(hwnd, "PixelGame Dev Tools", error, true);
+                    }
+                }
+                ID_OPEN_FLAT_CLIENT => {
+                    if let Err(error) = open_flat_client() {
+                        show_result(hwnd, "PixelGame Dev Tools", error, true);
                     }
                 }
                 _ => {}
@@ -420,7 +554,7 @@ mod app {
                 class_name: class_name.as_ptr(),
             };
             RegisterClassW(&class);
-            let title = wide("PixelGame 开发工具");
+            let title = wide("PixelGame Dev Tools");
             let window = CreateWindowExW(
                 0,
                 class_name.as_ptr(),
@@ -429,14 +563,15 @@ mod app {
                 300,
                 180,
                 540,
-                700,
+                800,
                 0,
                 0,
                 instance,
                 core::ptr::null(),
             );
-            let label =
-                wide("唯一开发入口：固定地图 map_20260731_121503。先开服务端，再开客户端。");
+            let label = wide(
+                "Development entry point: fixed map map_20260731_121503. Open the server, then the client.",
+            );
             CreateWindowExW(
                 0,
                 wide("STATIC").as_ptr(),
@@ -454,7 +589,7 @@ mod app {
             CreateWindowExW(
                 0,
                 wide("BUTTON").as_ptr(),
-                wide("重启本地服务").as_ptr(),
+                wide("Restart Local Server").as_ptr(),
                 WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
                 26,
                 132,
@@ -468,7 +603,7 @@ mod app {
             CreateWindowExW(
                 0,
                 wide("BUTTON").as_ptr(),
-                wide("清空地图数据").as_ptr(),
+                wide("Clear Map Data").as_ptr(),
                 WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
                 236,
                 132,
@@ -482,7 +617,7 @@ mod app {
             CreateWindowExW(
                 0,
                 wide("BUTTON").as_ptr(),
-                wide("启动未知进攻（10 秒）").as_ptr(),
+                wide("Start Unknown Assault (10 sec)").as_ptr(),
                 WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
                 26,
                 186,
@@ -496,7 +631,7 @@ mod app {
             CreateWindowExW(
                 0,
                 wide("BUTTON").as_ptr(),
-                wide("活动下阶段开始").as_ptr(),
+                wide("Advance Activity Phase").as_ptr(),
                 WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
                 26,
                 230,
@@ -510,7 +645,7 @@ mod app {
             CreateWindowExW(
                 0,
                 wide("STATIC").as_ptr(),
-                wide("摄像机").as_ptr(),
+                wide("Camera").as_ptr(),
                 WS_CHILD | WS_VISIBLE,
                 26,
                 278,
@@ -524,7 +659,7 @@ mod app {
             CreateWindowExW(
                 0,
                 wide("STATIC").as_ptr(),
-                wide("高度（格）").as_ptr(),
+                wide("Height (tiles)").as_ptr(),
                 WS_CHILD | WS_VISIBLE,
                 26,
                 304,
@@ -538,7 +673,7 @@ mod app {
             CreateWindowExW(
                 0,
                 wide("STATIC").as_ptr(),
-                wide("仰角（度，负数为俯视）").as_ptr(),
+                wide("Pitch (degrees; negative looks down)").as_ptr(),
                 WS_CHILD | WS_VISIBLE,
                 262,
                 304,
@@ -580,7 +715,7 @@ mod app {
             CreateWindowExW(
                 0,
                 wide("STATIC").as_ptr(),
-                wide("水平偏移（格）").as_ptr(),
+                wide("Horizontal offset (tiles)").as_ptr(),
                 WS_CHILD | WS_VISIBLE,
                 26,
                 362,
@@ -594,7 +729,7 @@ mod app {
             CreateWindowExW(
                 0,
                 wide("STATIC").as_ptr(),
-                wide("前后偏移（格，正数在后方）").as_ptr(),
+                wide("Depth offset (tiles; positive is behind)").as_ptr(),
                 WS_CHILD | WS_VISIBLE,
                 262,
                 362,
@@ -640,7 +775,7 @@ mod app {
             CreateWindowExW(
                 0,
                 wide("BUTTON").as_ptr(),
-                wide("应用摄像机").as_ptr(),
+                wide("Apply Camera Settings").as_ptr(),
                 WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
                 26,
                 424,
@@ -651,7 +786,7 @@ mod app {
                 instance,
                 core::ptr::null(),
             );
-            let hint = wide("下阶段开始会倒计时 10 秒，然后进入建造、进攻、结算或自由混战中的下一个阶段。摄像机只改变已连接玩家的画面。清空会停止服务。");
+            let hint = wide("Advancing starts a 10-second countdown, then enters the next Build, Assault, Resolution, or Free-for-All phase. Camera settings affect connected players only. Clearing data stops the server.");
             CreateWindowExW(
                 0,
                 wide("STATIC").as_ptr(),
@@ -669,7 +804,7 @@ mod app {
             CreateWindowExW(
                 0,
                 wide("BUTTON").as_ptr(),
-                wide("打开服务端").as_ptr(),
+                wide("Open Server").as_ptr(),
                 WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
                 26,
                 78,
@@ -683,7 +818,7 @@ mod app {
             CreateWindowExW(
                 0,
                 wide("BUTTON").as_ptr(),
-                wide("打开客户端").as_ptr(),
+                wide("Open Client").as_ptr(),
                 WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
                 236,
                 78,
@@ -691,6 +826,76 @@ mod app {
                 44,
                 window,
                 ID_OPEN_CLIENT as Hmenu,
+                instance,
+                core::ptr::null(),
+            );
+            CreateWindowExW(
+                0,
+                wide("BUTTON").as_ptr(),
+                wide("Open Spherical Map Client").as_ptr(),
+                WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
+                26,
+                556,
+                470,
+                40,
+                window,
+                ID_OPEN_MOON_CLIENT as Hmenu,
+                instance,
+                core::ptr::null(),
+            );
+            CreateWindowExW(
+                0,
+                wide("STATIC").as_ptr(),
+                wide("Spherical moon test scene: client only, no server needed. WASD, Shift, Q/E, Tab, 1-5.").as_ptr(),
+                WS_CHILD | WS_VISIBLE,
+                26,
+                604,
+                470,
+                36,
+                window,
+                0,
+                instance,
+                core::ptr::null(),
+            );
+            CreateWindowExW(
+                0,
+                wide("BUTTON").as_ptr(),
+                wide("Open Flat World Server").as_ptr(),
+                WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
+                26,
+                650,
+                230,
+                40,
+                window,
+                ID_OPEN_FLAT_SERVER as Hmenu,
+                instance,
+                core::ptr::null(),
+            );
+            CreateWindowExW(
+                0,
+                wide("BUTTON").as_ptr(),
+                wide("Open Flat World Client").as_ptr(),
+                WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
+                266,
+                650,
+                230,
+                40,
+                window,
+                ID_OPEN_FLAT_CLIENT as Hmenu,
+                instance,
+                core::ptr::null(),
+            );
+            CreateWindowExW(
+                0,
+                wide("STATIC").as_ptr(),
+                wide("Flat 10 km world: its own server (port 17661). Open the flat server, then the flat client.").as_ptr(),
+                WS_CHILD | WS_VISIBLE,
+                26,
+                698,
+                470,
+                36,
+                window,
+                0,
                 instance,
                 core::ptr::null(),
             );

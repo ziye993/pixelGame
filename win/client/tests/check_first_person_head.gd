@@ -36,16 +36,26 @@ func run() -> void:
 		push_error("Local head triangles were not removed")
 		quit(1)
 		return
+	# The camera sits at the rendered head: it must track the body, stay near
+	# the nominal eye, and not shake vertically with the walk cycle.
 	view.set_local_player_motion(Vector2(0, 1))
+	var last_height := -1.0
 	for frame in 30:
 		view.place(Vector3(10, 0, 10 + frame * 0.1))
 		await process_frame
 		view._process(0.0)
 		var camera: Camera3D = view.get_node("TEMPORARY_CAMERA")
-		var expected := Vector3(10, view.player_height() * 0.9, 10 + frame * 0.1 + view.FIRST_PERSON_CAMERA_FORWARD)
-		if camera.global_position.distance_to(expected) > 0.001:
-			push_error("Visual bone motion moved the gameplay camera")
+		# Under the body hold the eye is lowered toward the held gun by first_person_eye_drop.
+		var drop: float = view.first_person_eye_drop if view.first_person_body_hold else 0.0
+		var nominal := Vector3(10, view.player_height() * 0.9 - drop, 10 + frame * 0.1)
+		if Vector2(camera.global_position.x - nominal.x, camera.global_position.z - nominal.z).length() > 0.35 or absf(camera.global_position.y - nominal.y) > 0.3:
+			push_error("First-person camera left the rendered head: %s vs %s" % [camera.global_position, nominal])
 			quit(1)
 			return
+		if last_height >= 0.0 and frame > 5 and absf(camera.global_position.y - last_height) > 0.03:
+			push_error("First-person camera shook vertically with the gait")
+			quit(1)
+			return
+		last_height = camera.global_position.y
 	print("FIRST_PERSON_HEAD_OK removed_indices=", removed)
 	quit(0)

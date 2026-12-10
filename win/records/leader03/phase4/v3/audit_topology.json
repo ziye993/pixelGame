@@ -1,0 +1,259 @@
+{
+ "objects_before_import": [],
+ "objects": [
+  {
+   "name": "Icosphere",
+   "type": "MESH",
+   "parent": null,
+   "hidden": false
+  },
+  {
+   "name": "Leader03_armature",
+   "type": "ARMATURE",
+   "parent": null,
+   "hidden": false
+  },
+  {
+   "name": "LP_belt_gear_16",
+   "type": "MESH",
+   "parent": "Leader03_armature",
+   "hidden": false
+  },
+  {
+   "name": "LP_belt_gear_19",
+   "type": "MESH",
+   "parent": "Leader03_armature",
+   "hidden": false
+  },
+  {
+   "name": "LP_belt_gear_27",
+   "type": "MESH",
+   "parent": "Leader03_armature",
+   "hidden": false
+  },
+  {
+   "name": "LP_belt_gear_48",
+   "type": "MESH",
+   "parent": "Leader03_armature",
+   "hidden": false
+  },
+  {
+   "name": "LP_body",
+   "type": "MESH",
+   "parent": "Leader03_armature",
+   "hidden": false
+  },
+  {
+   "name": "LP_cape",
+   "type": "MESH",
+   "parent": "Leader03_armature",
+   "hidden": false
+  },
+  {
+   "name": "LP_goggles",
+   "type": "MESH",
+   "parent": "Leader03_armature",
+   "hidden": false
+  },
+  {
+   "name": "LP_hair",
+   "type": "MESH",
+   "parent": "Leader03_armature",
+   "hidden": false
+  },
+  {
+   "name": "LP_hand_L",
+   "type": "MESH",
+   "parent": "Leader03_armature",
+   "hidden": false
+  },
+  {
+   "name": "LP_hand_R",
+   "type": "MESH",
+   "parent": "Leader03_armature",
+   "hidden": false
+  },
+  {
+   "name": "LP_head",
+   "type": "MESH",
+   "parent": "Leader03_armature",
+   "hidden": false
+  },
+  {
+   "name": "LP_knee_pads_18",
+   "type": "MESH",
+   "parent": "Leader03_armature",
+   "hidden": false
+  },
+  {
+   "name": "LP_knee_pads_20",
+   "type": "MESH",
+   "parent": "Leader03_armature",
+   "hidden": false
+  },
+  {
+   "name": "LP_scarf",
+   "type": "MESH",
+   "parent": "Leader03_armature",
+   "hidden": false
+  },
+  {
+   "name": "LP_thigh_gear_21",
+   "type": "MESH",
+   "parent": "Leader03_armature",
+   "hidden": false
+  },
+  {
+   "name": "LP_thigh_gear_31",
+   "type": "MESH",
+   "parent": "Leader03_armature",
+   "hidden": false
+  }
+ ],
+ "topology_welded": {
+  "verts_raw": 13488,
+  "verts_welded": 5482,
+  "faces": 11000,
+  "nonmanifold_edges": 0,
+  "boundary_edges": 0,
+  "islands": 1,
+  "islands_top": [
+   {
+    "verts": 5482,
+    "z": [
+     -0.0,
+     1.504
+    ],
+    "x": [
+     -0.428,
+     0.434
+    ],
+    "y": [
+     -0.237,
+     0.133
+    ]
+   }
+  ],
+  "valence_hist": {
+   "3": 91,
+   "4": 610,
+   "5": 1358,
+   "6": 1586,
+   "7": 1066,
+   "8": 513,
+   "9": 193,
+   "10": 44,
+   "11": 15,
+   "12": 5,
+   "13": 1
+  },
+  "degenerate_faces": 0,
+  "edge_len_p5_p50_p95_mm": [
+   9.09,
+   23.48,
+   53.56
+  ],
+  "faces_with_backfacing_neighbor_within_3mm": 17
+ },
+ "joint_weights": {
+  "LeftArm": {
+   "verts_r6cm": 76,
+   "blended_share": 0.368,
+   "dominant": {
+    "mixamorig:LeftArm": 48,
+    "mixamorig:LeftShoulder": 28
+   }
+  },
+  "LeftForeArm": {
+   "verts_r6cm": 85,
+   "blended_share": 0.341,
+   "dominant": {
+    "mixamorig:LeftForeArm": 45,
+    "mixamorig:LeftArm": 40
+   }
+  },
+  "LeftHand": {
+   "verts_r6cm": 71,
+   "blended_share": 0.0,
+   "dominant": {
+    "mixamorig:LeftForeArm": 71
+   }
+  },
+  "RightArm": {
+   "verts_r6cm": 129,
+   "blended_share": 0.364,
+   "dominant": {
+    "mixamorig:RightArm": 75,
+    "mixamorig:RightShoulder": 54
+   }
+  },
+  "RightForeArm": {
+   "verts_r6cm": 90,
+   "blended_share": 0.567,
+   "dominant": {
+    "mixamorig:RightForeArm": 58,
+    "mixamorig:RightArm": 32
+   }
+  },
+  "RightHand": {
+   "verts_r6cm": 51,
+   "blended_share": 0.0,
+   "dominant": {
+    "mixamorig:RightForeArm": 51
+   }
+  },
+  "LeftUpLeg": {
+   "verts_r6cm": 0,
+   "blended_share": 0.0,
+   "dominant": {}
+  },
+  "LeftLeg": {
+   "verts_r6cm": 156,
+   "blended_share": 0.833,
+   "dominant": {
+    "mixamorig:LeftLeg": 98,
+    "mixamorig:LeftUpLeg": 58
+   }
+  },
+  "LeftFoot": {
+   "verts_r6cm": 0,
+   "blended_share": 0.0,
+   "dominant": {}
+  },
+  "RightUpLeg": {
+   "verts_r6cm": 0,
+   "blended_share": 0.0,
+   "dominant": {}
+  },
+  "RightLeg": {
+   "verts_r6cm": 69,
+   "blended_share": 0.783,
+   "dominant": {
+    "mixamorig:RightLeg": 55,
+    "mixamorig:RightUpLeg": 14
+   }
+  },
+  "RightFoot": {
+   "verts_r6cm": 0,
+   "blended_share": 0.0,
+   "dominant": {}
+  },
+  "Neck": {
+   "verts_r6cm": 24,
+   "blended_share": 0.708,
+   "dominant": {
+    "mixamorig:Neck": 22,
+    "mixamorig:Spine2": 2
+   }
+  },
+  "Spine1": {
+   "verts_r6cm": 0,
+   "blended_share": 0.0,
+   "dominant": {}
+  }
+ },
+ "extra_bone_regions_w>0.3": {},
+ "weight_leak_verts(w>0.25, far from bone)": {
+  "mixamorig:LeftUpLeg": 5
+ }
+}

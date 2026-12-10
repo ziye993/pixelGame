@@ -29,6 +29,14 @@ use crate::{
 // Local-development cadence only. Production scheduling remains governed by
 // the activity clock; the dev tool intentionally starts much faster.
 const ACTIVITY_WARNING_SECONDS: u64 = 10;
+/// Above this many monsters the full activity snapshot (every monster, every
+/// structure) goes out on every third 60 Hz tick, 20 Hz, instead of every tick.
+/// The ticks in between carry `activitySuperseded`, so clients keep the last
+/// snapshot and keep extrapolating monster motion. At 330 monsters a snapshot is
+/// ~190 KB: 60 Hz was ~11 MB/s per client and more JSON than a client can parse
+/// while rendering; this also saves the server two of every three snapshot
+/// clones and serialisations (Client-Trusted Architecture: less server work).
+const CROWDED_ACTIVITY_MONSTERS: usize = 60;
 
 fn camera_value(parsed: &Value, key: &str, min: f64, max: f64) -> Option<f64> {
     let value = parsed.get(key)?.as_f64()?;
@@ -157,6 +165,7 @@ pub fn handle_hello(line: &str, pose: &AuthoritativePose) -> DevReply {
         climb: 0,
         running: false,
         head_level: 0,
+        skin: -1,
         hp: 100,
         alive: true,
         shop_id: None,
@@ -334,10 +343,11 @@ pub fn serve_slice(
                     // when the warning ends, the landed ship and the first
                     // supply package arrive together and construction is live.
                     let (width, height, active_players) = live.slice.activity_arena();
+                    let origin = live.slice.activity_origin();
                     let candidates = live.slice.activity_candidates();
                     let mut activity = PlanetDefenseActivity::new();
                     activity.enable_developer_build_mode();
-                    activity.configure_ship(width, height, active_players);
+                    activity.place_ship_in(origin, width, height, active_players, ship_seed(), |x, y| live.slice.placeable_ground(x, y));
                     activity.assign_guardians(candidates);
                     live.activity = Some(activity);
                     live.activity_started_at =
@@ -388,7 +398,8 @@ pub fn serve_slice(
                             .collect();
                         let line = json!({
                             "type": "activityPhaseAdvanced",
-                            "text": format!("已进入{label}"),
+                            "textKey": "activity.phase.entered",
+                            "phaseKey": label,
                         })
                         .to_string();
                         let lines: Vec<(String, String)> = targets
@@ -548,7 +559,16 @@ pub fn serve_slice(
                 if restore_shops {
                     live.slice.activity_restore_shops();
                 }
-                let activity_view = live.activity.as_ref().map(PlanetDefenseActivity::view);
+                let crowded = live
+                    .activity
+                    .as_ref()
+                    .is_some_and(|activity| activity.monster_count() > CROWDED_ACTIVITY_MONSTERS);
+                let activity_superseded = crowded && next_tick % 3 != 0;
+                let activity_view = if activity_superseded {
+                    None
+                } else {
+                    live.activity.as_ref().map(PlanetDefenseActivity::view)
+                };
                 let Live { slice, senders, .. } = &mut *live;
                 let loop_started = Instant::now();
                 slice
@@ -572,7 +592,7 @@ pub fn serve_slice(
                     slice.publish_motion()
                 };
                 let stamp_started = publish_started.map(|_| Instant::now());
-                let seq_lines = stamp_lines(slice, &packets, activity_view.as_ref());
+                let seq_lines = stamp_lines(slice, &packets, activity_view.as_ref(), activity_superseded);
                 let publication = publish_started.zip(stamp_started).map(|(publish, stamp)| {
                     (stamp.duration_since(publish).as_nanos(), stamp.elapsed().as_nanos())
                 });
@@ -619,6 +639,7 @@ pub fn serve_slice(
                 .as_ref()
                 .map(PlanetDefenseActivity::view)
                 .as_ref(),
+            false,
         );
         let senders: Vec<(String, mpsc::SyncSender<String>)> = live
             .senders
@@ -665,9 +686,19 @@ fn stamp_lines(
     slice: &crate::slice::Slice,
     packets: &[crate::ViewPacket],
     activity: Option<&crate::ActivityView>,
+    activity_superseded: bool,
 ) -> Vec<(String, String)> {
     let shared = (packets.len() > 1).then(|| SharedViewFields::new(slice, packets, activity));
-    stamp_lines_with_fields(slice, packets, activity, shared.as_ref())
+    let mut lines = stamp_lines_with_fields(slice, packets, activity, shared.as_ref());
+    if activity_superseded {
+        // Between full snapshots: tell the client to keep its last activity state.
+        for (_, line) in &mut lines {
+            if line.starts_with('{') && line.len() > 2 {
+                line.insert_str(1, "\"activitySuperseded\":true,");
+            }
+        }
+    }
+    lines
 }
 
 struct SharedResources {
@@ -687,8 +718,11 @@ impl SharedViewFields {
         packets: &[crate::ViewPacket],
         activity: Option<&crate::ActivityView>,
     ) -> Self {
+        // A baked world's no-fog view is per-viewer (radius-limited), so it is
+        // never shared between viewers.
         let resources = packets
             .iter()
+            .filter(|_| slice.baked_world().is_none())
             .find(|packet| slice.show_world_without_fog(&packet.viewer_id))
             .map(|packet| SharedResources {
                 cells: raw_snapshot_value(json!(slice.visible_cells(&packet.viewer_id))),
@@ -846,7 +880,7 @@ fn stamp_lines_with_fields(
                     let weapon = match body.active_slot {
                         1 => body.primary.clone(),
                         2 => body.secondary.clone(),
-                        _ => "knife".to_string(),
+                        _ => crate::slice::melee_weapon(body).to_string(),
                     };
                     object.insert(
                         "viewerPhase".to_string(),
@@ -1083,6 +1117,12 @@ fn activity_action(
                         .and_then(Value::as_u64)
                         .ok_or("bad_message")?;
                     activity.attack_structure(player_id, &ids, structure_id)
+                }
+                // RTS command mode: queued moves, patrol, and moves that idle on arrival.
+                "queueMove" => activity.queue_monster_move(player_id, &ids, x, y),
+                "patrol" => activity.patrol_monsters(player_id, &ids, x, y),
+                _ if message.get("idle").and_then(Value::as_bool) == Some(true) => {
+                    activity.move_monsters_then_idle(player_id, &ids, x, y)
                 }
                 _ => activity.command_monsters(player_id, &ids, x, y),
             }
@@ -1436,6 +1476,7 @@ fn client_session(
     if quick_play {
         let mut live = live.lock().expect("slice");
         let (width, height, players) = live.slice.activity_arena();
+        let origin = live.slice.activity_origin();
         if live
             .activity
             .as_ref()
@@ -1443,10 +1484,8 @@ fn client_session(
         {
             let mut activity = PlanetDefenseActivity::new();
             activity.enable_developer_build_mode();
-            activity.configure_ship(width, height, players);
+            activity.place_ship_in(origin, width, height, players, ship_seed(), |x, y| live.slice.placeable_ground(x, y));
             activity.advance_to(crate::PREPARE_MS);
-            activity.developer_seed_monster_showcase();
-            activity.developer_seed_structure_showcase(|x, y| live.slice.placeable_ground(x, y));
             live.activity = Some(activity);
             live.activity_started_at =
                 Some(Instant::now() - Duration::from_millis(crate::PREPARE_MS));
@@ -1454,15 +1493,22 @@ fn client_session(
             live.activity_warning_until = None;
             live.activity_phase_jump_at = None;
         }
-        if let Some(activity) = live.activity.as_mut() {
-            activity.developer_enter_engineer(&player_id);
-        }
         live.slice.set_ceasefire(false);
         live.slice.activity_exit_guardian(&player_id);
         live.slice
-            .activity_revive(&player_id, width as i32 / 2, height as i32 / 2);
-        live.slice
-            .activity_apply_profession(&player_id, Profession::Engineer);
+            .activity_revive(&player_id, origin.0 + width / 2, origin.1 + height / 2);
+        // Local dev enters as the Guardian of every faction, for testing monster command:
+        // a starting squad holds beside the guardian's spawn, and the normal spawn timers
+        // keep adding this guardian's monsters from their pads.
+        let state = &mut *live;
+        let spawn = state.activity.as_mut().and_then(|activity| {
+            activity.assign_guardians(vec![player_id.clone()]);
+            activity.developer_seed_guardian_squad(&player_id, |x, y| state.slice.placeable_ground(x, y));
+            activity.guardian_spawn(&player_id)
+        });
+        if let Some((x, y)) = spawn {
+            live.slice.activity_enter_guardian(&player_id, x, y);
+        }
         live.slice.mark_view_stale(&player_id);
     }
     if write_line(&mut stream, &map_line).is_err() {
@@ -1521,8 +1567,8 @@ fn client_session(
                                     json!({
                                         "type": "activityWarning",
                                         "seconds": ACTIVITY_WARNING_SECONDS,
-                                        "text": "未知进攻将在 %d 秒后开始",
-                                        "done": "未知进攻即将开始…",
+                                        "textKey": "activity.warning.unknownAssault",
+                                        "doneKey": "activity.warning.unknownAssaultDone",
                                     })
                                     .to_string(),
                                 )
@@ -1582,8 +1628,9 @@ fn client_session(
                                 let warning = json!({
                                     "type": "activityWarning",
                                     "seconds": ACTIVITY_WARNING_SECONDS,
-                                    "text": format!("活动将在 %d 秒后进入{label}"),
-                                    "done": format!("即将进入{label}…"),
+                                    "textKey": "activity.warning.enterPhase",
+                                    "doneKey": "activity.warning.enterPhaseDone",
+                                    "phaseKey": label,
                                 })
                                 .to_string();
                                 let targets: Vec<(String, mpsc::SyncSender<String>)> = live
@@ -1918,7 +1965,7 @@ fn client_session(
                                 }
                                 let packets = live.slice.publish();
                                 let view = live.activity.as_ref().map(PlanetDefenseActivity::view);
-                                let lines = stamp_lines(&live.slice, &packets, view.as_ref());
+                                let lines = stamp_lines(&live.slice, &packets, view.as_ref(), false);
                                 let targets: Vec<(String, mpsc::SyncSender<String>)> = live
                                     .senders
                                     .iter()
@@ -1982,6 +2029,7 @@ fn client_session(
                                                     .as_ref()
                                                     .map(PlanetDefenseActivity::view)
                                                     .as_ref(),
+                                                false,
                                             );
                                             let targets: Vec<(String, mpsc::SyncSender<String>)> =
                                                 live.senders
@@ -2279,12 +2327,12 @@ mod tests {
             for packets in [&full, &delta] {
                 for activity in [None, Some(&view)] {
                     assert_eq!(
-                        stamp_lines(&slice, packets, activity),
+                        stamp_lines(&slice, packets, activity, false),
                         stamp_lines_with_fields(&slice, packets, activity, None)
                     );
                 }
             }
-            let lines = stamp_lines(&slice, &full, Some(&view));
+            let lines = stamp_lines(&slice, &full, Some(&view), false);
             let snapshot = |id: &str| -> Value {
                 let (_, line) = lines.iter().find(|(viewer, _)| viewer == id).unwrap();
                 serde_json::from_str(line).unwrap()
@@ -2333,7 +2381,12 @@ mod tests {
         let mut malformed = core.clone();
         malformed.json = "{bad".into();
         let packets = [core, malformed];
-        let stamped = stamp_lines(&slice, &packets, None);
+        let stamped = stamp_lines(&slice, &packets, None, false);
+        let superseded = stamp_lines(&slice, &packets, None, true);
+        for (_, line) in superseded.iter().filter(|(_, line)| line.starts_with('{') && line.len() > 2) {
+            let value: Value = serde_json::from_str(line).expect("a superseded line is still JSON");
+            assert_eq!(value["activitySuperseded"], true);
+        }
         assert_eq!(stamped, stamp_lines_with_fields(&slice, &packets, None, None));
         let object: Value = serde_json::from_str(&stamped[0].1).unwrap();
         assert_eq!(object["cells"], json!([]));
@@ -2621,4 +2674,13 @@ mod tests {
         assert_eq!(at_tick.gameplay(), slice.gameplay());
         assert!(crate::slice::replay_through_tick(&dir, "map_test", 0).is_err());
     }
+}
+
+/// Fresh per-event seed for the landing site, so the ship does not always
+/// land in the same place.
+fn ship_seed() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_nanos() as u64)
+        .unwrap_or(0x9E37_79B9_7F4A_7C15)
 }

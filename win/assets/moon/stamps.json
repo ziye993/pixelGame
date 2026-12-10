@@ -1,0 +1,69 @@
+{
+  "comment": "Hand-placed edits applied after base noise. dir is any vector (normalised by the bake). Plateaus are flattened exactly onto their tangent plane so a site chart is truly planar.",
+  "plateaus": [
+    {
+      "id": "site_alpha",
+      "kind": "strategic",
+      "dir": [
+        0.18,
+        0.22,
+        1.0
+      ],
+      "radius_m": 75.0,
+      "blend_m": 70.0,
+      "height_m": 14.0
+    },
+    {
+      "id": "site_beta",
+      "kind": "strategic",
+      "dir": [
+        1.0,
+        -0.35,
+        0.62
+      ],
+      "radius_m": 60.0,
+      "blend_m": 55.0,
+      "height_m": 9.0
+    }
+  ],
+  "mountains": [
+    {
+      "dir": [
+        0.05,
+        0.42,
+        1.0
+      ],
+      "radius_m": 260.0,
+      "height_m": 150.0
+    },
+    {
+      "dir": [
+        0.55,
+        0.05,
+        1.0
+      ],
+      "radius_m": 180.0,
+      "height_m": 95.0
+    },
+    {
+      "dir": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "radius_m": 480.0,
+      "height_m": 120.0
+    }
+  ],
+  "lakes": [
+    {
+      "dir": [
+        -0.25,
+        0.08,
+        1.0
+      ],
+      "radius_m": 150.0,
+      "depth_m": 22.0
+    }
+  ]
+}

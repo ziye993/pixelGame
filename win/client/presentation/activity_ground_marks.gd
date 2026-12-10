@@ -8,7 +8,7 @@ const FIRE_RADIUS := 0.75
 const FIRE_SEGMENTS := 48
 const FIRE_DETAIL_RADIUS := 16.0
 const FIRE_DETAIL_LIMIT := 6
-const VOXELS_PER_FIRE := 8
+const VOXELS_PER_FIRE := 13
 const BUILD_COLOR := Color("#6ecedc")
 const SERVICE_COLOR := Color("#edba71")
 const IMMUNITY_COLOR := Color("#93a9da")
@@ -41,6 +41,8 @@ var _immunity_half := -1.0
 var _attack_rects: Array = []
 var _attack_signature: Array = []
 var _fire_centers := PackedVector2Array()
+var _flame_holds := {}
+var _next_flame_release := 0
 var _detail_origin := Vector2.INF
 var _material := StandardMaterial3D.new()
 
@@ -48,6 +50,7 @@ var _material := StandardMaterial3D.new()
 func _ready() -> void:
 	_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_material.vertex_color_use_as_albedo = true
+	_material.vertex_color_is_srgb = RenderingServer.get_current_rendering_method() != "gl_compatibility"
 	_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_build_mark = _new_mark("ConstructionPerimeter", 0.027)
 	_service_mark = _new_mark("ServicePerimeter", 0.031)
@@ -129,9 +132,16 @@ func update_focus(focus: Vector2, in_field: bool, show_pvp: bool) -> void:
 		_build_mark.visible = absf(bound_distance - _build_half - 0.5) < 13.0
 		_service_mark.visible = in_field and offset.length_squared() < 7.0 * 7.0
 		_immunity_mark.visible = in_field and show_pvp and absf(bound_distance - _immunity_half) < 4.0
-	if _fire_centers.is_empty() or _detail_origin.distance_squared_to(focus) < 0.45 * 0.45:
+	var released := _next_flame_release > 0 and Time.get_ticks_msec() >= _next_flame_release
+	if _fire_centers.is_empty() or (_detail_origin.distance_squared_to(focus) < 0.45 * 0.45 and not released):
 		return
 	_update_fire_detail(focus)
+
+## Keeps one fire patch's flame voxels hidden until a fireball lands on it.
+## The perimeter outline (the hazard warning) is shown immediately as before.
+func hold_flames(center_milli: Vector2i, until_ms: int) -> void:
+	_flame_holds[center_milli] = until_ms
+	_detail_origin = Vector2.INF
 
 
 func show_attack_areas(rects: Array, kinds: Array = []) -> void:
@@ -212,8 +222,14 @@ func _rebuild_fire_outline() -> void:
 
 func _update_fire_detail(focus: Vector2) -> void:
 	_detail_origin = focus
+	var now := Time.get_ticks_msec()
+	_next_flame_release = 0
 	var nearby: Array[Vector2] = []
 	for center in _fire_centers:
+		var held := int(_flame_holds.get(Vector2i((center * 1000.0).round()), 0))
+		if held > now:
+			_next_flame_release = held if _next_flame_release == 0 else mini(_next_flame_release, held)
+			continue
 		if center.distance_squared_to(focus) < FIRE_DETAIL_RADIUS * FIRE_DETAIL_RADIUS:
 			nearby.append(center)
 	nearby.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_squared_to(focus) < b.distance_squared_to(focus))
@@ -241,20 +257,28 @@ func _update_fire_detail(focus: Vector2) -> void:
 
 
 func _write_fire_voxels(voxels: MultiMesh, start: int, at: Vector3) -> void:
+	# Four stacked cube columns (dark base, orange body, yellow tip) around one
+	# taller hot core, all cube-shaped so the fire matches the voxel world.
 	var twist := (at.x + 2.0 * at.z) * 1.7
 	for column in 4:
 		var dir := Vector2.from_angle(twist + float(column) * TAU / 4.0)
 		var base := at + Vector3(dir.x * 0.27, 0.0, dir.y * 0.27)
-		var phase := float(column) / 4.0 + twist
-		var index := start + column * 2
-		var length := 0.14 + float(column % 3) * 0.05
-		voxels.set_instance_transform(index, Transform3D(Basis.from_scale(Vector3(0.28, 0.12, 0.28)), base + Vector3.UP * 0.077))
+		var phase := fposmod(float(column) / 4.0 + twist, 1.0)
+		var index := start + column * 3
+		var body := 0.13 + float(column % 2) * 0.04
+		voxels.set_instance_transform(index, Transform3D(Basis.from_scale(Vector3(0.26, 0.10, 0.26)), base + Vector3.UP * 0.06))
 		voxels.set_instance_color(index, FIRE_DARK)
 		voxels.set_instance_custom_data(index, Color(0, 0, 0, 0))
-		voxels.set_instance_transform(index + 1, Transform3D(Basis.from_scale(Vector3(0.16, length, 0.16)), base + Vector3.UP * (0.135 + length * 0.5)))
-		voxels.set_instance_color(index + 1, FIRE_CORE.lerp(FIRE_TIP, float(column) / 4.0))
-		voxels.set_instance_custom_data(index + 1, Color(fposmod(phase, 1.0), 1, 0, 0))
-
+		voxels.set_instance_transform(index + 1, Transform3D(Basis.from_scale(Vector3.ONE * body), base + Vector3.UP * (0.11 + body * 0.5)))
+		voxels.set_instance_color(index + 1, FIRE_CORE)
+		voxels.set_instance_custom_data(index + 1, Color(phase, 0.7, 0, 0))
+		voxels.set_instance_transform(index + 2, Transform3D(Basis.from_scale(Vector3.ONE * 0.09), base + Vector3(dir.x * -0.03, 0.13 + body + 0.05, dir.y * -0.03)))
+		voxels.set_instance_color(index + 2, FIRE_TIP)
+		voxels.set_instance_custom_data(index + 2, Color(fposmod(phase + 0.37, 1.0), 1, 0, 0))
+	var core := start + 12
+	voxels.set_instance_transform(core, Transform3D(Basis.from_scale(Vector3.ONE * 0.2), at + Vector3.UP * 0.2))
+	voxels.set_instance_color(core, FIRE_TIP.lerp(FIRE_CORE, 0.35))
+	voxels.set_instance_custom_data(core, Color(fposmod(twist, 1.0), 1, 0, 0))
 
 func _square_dashes(edges: PackedVector3Array, rect: Rect2, length: float, gap: float, width: float) -> void:
 	var corners := [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]

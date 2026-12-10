@@ -1,19 +1,19 @@
-# PixDog 第十五批选服真值、预览语义与曳光分色验收
+# PixDog XV acceptance of genuine, preview semantics and trace colours
 
-2026-12-01 · Windows 开发客户端
+2026-12-01 . Windows Development Client
 
-## 本批改动
+## Change in instalment
 
-- **官方服务器列表真实状态（PD-UI-007）。** 官方行仍只使用已经配置的入口。在线人数和延迟没有服务端样本时显示「未知」，不再写成「— / —」或「— ms」。入口本身仍标「可进入」。说明文字继续写明人数和延迟还没有服务端数据。 [选服与预览专项](../client/tests/check_lobby_truth.gd)
-- **第三方服务器空态与禁用原因（PD-UI-008）。** 第三方页保留不可进入。说明只留标题和原因，「返回官方服务器」、Esc 第一次和官方标签都能回到官方行，且不会发出进入请求。再按一次 Esc 关闭列表，同样不连接。 [选服与预览专项](../client/tests/check_lobby_truth.gd)
-- **武器库预览语义和交互（PD-UI-010）。** 武器页主动作改为「预览武器，不改变开局装备」，状态改为「当前预览」「正在预览」「浏览武器」。列表仍只切换大厅预览，进场装备继续走原来的规则。没有做五名初见测试。 [选服与预览专项](../client/tests/check_lobby_truth.gd)
-- **特殊外观页的可用范围（PD-UI-012）。** 商店选中态改为「正在预览」，购买说明改为「购买未开放」，购买按钮保持禁用。价格仍写「价格待定」，不代表最终定价。没有新增购买或所有权数据。 [选服与预览专项](../client/tests/check_lobby_truth.gd)
-- **产品名与缺文件错误（PD-UI-002）。** 工程名和运行窗口标题为 PixDog，描述不再写 TEMPORARY。启动器缺文件时使用标题 PixDog，正文只写相对路径 `client/build/pixelgame-client-current-player.exe`，方便整段复制，不再带出本机绝对路径。16、32、48、256 图标没有新增，也没有重新导出客户端。 [选服与预览专项](../client/tests/check_lobby_truth.gd)
-- **曳光轨迹与枪族分色（PD-CMB-009）。** 没有枪族字段的弹丸使用同一中性色，不再按弹编号散列成青、粉、金。手枪、步枪、冲锋枪、狙击、霰弹和炮台在调用方提供枪族时各用固定芯色。现有快照没有枪族字段，实战曳光因此保持中性，弹道和数量上限没有改。没有做三视角各 20 发录帧。 [曳光与重击专项](../client/tests/check_lobby_truth.gd)
-- **活动暴击不另造标记（PD-CMB-016）。** 命中标记仍只按现有 50 点重击门槛。报告里即使带有暴击旗标，也不会另出暴击标记或把低于门槛的伤害提升成重击。协议里没有稳定暴击字段，没有加白芯琥珀标记。 [曳光与重击专项](../client/tests/check_lobby_truth.gd)
+- **The true status of the official server list (PD-UI-007). ** Official lines continue to use only the configured access points. The number of people online and delays without a service-end sample show "unknown" and no longer read "-/" or "-ms". The entrance itself is still marked "accessible". The narrative continues to indicate that data on the number of people and delays are not available for the service. [Selection and preview special] (../client/tests/check_lobby_truth.gd)
+- **The third-party server is empty and disabled (PD-UI-008). ** The third party page is not accessible. This means that only the title and reason are left, and that "Return to the official server", "Esc" and "Esc" will return to the official line for the first time and will not issue a request for entry. Press Esc to close the list again, also unconnected. [Selection and preview special] (../client/tests/check_lobby_truth.gd)
+- **Symmetrically previewed and interactive (PD-UI-010). ** The weapons page has been proactively changed to "prepare weapons without changing equipment" and the status has been changed to "current preview" to "prepare weapons". The list continues to change the lobby preview only, and the incoming equipment continues to follow the original rules. No five first-time tests were performed. [Selection and preview special] (../client/tests/check_lobby_truth.gd)
+- ** Scope of availability of special appearance pages (PD-UI-012). ** The shop selection is changed to "previewing" and the purchase instructions to "purchase unopen" and the purchase button is disabled. Prices remain "price to be determined" and do not represent final pricing. No new purchase or ownership data are available. [Selection and preview special] (../client/tests/check_lobby_truth.gd)
+- ** Product name and missing file error (PD-UI-002). ** Project name and running window name PixDog, description no longer TEMPORARY. Use the title PixDog when a file is missing in the starter, and only`client/build/pixelgame-client-current-player.exe`is written in the body text to facilitate reproduction of the entire section and no longer takes out the absolute path of the machine. No 16, 32, 48, 256 icons have been added or re-exported. [Selection and Preview Specialized] (../client/tests/check_lobby_truth.gd)
+- ** Racing orbital dissegregation from gun race (PD-CMB-009). ** The bulletballs with no gun race field are of the same neutral colour and are no longer bulked by the number of the bullet into blue, pink, gold. Pistols, rifles, sub-machine guns, snipers, shotguns and cannons are provided with a fixed core colour for each of the guns. The existing snapshots do not contain gun-clan fields, so that the operational light is neutral and the ballistic and quantitative ceilings remain unchanged. There's no three angles of 20 frames each. [Ratting and battering] (../client/tests/check_lobby_truth.gd)
+- ** Activated assault without separate markings (PD-CMB-016). ** The hit mark remains at the current threshold of 50 points. Even with a hit flag, the report does not mark another hit or raise the harm below the threshold to a hit. There are no stable storm fields in the protocol and no white core amber tags. [Ratting and battering] (../client/tests/check_lobby_truth.gd)
 
-## 验证
+## Authentication
 
-- 完整回归 55 项全部通过，包含 Python 基线契约、Rust 服务端套件和全部 Godot 检查。Godot 资源导入通过。新增的选服、预览、曳光和重击检查在其中。
-- 公开入场仍按开发入口约定，只能从 DevTools 进入。活动中断后的补办、退款和场次恢复没有在设计里确认，本批没有另写规则。
-- 需要新美术、新音频、真人测试、Steam 或容量实测的条目没有在本批关闭。
+- Full return of 55 items, containing the Python baseline contract, the Rust service provider package and all Godot checks, is all passed. Godot resource imported through. New selections, previews, tracers and hit checks are included.
+- The open entrance remains as agreed at the development entrance and can only be accessed from DevTools. Follow-up, refund and site restoration following the interruption of activities were not confirmed in the design and there were no separate rules in this instalment.
+- Items that require new art, new audio, real-life testing, Steam or measured capacity are not closed in this instalment.

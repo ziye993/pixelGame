@@ -1,7 +1,8 @@
 extends Control
 
+const BlockUI := preload("res://ui/block_ui.gd")
 const DIRECTIONS := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
-const ACCENT := Color("#ffcf70")
+const ACCENT := Color("#ffc93c")
 const TEXT := Color("#edf6ff")
 const MUTED := Color("#aebfd0")
 const PANEL := Color("#0b1524eb")
@@ -40,7 +41,9 @@ func set_enabled(enabled: bool) -> void:
 	if not enabled:
 		_hide_direction_hud()
 
-func set_target(target: Node3D, display_name: String = "目标", range_origin: Node3D = null, anchor_offset: Vector3 = Vector3.ZERO) -> void:
+func set_target(target: Node3D, display_name: String = "", range_origin: Node3D = null, anchor_offset: Vector3 = Vector3.ZERO) -> void:
+	if display_name.is_empty():
+		display_name = Locale.tr_key("hud.compass.target.941f08")
 	if target == _target and display_name == _target_name and range_origin == _range_origin and anchor_offset == _anchor_offset:
 		return
 	_target = target
@@ -48,6 +51,18 @@ func set_target(target: Node3D, display_name: String = "目标", range_origin: N
 	_range_origin = range_origin
 	_anchor_offset = anchor_offset
 	_hide_hint()
+
+## Top-down view: the camera looks straight down with a fixed screen
+## orientation, so a heading strip would be frozen and meaningless. Only the
+## objective pointer is drawn, and it no longer waits for a level heading.
+var top_down := false
+
+func set_top_down(enabled: bool) -> void:
+	if top_down != enabled:
+		top_down = enabled
+		# Re-snap the strip to the real heading when it comes back.
+		_heading_initialized = false
+		queue_redraw()
 
 func _process(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
@@ -63,6 +78,12 @@ func _hide_direction_hud() -> void:
 	hide()
 
 func _present(camera: Camera3D, delta: float) -> void:
+	if top_down:
+		_heading_initialized = true
+		_source_camera = camera
+		show()
+		_update_hint(camera, delta)
+		return
 	var forward := -camera.global_basis.z
 	if Vector2(forward.x, forward.z).length_squared() < 0.000001:
 		if _heading_initialized:
@@ -156,7 +177,8 @@ func _hide_hint() -> void:
 func _draw() -> void:
 	if not _heading_initialized:
 		return
-	_draw_compass()
+	if not top_down:
+		_draw_compass()
 	if _hint_visible:
 		_draw_target_hint()
 
@@ -164,10 +186,8 @@ func _draw_compass() -> void:
 	var center_x := roundf(size.x * 0.5)
 	var half_width := minf(280.0 * _hint_scale(), size.x * 0.42)
 	var spacing := (half_width - 15.0) / 60.0
-	var shell := Rect2(center_x - half_width, 6.0, half_width * 2.0, 46.0)
-	draw_rect(shell, PANEL)
-	draw_line(Vector2(shell.position.x, 6), Vector2(shell.end.x, 6), EDGE)
-	draw_line(Vector2(shell.position.x, 52), Vector2(shell.end.x, 52), EDGE)
+	var shell := Rect2(center_x - half_width, 6.0, half_width * 2.0, 34.0)
+	BlockUI.panel(self, shell, 1.0, Color.TRANSPARENT, false, 0.82)
 	var from := floori((heading - 60.0) / 15.0) * 15
 	var to := ceili((heading + 60.0) / 15.0) * 15
 	for tick in range(from, to + 1, 15):
@@ -177,36 +197,36 @@ func _draw_compass() -> void:
 		var degree := posmod(tick, 360)
 		var x := roundf(center_x + angle_offset * spacing)
 		var cardinal := degree % 45 == 0
-		var strength := 1.0 - smoothstep(44.0, 60.0, absf(angle_offset)) * 0.68
+		var strength := 1.0 - smoothstep(44.0, 60.0, absf(angle_offset)) * 0.75
 		var tick_color := Color(TEXT if cardinal else MUTED, strength)
-		draw_line(Vector2(x, 24), Vector2(x, 33 if cardinal else 29), tick_color)
+		draw_rect(Rect2(x - 1.0, 27.0, 2.0, 7.0 if cardinal else 4.0), tick_color)
 		if cardinal:
-			_text(DIRECTIONS[degree / 45], Vector2(x, 21), 15, tick_color)
+			_text(DIRECTIONS[degree / 45], Vector2(x, 23), 15, Color(ACCENT if degree == 0 else TEXT, strength))
 		elif degree % 30 == 0 and absf(angle_offset) > 9.0:
-			_text(str(degree), Vector2(x, 20), 12, tick_color)
-	draw_colored_polygon(PackedVector2Array([Vector2(center_x - 5, 34), Vector2(center_x + 5, 34), Vector2(center_x, 40)]), ACCENT)
+			_text(str(degree), Vector2(x, 22), 11, tick_color)
+	# Heading readout hangs below the strip like a brick tab.
 	var shown := posmod(roundi(heading), 360)
-	var facing := str(DIRECTIONS[posmod(int(round(float(shown) / 45.0)), 8)])
-	_text("%s  %03d°" % [facing, shown], Vector2(center_x, 50), 15, ACCENT, 92.0)
+	var tab := Rect2(center_x - 30.0, 38.0, 60.0, 18.0)
+	BlockUI.tile(self, tab, 1.0, Color("#232a5c"), Color.TRANSPARENT)
+	draw_colored_polygon(PackedVector2Array([Vector2(center_x - 5, 38), Vector2(center_x + 5, 38), Vector2(center_x, 33)]), ACCENT)
+	_text("%03d°" % shown, Vector2(center_x, 52), 13, ACCENT, 60.0)
 
 func _draw_target_hint() -> void:
 	var zoom := _hint_scale()
 	var dimensions := Vector2(124, 42) * zoom
 	var panel := Rect2((_hint_center - dimensions * 0.5).round(), dimensions.round())
-	draw_rect(panel, PANEL)
-	draw_rect(panel, EDGE, false, 1.0)
-	draw_rect(Rect2(panel.position, Vector2(26.0 * zoom, 2.0)), OBJECTIVE)
-	var point := panel.position + Vector2(16, 22) * zoom
+	BlockUI.panel(self, panel, zoom, OBJECTIVE, false)
+	var point := panel.position + Vector2(16, 20) * zoom
 	var tip := point + _hint_direction * 7.0 * zoom
 	var base := point - _hint_direction * 4.0 * zoom
 	var cross := _hint_direction.orthogonal() * 5.0 * zoom
 	draw_colored_polygon(PackedVector2Array([tip, base + cross, base - cross]), OBJECTIVE)
 	var text_x := panel.position.x + 73.0 * zoom
 	_text(_target_name, Vector2(text_x, panel.position.y + 17.0 * zoom), roundi(14.0 * zoom), TEXT, 84.0 * zoom)
-	_text("%03d° · %d 格" % [_hint_heading, _hint_distance], Vector2(text_x, panel.position.y + 33.0 * zoom), roundi(12.0 * zoom), MUTED, 84.0 * zoom)
+	_text(Locale.tr_key("hud.compass.03d.slots.a2d0a8") % [_hint_heading, _hint_distance], Vector2(text_x, panel.position.y + 31.0 * zoom), roundi(12.0 * zoom), MUTED, 84.0 * zoom)
 
 func _hint_scale() -> float:
 	return clampf(size.y / 980.0, 0.92, 1.24)
 
 func _text(value: String, at: Vector2, pixels: int, color: Color, width := 48.0) -> void:
-	draw_string(get_theme_default_font(), Vector2(at.x - width * 0.5, at.y).round(), value, HORIZONTAL_ALIGNMENT_CENTER, width, pixels, color)
+	BlockUI.text(self, value, Vector2(at.x - width * 0.5, at.y), pixels, color, width, HORIZONTAL_ALIGNMENT_CENTER)

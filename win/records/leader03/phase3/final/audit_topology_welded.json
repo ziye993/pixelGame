@@ -1,0 +1,228 @@
+{
+ "objects_before_import": [],
+ "objects": [
+  {
+   "name": "Icosphere",
+   "type": "MESH",
+   "parent": null,
+   "hidden": false
+  },
+  {
+   "name": "Leader03_armature",
+   "type": "ARMATURE",
+   "parent": null,
+   "hidden": false
+  },
+  {
+   "name": "LP_belt_gear",
+   "type": "MESH",
+   "parent": "Leader03_armature",
+   "hidden": false
+  },
+  {
+   "name": "LP_body",
+   "type": "MESH",
+   "parent": "Leader03_armature",
+   "hidden": false
+  },
+  {
+   "name": "LP_cape",
+   "type": "MESH",
+   "parent": "Leader03_armature",
+   "hidden": false
+  },
+  {
+   "name": "LP_goggles",
+   "type": "MESH",
+   "parent": "Leader03_armature",
+   "hidden": false
+  },
+  {
+   "name": "LP_hair",
+   "type": "MESH",
+   "parent": "Leader03_armature",
+   "hidden": false
+  },
+  {
+   "name": "LP_hand_L",
+   "type": "MESH",
+   "parent": "Leader03_armature",
+   "hidden": false
+  },
+  {
+   "name": "LP_hand_R",
+   "type": "MESH",
+   "parent": "Leader03_armature",
+   "hidden": false
+  },
+  {
+   "name": "LP_head",
+   "type": "MESH",
+   "parent": "Leader03_armature",
+   "hidden": false
+  },
+  {
+   "name": "LP_knee_pads",
+   "type": "MESH",
+   "parent": "Leader03_armature",
+   "hidden": false
+  },
+  {
+   "name": "LP_scarf",
+   "type": "MESH",
+   "parent": "Leader03_armature",
+   "hidden": false
+  },
+  {
+   "name": "LP_thigh_gear",
+   "type": "MESH",
+   "parent": "Leader03_armature",
+   "hidden": false
+  }
+ ],
+ "topology_welded": {
+  "verts_raw": 10020,
+  "verts_welded": 7443,
+  "faces": 14886,
+  "nonmanifold_edges": 0,
+  "boundary_edges": 0,
+  "islands": 1,
+  "islands_top": [
+   {
+    "verts": 7443,
+    "z": [
+     0.002,
+     1.187
+    ],
+    "x": [
+     -0.438,
+     0.443
+    ],
+    "y": [
+     -0.236,
+     0.142
+    ]
+   }
+  ],
+  "valence_hist": {
+   "3": 5,
+   "4": 517,
+   "5": 1837,
+   "6": 2768,
+   "7": 1775,
+   "8": 517,
+   "9": 19,
+   "10": 5
+  },
+  "degenerate_faces": 0,
+  "edge_len_p5_p50_p95_mm": [
+   13.11,
+   17.89,
+   26.68
+  ],
+  "faces_with_backfacing_neighbor_within_3mm": 0
+ },
+ "joint_weights": {
+  "LeftArm": {
+   "verts_r6cm": 75,
+   "blended_share": 0.013,
+   "dominant": {
+    "mixamorig:LeftArm": 75
+   }
+  },
+  "LeftForeArm": {
+   "verts_r6cm": 54,
+   "blended_share": 0.278,
+   "dominant": {
+    "mixamorig:LeftForeArm": 28,
+    "mixamorig:LeftArm": 26
+   }
+  },
+  "LeftHand": {
+   "verts_r6cm": 58,
+   "blended_share": 0.0,
+   "dominant": {
+    "mixamorig:LeftForeArm": 58
+   }
+  },
+  "RightArm": {
+   "verts_r6cm": 64,
+   "blended_share": 0.062,
+   "dominant": {
+    "mixamorig:RightArm": 64
+   }
+  },
+  "RightForeArm": {
+   "verts_r6cm": 67,
+   "blended_share": 0.448,
+   "dominant": {
+    "mixamorig:RightForeArm": 39,
+    "mixamorig:RightArm": 28
+   }
+  },
+  "RightHand": {
+   "verts_r6cm": 47,
+   "blended_share": 0.0,
+   "dominant": {
+    "mixamorig:RightForeArm": 47
+   }
+  },
+  "LeftUpLeg": {
+   "verts_r6cm": 19,
+   "blended_share": 0.0,
+   "dominant": {
+    "mixamorig:Hips": 19
+   }
+  },
+  "LeftLeg": {
+   "verts_r6cm": 47,
+   "blended_share": 0.702,
+   "dominant": {
+    "mixamorig:LeftUpLeg": 29,
+    "mixamorig:LeftLeg": 18
+   }
+  },
+  "LeftFoot": {
+   "verts_r6cm": 0,
+   "blended_share": 0.0,
+   "dominant": {}
+  },
+  "RightUpLeg": {
+   "verts_r6cm": 69,
+   "blended_share": 0.116,
+   "dominant": {
+    "mixamorig:Hips": 69
+   }
+  },
+  "RightLeg": {
+   "verts_r6cm": 48,
+   "blended_share": 0.771,
+   "dominant": {
+    "mixamorig:RightLeg": 29,
+    "mixamorig:RightUpLeg": 19
+   }
+  },
+  "RightFoot": {
+   "verts_r6cm": 0,
+   "blended_share": 0.0,
+   "dominant": {}
+  },
+  "Neck": {
+   "verts_r6cm": 0,
+   "blended_share": 0.0,
+   "dominant": {}
+  },
+  "Spine1": {
+   "verts_r6cm": 0,
+   "blended_share": 0.0,
+   "dominant": {}
+  }
+ },
+ "extra_bone_regions_w>0.3": {},
+ "weight_leak_verts(w>0.25, far from bone)": {
+  "mixamorig:LeftUpLeg": 46,
+  "mixamorig:RightArm": 38,
+  "mixamorig:LeftArm": 20,
+  "mixamorig:Hips": 5
+ }
+}

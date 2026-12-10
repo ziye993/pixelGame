@@ -22,3 +22,19 @@ The packaged model exposes `idle.001`, `climb.001`, `swim.001`, and `run.001`.
 The client intentionally plays only idle and run, matching movement state while
 leaving world position to the existing authoritative movement/prediction code. The
 animations are treated as in-place animations; root translation is not used.
+
+## Meshy-generated neon props (2026-12-02)
+
+| Project models | Files | Source | Author | License | Attribution |
+| --- | --- | --- | --- | --- | --- |
+| `medical_printer`, `construction_terminal`, `market_food_stall`, `market_medical_stall`, `market_armor_stall`, `structure_wreck`, `ammo_box` | `activity/*_meshy.glb` | Generated from original text prompts in the project owner's Meshy account (Agent: text-to-image concept, then Smart Topology textured mesh, 3k–8k triangles) | Project owner / Meshy AI output | Generated with the workspace licence set to Private; usage rights follow the owner's Meshy plan terms | Not required by the owner's plan; confirm before release |
+
+No project art, screenshots, or concept images were uploaded to Meshy for these. The previous untextured block versions are kept beside them under their original names and can be restored by editing `index`.
+
+## Meshy-generated weapons (2026-12-02)
+
+| Project models | Files | Source | Author | License | Attribution |
+| --- | --- | --- | --- | --- | --- |
+| `weapon_pistol`, `weapon_smg`, `weapon_rifle`, `weapon_sniper`, `weapon_shotgun`, `weapon_slug_shotgun`, `weapon_activity_medic_smg`, `weapon_activity_medic_heal_pistol`, `weapon_activity_heavy_gatling`, `weapon_activity_engineer_laser` | `activity/weapon_*_meshy.glb` | Original text prompts in the project owner's Meshy account (side-view concept, then Smart Topology textured mesh, about 4k triangles), re-oriented with `client/tests/align_weapon.gd` (barrel +Y, sights −Z, grip at origin) | Project owner / Meshy AI output | Generated with the workspace licence set to Private; usage rights follow the owner's Meshy plan terms | Not required by the owner's plan; confirm before release |
+
+The knife, engineer hammer, and technician grenade keep their block models because melee contact probes are built around those shapes. The previous block guns stay beside the new ones and can be restored in `index`.

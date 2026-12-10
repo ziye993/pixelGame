@@ -7,6 +7,7 @@ func _init() -> void:
 
 func run() -> void:
 	var view := TemporaryViewScript.new()
+	view.first_person_body_hold = false  # covers the separate first-person rig
 	root.add_child(view)
 	view.build()
 	view.set_local_weapon("rifle")
@@ -17,8 +18,10 @@ func run() -> void:
 	if view._held_weapon == null or view._held_weapon.get_parent().name != "FirstPersonWeaponSocket":
 		fail("first-person weapon is not mounted to the block hand")
 		return
-	if view.marker.visible:
-		fail("first-person camera still renders the local full-body model")
+	# First person renders the real body (head stripped) with its own arms
+	# solved onto the weapon socket; the block arm meshes stay hidden.
+	if not view.marker.visible or view._find_skeleton(view.marker).get_node_or_null("FirstPersonBodyIK") == null:
+		fail("first-person view does not render the local body with arm IK")
 		return
 	view.first_person_pitch = -0.45
 	view._aim(view.marker.position)
@@ -36,9 +39,9 @@ func run() -> void:
 	view.show_projectiles({}, 101)
 	view.first_person_pitch = -0.15
 	view._aim(view.marker.position)
-	var hand := view._first_person_arm.find_child("FirstPersonHand", true, false) as Node3D
-	if not root.get_camera_3d().is_position_in_frustum(hand.global_position):
-		fail("first-person hand is outside the rendered camera frustum")
+	# The held weapon (which the body's hands are solved onto) must be on screen.
+	if not root.get_camera_3d().is_position_in_frustum(view._held_weapon.to_global(Vector3.UP * 0.45)):
+		fail("first-person weapon is outside the rendered camera frustum")
 		return
 	view.look_first_person(Vector2(100.0, 0.0))
 	if absf(view.marker.rotation.y - view.first_person_yaw) > 0.001:
@@ -84,12 +87,15 @@ func run() -> void:
 		for pitch: float in [-0.55, 0.0, 0.6]:
 			view.first_person_pitch = pitch
 			view._aim(view.marker.position)
-			await process_frame
+			for settle in 4:
+				await process_frame
 			var solution := view.shot_solution()
 			var launch: Array = solution.sight
 			var muzzle := Vector3(view.marker.position.x + launch[0], launch[1], view.marker.position.z + launch[2])
 			var direction := Vector3(cos(solution.aim)*cos(launch[3]), sin(launch[3]), sin(solution.aim)*cos(launch[3]))
-			if muzzle.distance_to(view._weapon_flash.global_position) > 0.001 or direction.dot(muzzle.direction_to(view._sight_target())) < 0.99999:
+			if muzzle.distance_to(view._weapon_flash.global_position) > 0.001 or direction.dot(view.barrel_direction()) < 0.99999 or view.barrel_aim_error_deg() > 4.0:
+				# Shots leave along the barrel; the barrel converges on the aim
+				# (records/leader03/phase4/HOLD-AND-BARREL.md).
 				fail("soldier %d pitch %.2f muzzle %s flash %s target %s direction %s" % [role,pitch,muzzle,view._weapon_flash.global_position,view._sight_target(),direction])
 				return
 			if Vector2(launch[0],launch[2]).length() > 2.0 or launch[1] < 0:
@@ -100,7 +106,7 @@ func run() -> void:
 		fail("first-person body heading did not remain synchronized")
 		return
 	view.toggle_follow_view()
-	if view.marker.visible or view._held_weapon.get_parent().name != "FirstPersonWeaponSocket":
+	if not view.marker.visible or view._held_weapon.get_parent().name != "FirstPersonWeaponSocket":
 		fail("returning to first person did not restore the viewmodel")
 		return
 	# Remote players must resolve to the same normalized combat/run loop as the
@@ -136,7 +142,7 @@ func run() -> void:
 	# the blue default. Verify that this exact local skin receives the same
 	# continuous walk clip and visibly swings its leg bones.
 	view.use_local_role(TemporaryViewScript.CharacterArt.HERO)
-	view.set_local_weapon("knife")
+	view.set_local_weapon("")
 	view.set_local_player_motion(Vector2.RIGHT)
 	var local_animator := view._find_animation_player(view.marker)
 	var local_skeleton := view._find_skeleton(view.marker)
@@ -155,8 +161,9 @@ func run() -> void:
 	view.set_local_weapon("rifle")
 	view.set_local_player_motion(Vector2.ZERO)
 	var animator := view._find_animation_player(view.marker)
-	if animator.is_playing():
-		fail("standing still must hold a stationary pose")
+	# Standing still loops the living idle (breathing, glance, weight shift).
+	if not animator.is_playing() or animator.get_animation(animator.assigned_animation).loop_mode != Animation.LOOP_LINEAR:
+		fail("standing still must loop the idle instead of freezing")
 		return
 	if animator.assigned_animation != &"combat/rifle_ready" or not is_equal_approx(view.player_height(), 1.67):
 		fail("armed idle or the existing traversal height was lost")
@@ -204,9 +211,9 @@ func run() -> void:
 	if view._soldier_pose.action != "rifle_fire" or not str(view.marker.get_meta("player_animation")).contains("strafe_left"):
 		fail("firing interrupted footwork")
 		return
-	for item in ["knife","activity_engineer_hammer"]:
+	for item in ["hammer"]:
 		view.play_local_weapon_fire(item,0)
-		if view._soldier_pose.action != ("hammer" if item == "activity_engineer_hammer" else "melee_swing"):
+		if view._soldier_pose.action != "hammer":
 			fail("wrong melee choreography")
 			return
 	view.queue_free()

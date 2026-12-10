@@ -1,444 +1,444 @@
-# 世界场景、游戏流程与技术发行
+# World scenes, game flow, and technical release
 
-本章为实施规划。每条任务的效果参数和测试预算均是首轮制作目标，以可复测结果为准。玩法现值引用源码或已确认设计。涉及发布连接、活动恢复策略或地图玩法几何的未决事项，先记录决定，再在授权范围内实施。
+This chapter is the implementation plan. Effect parameters and test budgets on each task are first-pass production targets. A repeatable result is what counts. Current gameplay values cite source or a confirmed design. Open questions about release connections, event recovery, or map gameplay geometry are recorded as decisions first, then implemented inside the authorized scope.
 
-## 证据和评分
+## Evidence and scores
 
-- **实机 R** 采用本轮开发运行的逐状态照片：[R01 选点](evidence/R01-base-spawn.jpg)、[R02 倒计时](evidence/R02-spawn-countdown.jpg)、[R03 存活](evidence/R03-post-spawn.jpg)、[R04 背包](evidence/R04-inventory.jpg)、[R05 商店读条](evidence/R05-shop-open-attempt.jpg)、[R06 商店到达](evidence/R06-field-shop.jpg)、[R08 商店交互尝试](evidence/R08-shop-interact.jpg)、[R22 大厅回局](evidence/R22-join-immediate.jpg)、[R23 开火](evidence/R23-laser-fire.jpg)、[R27 近舰第一人称](evidence/R27-view-toggle.jpg)。开发演示混有专用工事和动画展台。发行掉落密度、地图动线和活动节奏仍需在正式候选入口复核。R02–R06 显示肩后构图，R27 显示第一人称手持工程锤，源码另有活动指挥逻辑。视角测试需记录实际进入方式和设置。
-- **历史图 H** 指 `win/run/art-review/arena.png`、`first.png` 和 `win/proof_activity_models.png`。直接检查了这三张渲染。竞技场图可见重复地砖、非常亮的水面和材质组差异。后两张分别提供第一人称遮挡和俯视轮廓参照。其拍摄配置、场景布置和版本各有差异。
-- **源 S** 指当前工作区实际源码、配置及资产。以下代码路径相对 `win/`，行号表示审查时位置。**设计 D** 指现行设计、带日期交接记录及历史目标。**测试 T** 为本轮运行或明确标注的历史测试。单元测试、源码与历史图覆盖的功能如无对应 R 证据，仍标为视觉待验。
-- **场景 4/10。** 已有体素地形、双色天际线、活动舰船、商人和环境材质，R01–R03 的地面网格、亮水和危险火焰竞争注意力，R06 的零售空间受演示资源影响。真实战场的首轮目标是战斗读取和地点辨识。
-- **流程 4/10。** 本轮实机走通选点、倒计时、存活以及站定后进入商店，商店交易、普通死亡、活动正式时钟及重连的多人闭环待验。当前直入保护、开发文本和结算呈现影响新手自助体验。
-- **性能与发行准备 3/10。** 实机证据为小规模本地画面。历史 500 客户请求样本未验证有效参战 500 人。当前 Rust 库测试复现 8 失败，正常发行启动、洁净机、硬件矩阵及长时预算待验。
+- **Live R** uses the per-state photos from this development run: [R01 spawn select](evidence/R01-base-spawn.jpg), [R02 countdown](evidence/R02-spawn-countdown.jpg), [R03 alive](evidence/R03-post-spawn.jpg), [R04 backpack](evidence/R04-inventory.jpg), [R05 shop channel](evidence/R05-shop-open-attempt.jpg), [R06 shop arrival](evidence/R06-field-shop.jpg), [R08 shop interact attempt](evidence/R08-shop-interact.jpg), [R22 lobby rejoin](evidence/R22-join-immediate.jpg), [R23 fire](evidence/R23-laser-fire.jpg), [R27 first person near the ship](evidence/R27-view-toggle.jpg). The development demo mixes dedicated structures and animation stands. Release drop density, map routes, and event pacing still need a check from the production candidate entry. R02–R06 show the over-the-shoulder frame. R27 shows the first-person engineer hammer. The source also has event-command logic. A view test has to record how the player actually entered and which settings were used.
+- **Historical images H** are `win/run/art-review/arena.png`, `first.png`, and `win/proof_activity_models.png`. Those three renders were inspected directly. The arena image shows repeating floor tiles, very bright water, and material-group differences. The other two are references for first-person occlusion and a top-down silhouette. Capture setup, scene layout, and version differ for each.
+- **Source S** is the actual source, configuration, and assets in the current workspace. Code paths below are relative to `win/`. Line numbers are where they were at review time. **Design D** is the current design, dated handoffs, and historical targets. **Test T** is a run from this round or a historical test that is marked as such. A feature covered only by a unit test, source, or a historical image, with no matching R evidence, stays marked as visually unverified.
+- **Scenes 4/10.** Voxel terrain, a two-color skyline, the event ship, merchants, and environment materials exist. The ground grid, bright water, and hazard flame in R01–R03 compete for attention. The retail space in R06 is affected by demo assets. The first target for a real battlefield is combat readability and place recognition.
+- **Flow 4/10.** This live run got through spawn select, the countdown, staying alive, and entering a shop after standing still. The multiplayer loop for shop transactions, ordinary death, the official event clock, and reconnect is still unverified. Instant-entry protection, development text, and the results presentation currently get in the way of a new player helping themselves.
+- **Performance and release readiness 3/10.** Live evidence is a small local picture. The historical 500-client request sample did not verify 500 people actually fighting. The current Rust library test reproduces 8 failures. A normal release launch, a clean machine, a hardware matrix, and a long-run budget are still unverified.
 
-## 场景与流程覆盖清单
+## Scene and flow coverage list
 
-- **场景取样。** 选点机位、初次可控、默认水道与过桥、场内道路与草坪、固定墙角、远景楼群和活动中心已有 R01–R03 静帧。商店内部和开发演示区已有 R06 静帧。地图外围/门楼、边缘拐角、普通交易站全貌、退店、守护者基地、远端飞船角度、地面资源再生前后、守护者指挥视图与正式活动终局当前以 S/H 为依据或待验。
-- **逐帧取样。** 以后分开拍摄 ① 静止进入后 0、250、1000 ms ② 起步、横移、转身及跨越 ③ 武器抬起、枪口、命中、危险覆盖叠加 ④ 储物箱、摊位、门口及飞船服务视距退到 3/8/15 m ⑤ 首次发现、目标遮挡、订阅离开、重新出现。基准捕获同时保存 16:9 近景/肩后和合法俯视机位，逐帧检查构图、轮廓、材质、曝光及互动标记。
-- **状态取样。** 连接中、拒绝、加载中、入场就绪、出生候选有效/无效/被占/倒计时、可移动、远离关闭、准备停伤、建造、抽取、胜负、自由混战、重连前后，以及职业/服务/商店的默认、悬停、关闭、忙碌、失败和恢复。实机验证范围以对应事件记录为准。
-- **资源图层。** 源竞技场 `assets/maps/map_20260731_121503.png` 为 100×100。复算像素计数为空地 9268、黑墙 472、水 200、砖 42、草 12、树 6。这是源图计数，服务端再导入商店/地物等规则。旧 `records/arena-blockout.txt` 的无水地描述不适用于这张当前源图。地图编辑、商业构图和碰撞行为需分别验收。
-- **流程源清单。** `main.gd` 与 `dev_link.gd` 接入出生、移动、装备、掉落、商店、守护者指挥、炮台摆位和快照；`slice.rs` 处理进入/死亡、商店、再生、掉落与物品；`activity.rs` 负责活动阶段、职业、工事、怪物、打印及结算；`interest.rs` 与 `vision.rs` 提供 AOI 与视野；`persist.rs` 和 `SliceLog` 提供记录与恢复。平日自由混战，星球防御有独立胜负与奖励。
-- **历史文档差异。** `docs/13-DEVELOPMENT-ENTRYPOINT-AND-BUILD.md` 记录 canonical `quickPlay` 直入，`docs/16-NEON-VOXEL-ART.md` 有第一人称改造；R01–R03 实际捕获了选点和肩后。`docs/12-PLANET-DEFENSE-DESIGN.md` 前段记录正式 CST 边界，末尾同时保留较早交接。`server/src/dev_link.rs:319–338` 的开发警告路径会直接创建已降落的活动。开发路径、设计规格与本次运行三项证据分别保存。
+- **Scene samples.** Spawn camera, first control, the default waterway and bridge crossing, in-field roads and lawns, a fixed wall corner, the distant skyline, and the event center already have stills in R01–R03. The shop interior and the development demo area have a still in R06. The map edge and gatehouse, edge corners, a full ordinary trade station, leaving the shop, the guardian base, a distant ship angle, ground resources before and after regeneration, the guardian command view, and the official event ending currently rest on S/H or are still unverified.
+- **Frame samples.** Shoot these separately later: (1) 0, 250, and 1000 ms after a still entry; (2) start, strafe, turn, and climb; (3) weapon raise, muzzle, hit, and hazard overlay; (4) storage crates, stalls, doorways, and ship services pulled back to 3/8/15 m; (5) first discovery, target occlusion, subscription leave, and reappear. The baseline capture saves 16:9 close and over-the-shoulder views plus a legal top-down camera, and checks framing, silhouette, material, exposure, and interaction marks frame by frame.
+- **State samples.** Connecting, rejected, loading, ready to enter, spawn candidate valid/invalid/occupied/countdown, movable, far from close, prep ceasefire, build, extract, win or loss, free combat, before and after reconnect, and the default, hover, closed, busy, failed, and recovered states of role, service, and shop. The live range is whatever the matching event record covers.
+- **Resource layers.** The source arena `assets/maps/map_20260731_121503.png` is 100×100. Recounted pixels are 9268 open ground, 472 black wall, 200 water, 42 brick, 12 grass, and 6 tree. That is a source-image count. The server applies shop and prop rules again on import. The waterless description in the older `records/arena-blockout.txt` does not apply to this current source map. Map editing, commercial framing, and collision behavior need separate acceptance.
+- **Flow sources.** `main.gd` and `dev_link.gd` connect spawn, movement, equipment, drops, shops, guardian command, turret placement, and snapshots. `slice.rs` handles enter and death, shops, regeneration, drops, and items. `activity.rs` owns event phases, roles, structures, creatures, printing, and settlement. `interest.rs` and `vision.rs` provide AOI and vision. `persist.rs` and `SliceLog` provide records and recovery. Ordinary days are free combat. Planet Defense has its own win, loss, and rewards.
+- **Historical document differences.** `docs/13-DEVELOPMENT-ENTRYPOINT-AND-BUILD.md` records the canonical `quickPlay` direct entry. `docs/16-NEON-VOXEL-ART.md` has the first-person rework. R01–R03 actually captured spawn select and the over-the-shoulder view. The front of `docs/12-PLANET-DEFENSE-DESIGN.md` records the official CST boundary, and the end still keeps an earlier handoff. The development warning path in `server/src/dev_link.rs:319–338` creates an event that has already landed. The development path, the design spec, and this run are three separate pieces of evidence.
 
-## 世界场景任务
+## World scene tasks
 
-### PD-WLD-001 · 战区分区与远中近构图
+### PD-WLD-001 · Battle-zone districts and near mid and far framing
 
-- **模块／优先级／难度** 世界场景 · P1 · 高。
-- **现状／问题** 已实现待打磨，实机 R01–R03、历史 H。规则格网镜头中，开阔草坪、建筑边线、水道与飞船/火焰占据相近权重。源图空地占 92.68%，离开活动中心后容易依赖同类地纹判断位置。
-- **目标／方案／参数** 保留现有地图碰撞和地貌，在可见层设计中心降落区、贸易广场、水道接驳和外圈空地四种视觉区。按 8–16 m 的节奏放置一处骑缝地标，近景 0–8 m 讲清通路，中景 8–25 m 给单一方向物，25 m 外收敛彩度和窗灯密度。制作四张机位灰盒后锁定体素模组与视觉投影。
-- **模块与资源／新增素材／依赖** `client/presentation/arena_terrain.gd:38–62,168–220`、`assets/maps/map_20260731_121503.png`。新增地标模组 4 组、区块美术标注与基准机位。依赖 PD-WLD-002、PD-WLD-004，越出既有可通行边界需单独确认。
-- **预期提升／验收** 开阔区域有方向感。每区提供俯视和肩后 4 方向 16 张照片，6 名首次玩家至少 5 名在 10 秒内说对当前区及下一个路标，碰撞/出生可用格对比零差异。
+- **Module / priority / difficulty.** World scene · P1 · high.
+- **Current state.** Implemented and still needs polish. Live R01–R03 and historical H. In the rule-grid camera, open lawn, building edges, the waterway, and the ship or flame carry similar weight. Open ground is 92.68% of the source image. Away from the event center, position is easy to judge only from the same ground texture.
+- **Goal.** Keep the current map collision and landforms. In the visible layer, design four visual districts: the center landing zone, the trade square, the waterway connection, and the outer open ground. Place one landmark that straddles a seam every 8–16 m. The near range, 0–8 m, makes the route clear. The mid range, 8–25 m, gives one directional object. Beyond 25 m, pull chroma and window-light density in. After four camera grayboxes, lock the voxel modules and the visual projection.
+- **Modules and assets.** `client/presentation/arena_terrain.gd:38–62,168–220`, `assets/maps/map_20260731_121503.png`. Add 4 landmark module sets, block art callouts, and baseline cameras. Depends on PD-WLD-002 and PD-WLD-004. Crossing an existing walkable boundary needs its own confirmation.
+- **Expected gain / acceptance.** Open areas have a sense of direction. Each district provides 16 photos: top-down and over-the-shoulder, 4 directions. At least 5 of 6 first-time players name the current district and the next landmark within 10 seconds. Collision and usable spawn tiles differ by zero.
 
-### PD-WLD-002 · 夜景曝光与危险信号配色
+### PD-WLD-002 · Night exposure and hazard-signal colors
 
-- **模块／优先级／难度** 灯光色彩 · P1 · 中。
-- **现状／问题** 已实现待打磨，实机 R01–R03、R06。已有冷暖双灯、蓝雾与 Filmic，镜头中绿色地面、蓝水、青蓝蓝图和橙白火都相当醒目。大面积环境亮度让危险和可用设施抢同一视线。
-- **目标／方案／参数** 设环境基底 `#15223B`、中层材质 `#3D5368`，醒目色用在边界与交互端部。普通道路亮度取战斗角色局部亮度的 0.45–0.72 倍，危害边缘用暖色并加齿形线，建造用青虚线。首轮 A/B 以当前曝光 0.88 为基，测试 0.83、0.88、0.93 及环境能量 0.32–0.40，逐相机锁定一次布局。
-- **模块与资源／新增素材／依赖** `client/presentation/temporary_view.gd:297–340`、`voxel_terrain.gdshader`、`voxel_water.gdshader`。无需新模型，新增配色与截图样本。同步定义 PD-TEC-007 画质预算，联动 HUD 与特效色表。
-- **预期提升／验收** 角色和即时危险更加突出。10 张盲测降饱和画面中危险、装备、人形三类辨识率至少 90%，准星附近的非危害高亮覆盖低于测试框面积 8%。
+- **Module / priority / difficulty.** Light and color · P1 · medium.
+- **Current state.** Implemented and still needs polish. Live R01–R03 and R06. Cool and warm lights, blue fog, and Filmic already exist. Green ground, blue water, cyan-blue blueprints, and orange-white fire are all loud in the camera. Broad environment brightness makes hazards and usable facilities fight for the same glance.
+- **Goal.** Set the environment base to `#15223B` and mid materials to `#3D5368`. Reserve bright color for boundaries and interaction ends. Ordinary road brightness is 0.45–0.72 times the local brightness of a fighting character. Hazard edges use a warm color plus a toothed line. Building uses a cyan dashed line. The first A/B uses the current exposure 0.88 as the base and tests 0.83, 0.88, 0.93, and environment energy 0.32–0.40. Lock one layout per camera.
+- **Modules and assets.** `client/presentation/temporary_view.gd:297–340`, `voxel_terrain.gdshader`, `voxel_water.gdshader`. No new models. Add a palette and screenshot samples. Define the PD-TEC-007 quality budget at the same time, and tie it to the HUD and effect color tables.
+- **Expected gain / acceptance.** Characters and immediate hazards stand out more. On 10 desaturated blind-test images, recognition of hazard, equipment, and humanoid is at least 90%. Non-hazard highlights near the crosshair cover less than 8% of the test frame.
 
-### PD-WLD-003 · 地面、铺路节奏与远距离闪烁
+### PD-WLD-003 · Ground paving rhythm and distant shimmer
 
-- **模块／优先级／难度** 地表 · P1 · 中。
-- **现状／问题** 已实现待打磨，实机 R01–R03、历史 H。每格 2×2 实体面片，固定 `% 16` 生成铺路带，纹理像素噪声频繁，近景像密集网格，远景带状规律和高频接缝明显。
-- **目标／方案／参数** 把规则格线保留给放蓝图时的叠加，平时地材使用 4×4 m 宏观变化与三组地面图案，拼缝局部亮度波动控制在 8% 内。镜头距表面 12–24 m 逐渐淡出高频细纹，缓存 16×16 m chunk，仅对视觉变体取样。
-- **模块与资源／新增素材／依赖** `client/presentation/arena_terrain.gd:36,54–58,131–144`、`voxel_terrain.gdshader:16–24`。新增草地、路面、工业地台 3 个体素材质样本。依赖 PD-WLD-002 调色基准和现有实例分块，与 PD-TEC-009 联测。
-- **预期提升／验收** 减少移动时的纹理注意力占用。1080p 下录制直行加 90° 转向 30 秒，远端地表无连续一像素亮线翻转，地面阴影、脚下边界和建造格在工作状态同时可辨。
+- **Module / priority / difficulty.** Ground surface · P1 · medium.
+- **Current state.** Implemented and still needs polish. Live R01–R03 and historical H. Each tile is a 2×2 solid face. A fixed `% 16` generates paving bands. Texture-pixel noise is frequent. The near view looks like a dense grid. Distant bands and high-frequency seams are obvious.
+- **Goal.** Keep the rule grid for the blueprint overlay. Ordinary ground materials use a 4×4 m macro variation and three ground patterns. Local seam brightness stays within 8%. From 12–24 m off the surface, fade the high-frequency detail. Cache 16×16 m chunks and sample only visual variants.
+- **Modules and assets.** `client/presentation/arena_terrain.gd:36,54–58,131–144`, `voxel_terrain.gdshader:16–24`. Add voxel material samples for grass, paving, and an industrial pad. Depends on the PD-WLD-002 color baseline and the existing instance chunks. Test with PD-TEC-009.
+- **Expected gain / acceptance.** Movement spends less attention on texture. At 1080p, record 30 seconds of straight travel plus a 90-degree turn. Distant ground has no continuous one-pixel bright line flipping. Ground shadow, the boundary underfoot, and build tiles stay readable at the same time while working.
 
-### PD-WLD-004 · 场景几何、攀爬边缘与镜头遮挡
+### PD-WLD-004 · Scene geometry climbable edges and camera occlusion
 
-- **模块／优先级／难度** 遮挡与空间可读性 · P1 · 高。
-- **现状／问题** 已实现待打磨。墙、草和飞船可在 R01–R03 看到，历史第一人称图中掩体靠近准星，R22 的中心出生点实机画面被舰脚遮住视域，R27 切成第一人称后仍有舰脚、栏杆和近处箱体占据视线。场景部分可攀物尺寸取模型包围盒，活动工事另有放置轮廓角度。当前缺少近墙镜头、武器与落脚边缘的连续穿帮视录。
-- **目标／方案／参数** 为固定墙、资源、工事和店墙建立同一份表现/轮廓标牌，近景装饰边界与可用碰撞轮廓偏差≤0.06 m。肩后镜头按现有障碍缩距路径，在跨越墙角时用 100–150 ms 回归。过近装饰只对纯装饰渐隐 100 ms；实体掩体继续完整表达遮挡。
-- **模块与资源／新增素材／依赖** `client/presentation/temporary_view.gd:1013–1028,1122–1156,1180–1186,1227–1233,2056–2073`、`client/prediction/local_collision.gd`、`client/main.gd:1182–1303`。新增边缘倒角/提示贴花和镜头夹角样例。依赖现有模型与碰撞尺寸约定，与 PD-WLD-008 联测。
-- **预期提升／验收** 盖住画面的障碍和攀爬边缘可预测。20 次贴墙、10 次连续翻越及 10 次视角转向录制每阶段第 0/1/3/6 帧，准星射线、实体视线和接触轮廓通过同点三视图对照，无可见漏墙、敌人透视或手臂穿景。角色自身遮挡交由角色专项。
+- **Module / priority / difficulty.** Occlusion and spatial readability · P1 · high.
+- **Current state.** Implemented and still needs polish. Walls, grass, and the ship are visible in R01–R03. In the historical first-person image, cover sits close to the crosshair. In R22 the live center spawn is blocked by the ship's feet. After R27 switches to first person, the ship's feet, railings, and nearby crates still occupy the view. Some climbable scene sizes use the model bounds. Event structures have a separate placement-outline angle. There is no continuous recording yet of the near-wall camera, the weapon, and the foot edge.
+- **Goal.** One presentation and silhouette card for fixed walls, resources, structures, and shop walls. Decorative near edges stay within 0.06 m of the usable collision outline. The over-the-shoulder camera uses the existing obstacle pull-in and returns over 100–150 ms when crossing a wall corner. Decor that is too close fades in 100 ms only when it is pure decoration. Solid cover keeps expressing occlusion in full.
+- **Modules and assets.** `client/presentation/temporary_view.gd:1013–1028,1122–1156,1180–1186,1227–1233,2056–2073`, `client/prediction/local_collision.gd`, `client/main.gd:1182–1303`. Add edge bevels or hint decals and camera-angle samples. Depends on the existing model and collision size agreement. Test with PD-WLD-008.
+- **Expected gain / acceptance.** Obstacles that cover the picture, and climbable edges, are predictable. Record frames 0/1/3/6 of each stage for 20 wall presses, 10 continuous climbs, and 10 view turns. The crosshair ray, solid sight, and contact outline match in a three-view check of the same point. No visible wall leak, enemy x-ray, or arm clipping through the scene. The character's own occlusion belongs to the character track.
 
-### PD-WLD-005 · AOI、战争迷雾与实体出现
+### PD-WLD-005 · AOI fog of war and entity appearance
 
-- **模块／优先级／难度** 视野表现 · P1 · 高。
-- **现状／问题** 已实现待专项视觉验证。开发服务 `set_no_fog(true)`，普通实体仍按订阅半径；后台存在带遮挡的视野方案。静态地形常驻，客户端从快照删除出界实体。同房双玩家视角未通过本条。
-- **目标／方案／参数** 每种入口显式记录可见策略。在已可见边缘给新进入物体 80–120 ms 的轻淡入，移除角色、弹道、命中、血条和音源必须随已授权可见状态立即生效；地图边缘设计为材质雾或显示范围指示。守护者已授权全图指挥信息按独立观察角色测试。
-- **模块与资源／新增素材／依赖** `server/src/dev_link.rs:233–238`、`server/src/interest.rs:458–585,617–636`、`server/src/vision.rs:5–44`、`client/main.gd:1758–1777,1895–1905`、`client/ui/activity_minimap.gd`。新增半径与机位诊断图层，常规发布无需新模型。前置依赖为确认入口对应的现行可见政策，与 PD-TEC-010 联测。
-- **预期提升／验收** 地形连续、可见范围易理解。两端用墙后、视锥、半径、店内、隐形切换和守护者态各滚动 30 次，授权外对象与可反推其位置的特效均为 0。
+- **Module / priority / difficulty.** Vision presentation · P1 · high.
+- **Current state.** Implemented. Dedicated visual verification is still open. The development server calls `set_no_fog(true)`. Ordinary entities still follow the subscription radius. A vision scheme with occlusion exists in the background. Static terrain stays resident. The client deletes out-of-range entities from the snapshot. A two-player view in the same room has not passed this item.
+- **Goal.** Each entry records its visibility policy explicitly. Newly entering objects get a light 80–120 ms fade at the already-visible edge. Removing a character, projectile, hit, health bar, or audio source must take effect immediately with the authorized visible state. Design the map edge as material fog or a range indicator. Guardian full-map command information that is already authorized is tested as its own observer role.
+- **Modules and assets.** `server/src/dev_link.rs:233–238`, `server/src/interest.rs:458–585,617–636`, `server/src/vision.rs:5–44`, `client/main.gd:1758–1777,1895–1905`, `client/ui/activity_minimap.gd`. Add a radius and camera diagnostic layer. A normal release needs no new models. The prerequisite is the current visibility policy for the confirmed entry. Test with PD-TEC-010.
+- **Expected gain / acceptance.** Terrain is continuous and the visible range is easy to understand. Both ends roll 30 times each for behind a wall, the view cone, radius, inside a shop, stealth toggle, and the guardian state. Objects outside authorization, and effects that would let someone infer their position, are 0.
 
-### PD-WLD-006 · 地图外缘与地标剪影
+### PD-WLD-006 · Map edge and landmark silhouettes
 
-- **模块／优先级／难度** 天际线与边界 · P1 · 中。
-- **现状／问题** 已实现待打磨，R01 天际可见重复竖塔与灯点，H 能看到外围贴色方柱和亮门楼。当前 `step 5` 生成近塔并对部分塔加第二排，区域之间造型词汇相似。
-- **目标／方案／参数** 每边设置 1 个可记忆的剪影，例如门楼、冷却阵列、天线或轨道装卸设施。提供基座、腰线、顶冠各 3 组轮廓，首排间距在既有装饰带内按 4/7/9 m 组合，远排以 45–60% 对比度呈现。门楼标记清楚区分背景与可用入口。
-- **模块与资源／新增素材／依赖** `client/presentation/arena_terrain.gd:62,168–220`。新增 4 轮廓轮换模组、门楼标识、远层雾色。依赖 PD-WLD-001、PD-WLD-002。
-- **预期提升／验收** 方位由环境建立。四朝向各取 3 帧，5 名玩家至少 4 名在 3 秒内匹配相应朝向参照。场外装饰不得投射会被误判成可攀盖板的轮廓。
+- **Module / priority / difficulty.** Skyline and boundary · P1 · medium.
+- **Current state.** Implemented and still needs polish. R01's skyline shows repeating vertical towers and light points. H shows colored outer pillars and a bright gatehouse. The current `step 5` builds near towers and adds a second row to some of them. The shape vocabulary is similar from district to district.
+- **Goal.** Each side gets one memorable silhouette, such as a gatehouse, a cooling array, an antenna, or an orbital loading facility. Provide 3 outline sets each for base, waist, and crown. First-row spacing inside the existing decorative band uses 4/7/9 m combinations. The far row is shown at 45–60% contrast. Gatehouse marks clearly separate background from a usable entrance.
+- **Modules and assets.** `client/presentation/arena_terrain.gd:62,168–220`. Add 4 rotating outline modules, a gatehouse sign, and far-layer fog color. Depends on PD-WLD-001 and PD-WLD-002.
+- **Expected gain / acceptance.** Direction comes from the environment. Take 3 frames in each of four facings. At least 4 of 5 players match the facing reference within 3 seconds. Off-field decoration must not cast a silhouette that can be mistaken for a climbable cover.
 
-### PD-WLD-007 · 集市建筑外壳、入口与站点动线
+### PD-WLD-007 · Market shell entrances and stall routes
 
-- **模块／优先级／难度** 集市场景 · P1 · 高。
-- **现状／问题** 已实现待打磨，实机 R06。已有四分柜台、入口、灯和中心图腾。灰栏杆高频重复、白色柜体缺少表面结构，开发展台人物和大字遮住视线。发售商店纯场景和四柜逐个靠近待测。
-- **目标／方案／参数** 入口锚点采用同一门头和进店图标，在已确认的通行空间内给每一柜两种识别符号（轮廓+图标），脚下导引线长 1.2–1.8 m，摊位配色武器琥珀 `#FFBC54`、护甲绿 `#A4CE57`、医疗蓝 `#51CAFF`、食品朱红 `#FF6356`。常规卖场容量只按已配置服务点绘制，动画展示与开发布置单独选择。
-- **模块与资源／新增素材／依赖** `client/presentation/temporary_view.gd:1158–1208,1405–1414`、`market_plaza.gd:3–75`、`mold/activity/market_*_stall.glb`。新增门头、柜台名牌、服务图标、栏杆端头和墙面变体。依赖 PD-TEC-001、PD-WLD-002。
-- **预期提升／验收** 到达后先找到服务位置。盲测 6 人中 5 人在 8 秒内找到指定柜台，进入、近柜、换柜与退出均可取无遮挡帧，柜台间路线既有碰撞通过。
+- **Module / priority / difficulty.** Market scene · P1 · high.
+- **Current state.** Implemented and still needs polish. Live R06. Four counters, an entrance, lights, and a center totem exist. Gray railings repeat at a high frequency. White counters lack surface structure. Development-stand characters and large type block the view. The shipping shop as a pure scene, and approaching each of the four counters, are still untested.
+- **Goal.** The entrance anchor uses one door head and one enter-shop icon. Inside the confirmed walkable space, each counter gets two identification marks, a silhouette and an icon. The guide line underfoot is 1.2–1.8 m. Stall colors are weapon amber `#FFBC54`, armor green `#A4CE57`, medical blue `#51CAFF`, and food vermilion `#FF6356`. Ordinary sales capacity is drawn only for configured service points. Animation displays and development layouts are chosen separately.
+- **Modules and assets.** `client/presentation/temporary_view.gd:1158–1208,1405–1414`, `market_plaza.gd:3–75`, `mold/activity/market_*_stall.glb`. Add a door head, counter nameplates, service icons, railing ends, and wall variants. Depends on PD-TEC-001 and PD-WLD-002.
+- **Expected gain / acceptance.** After arrival, the player finds the service point first. 5 of 6 blind-test players find the named counter within 8 seconds. Enter, approach, switch counters, and exit all have an unobstructed frame. Existing collision on the routes between counters passes.
 
-### PD-WLD-008 · 墙、围栏与小道具的材质分工
+### PD-WLD-008 · Material roles for walls fences and props
 
-- **模块／优先级／难度** 模组和材质 · P2 · 中。
-- **现状／问题** 已实现待打磨，实机 R01、R06。静态墙有自制程序砖，集市墙等仍从资源目录取模型，细面尺度、粗糙度和接缝表达不同。可破坏砖和固定墙使用近似材质色。
-- **目标／方案／参数** 建立 3 种轮廓族：固定遮挡用深端帽，破坏资源用外露浅分隔，商店栏杆用模块底座和体素端件。材质基准粗糙度石 0.82–0.95、涂层金属 0.48–0.6、边角倒角 1.5–3 cm；频繁重复部件新增 2 个端件变体。
-- **模块与资源／新增素材／依赖** `client/presentation/arena_terrain.gd:105–117,145–165`、`temporary_view.gd:1174–1190,1210–1244`、`mold/index`。新增三材质、栏杆 3 体素变体、受损前预览色板。依赖 PD-WLD-002。
-- **预期提升／验收** 识别哪些是掩体和资源。两套画质在 3、8、15 m 的对照图，固定墙/可破坏砖至少 90% 识别率，接缝连续且可走格覆盖保持原值。
+- **Module / priority / difficulty.** Modules and materials · P2 · medium.
+- **Current state.** Implemented and still needs polish. Live R01 and R06. Static walls have a homemade procedural brick. Market walls and similar pieces still take models from the asset directory. Fine-face scale, roughness, and seams differ. Destructible brick and fixed walls use similar material colors.
+- **Goal.** Three silhouette families: fixed occlusion uses a dark end cap, destructible resources use an exposed light separator, and shop railings use a module base and voxel end pieces. Material baselines are stone roughness 0.82–0.95, coated metal 0.48–0.6, and corner bevels of 1.5–3 cm. Frequently repeated parts gain 2 end-piece variants.
+- **Modules and assets.** `client/presentation/arena_terrain.gd:105–117,145–165`, `temporary_view.gd:1174–1190,1210–1244`, `mold/index`. Add three materials, 3 railing voxel variants, and a pre-damage preview palette. Depends on PD-WLD-002.
+- **Expected gain / acceptance.** Cover and resources are identifiable. Comparison images at 3, 8, and 15 m on two quality settings. Fixed wall versus destructible brick is recognized at least 90% of the time. Seams stay continuous and walkable-tile coverage keeps its original value.
 
-### PD-WLD-009 · 水面、岸边与桥面清晰度
+### PD-WLD-009 · Water shoreline and bridge readability
 
-- **模块／优先级／难度** 水岸场景 · P2 · 中。
-- **现状／问题** 已实现待打磨，R01–R03 和 H。水面亮蓝高频波纹，桥为四片简单铺板，边缘对比来自绿地与亮水。桥与普通过路同为木褐，快转时需要额外确认是否能走。
-- **目标／方案／参数** 岸边用 0.08–0.12 m 低矮护边及 0.10 m 的水深暗带，水底色 `#143351`，降低原高亮纹的面积至水面 12% 以内，主波低频 0.45–0.8 Hz。桥两端用 0.20–0.28 m 暖灰踢面，走线与原来通行格叠合。
-- **模块与资源／新增素材／依赖** `client/presentation/arena_terrain.gd:72–96,166–167`、`voxel_water.gdshader:10–29`、`assets/config/colors.json`。新增岸边/桥边部件共 4 个，低频水色变体。依赖 PD-WLD-002、PD-WLD-003。
-- **预期提升／验收** 暗处也容易选出跨水线路。双视角各 10 次，初见玩家不踩错桥端，桥缘无穿帮；水保持原来的阻挡移动和允许弹道规则。
+- **Module / priority / difficulty.** Shore scene · P2 · medium.
+- **Current state.** Implemented and still needs polish. R01–R03 and H. The water is bright blue with high-frequency ripples. The bridge is four simple deck plates. Edge contrast comes from green ground and bright water. The bridge and ordinary paths are both wood brown, so a fast turn needs an extra check of whether it can be walked.
+- **Goal.** The shore uses a 0.08–0.12 m low curb and a 0.10 m dark band of water depth. The water base color is `#143351`. The area of the original highlight ripples drops to 12% of the water or less. The main wave is a low frequency of 0.45–0.8 Hz. Both bridge ends use a 0.20–0.28 m warm-gray kick face. The walk line overlaps the original walkable tiles.
+- **Modules and assets.** `client/presentation/arena_terrain.gd:72–96,166–167`, `voxel_water.gdshader:10–29`, `assets/config/colors.json`. Add 4 shore and bridge-edge parts and a low-frequency water-color variant. Depends on PD-WLD-002 and PD-WLD-003.
+- **Expected gain / acceptance.** A route across the water is easy to pick even in the dark. 10 tries from each of two views. A first-time player does not step off the bridge end. The bridge edge does not clip. Water keeps the original rule of blocking movement and allowing projectiles.
 
-### PD-WLD-010 · 资源物件轮廓、材料和落地
+### PD-WLD-010 · Resource silhouettes materials and grounding
 
-- **模块／优先级／难度** 环境道具 · P2 · 中。
-- **现状／问题** 已实现待打磨。实机 R01 有牛皮色立方包装体与体素草、火及箱子并列，资产层已有树/砖程序模型和其他模型目录。未逐个打穿木箱、铁矿、树和草验收其材质轮廓。
-- **目标／方案／参数** 为木箱、砖、草、树、铁矿分别画正面与俯视可见符号，俯视主符号覆盖物体顶面≥20%，资源能量小标记只在默认亮度上浮 0.15。所有变体先锚定包围盒，暗部与地面接触基底厚 0.02–0.035 m。
-- **模块与资源／新增素材／依赖** `client/presentation/temporary_view.gd:1210–1246,2106–2118`、`arena_terrain.gd:104–129`、`client/presentation/model_dimensions.gd`、`mold/index`。新增 3 组替换和树/砖体素扩展，依赖 PD-WLD-008。
-- **预期提升／验收** 地物扫一眼就能识别类别。双视角在 4、10 m 的 30 次快闪图正确率≥90%，L1 环境光下每种 8 帧都能看出脚点，不产生虚假可走区域。
+- **Module / priority / difficulty.** Environment props · P2 · medium.
+- **Current state.** Implemented and still needs polish. Live R01 has tan cubic packages next to voxel grass, fire, and crates. The asset layer already has procedural tree and brick models and other model directories. woodCrate, ironOre, tree, and grass have not each been shot through for material silhouette.
+- **Goal.** Draw a front and a top-down symbol for woodCrate, brick, grass, tree, and ironOre. The top-down primary symbol covers at least 20% of the object's top. The small resource-energy mark floats only 0.15 above the default brightness. Every variant anchors its bounds first. The dark contact base with the ground is 0.02–0.035 m thick.
+- **Modules and assets.** `client/presentation/temporary_view.gd:1210–1246,2106–2118`, `arena_terrain.gd:104–129`, `client/presentation/model_dimensions.gd`, `mold/index`. Add 3 replacement sets and tree and brick voxel extensions. Depends on PD-WLD-008.
+- **Expected gain / acceptance.** A glance identifies the prop category. 30 flash images at 4 m and 10 m from both views score at least 90%. Under L1 environment light, 8 frames of each type still show the foot point. No false walkable area is created.
 
-### PD-WLD-011 · 资源受损、销毁与再生预警
+### PD-WLD-011 · Resource damage destruction and regen warnings
 
-- **模块／优先级／难度** 场景事件 · P1 · 中。
-- **现状／问题** 已实现销毁与再生数据，实机未完整验证。现行绘制按是否仍在 `_cells` 回收节点，资源炸弹有模型，源码这一路径未映射常规资源的耐久外观。
-- **目标／方案／参数** HP 过阈值显示 2 档缺角/裂纹，30–45 ms 短亮边。确认销毁时释放 ≤8 粒、寿命 280–450 ms 的同材质碎块，80 ms 先切接触阴影。再生预警提供固定边框与地面箭头，出现按服务器事件同步；AOI 离开直接移除静态显示。
-- **模块与资源／新增素材／依赖** `client/presentation/temporary_view.gd:1210–1273`、`client/main.gd:1898–1900`、`server/src/slice.rs` 资源与炸弹路径。新增砖裂图、木箱破损、木屑/石粒小图集。依赖 PD-TEC-006 和 PD-WLD-010。
-- **预期提升／验收** 资源消失有原因，预警能及时辨认。双端各 12 次，在受损、销毁、AOI 离开、再生四类中均无误播，衔接一帧最多 8 粒且不会阻挡角色轮廓。
+- **Module / priority / difficulty.** Scene events · P1 · medium.
+- **Current state.** Destruction and regeneration data are implemented. The live run did not verify them in full. Current drawing recycles nodes based on whether they are still in `_cells`. Resource bombs have a model. This source path does not map a durability look for ordinary resources.
+- **Goal.** Crossing an HP threshold shows 2 stages of missing corners or cracks, with a 30–45 ms bright edge. Confirmed destruction releases at most 8 chips of the same material, lifetime 280–450 ms, and cuts the contact shadow first at 80 ms. The regeneration warning uses a fixed frame and a ground arrow and appears in sync with the server event. Leaving AOI removes the static display immediately.
+- **Modules and assets.** `client/presentation/temporary_view.gd:1210–1273`, `client/main.gd:1898–1900`, the resource and bomb paths in `server/src/slice.rs`. Add a brick-crack image, a broken woodCrate, and a small atlas of wood chips and stone grains. Depends on PD-TEC-006 and PD-WLD-010.
+- **Expected gain / acceptance.** A resource disappears for a reason, and the warning is recognizable in time. 12 tries on each end. Damage, destruction, AOI leave, and regeneration never play the wrong effect. A transition has at most 8 chips in one frame and does not block the character silhouette.
 
-### PD-WLD-012 · 飞船外观、落地和撤离
+### PD-WLD-012 · Ship appearance landing and extraction
 
-- **模块／优先级／难度** 地标与活动空间 · P1 · 高。
-- **现状／问题** 飞船已实现，实机 R01–R03 有落地后舰脚，H 有俯视轮廓。源码按阶段建立/移除，而完整落地与撤离过渡、关键部件状态目前待视觉验证。
-- **目标／方案／参数** 保持飞船 2×2×5 m 规则尺寸，做 650 ms 可见接地点、1.0 s 着陆腿缓冲、250 ms 暖冷光从下向上扫亮。离场用 0.9–1.5 s 结束姿态提示；在仍能受击期间保持命中原点与清晰剪影，展示动画按服务器状态截断或收尾。
-- **模块与资源／新增素材／依赖** `client/presentation/temporary_view.gd:1371–1404,1890–1912`、`mold/activity/human_defender_lander.glb`、`server/src/activity.rs:2537–2604`。新增着陆腿/推进器片段与服务舱灯贴图。依赖 PD-FLW-011、PD-WLD-002。
-- **预期提升／验收** 阶段变化有稳定地标。四方向和两画质取落地前后各 5 帧，两客户端看到飞船存在及受击时间一致，不能因过场先隐去可攻击实体。
+- **Module / priority / difficulty.** Landmark and event space · P1 · high.
+- **Current state.** The ship is implemented. Live R01–R03 show the feet after landing. H has a top-down silhouette. Source builds and removes it by phase. The full landing and extraction transitions, and key part states, still need visual verification.
+- **Goal.** Keep the ship's 2×2×5 m rule size. A visible touchdown point in 650 ms, a 1.0 s landing-leg settle, and a 250 ms warm-to-cool light sweep from bottom to top. Departure uses a 0.9–1.5 s end-pose cue. While it can still be hit, keep the hit origin and a clear silhouette. Presentation animation is cut or finished from the server state.
+- **Modules and assets.** `client/presentation/temporary_view.gd:1371–1404,1890–1912`, `mold/activity/human_defender_lander.glb`, `server/src/activity.rs:2537–2604`. Add landing-leg and thruster clips and a service-bay light texture. Depends on PD-FLW-011 and PD-WLD-002.
+- **Expected gain / acceptance.** Phase changes have a stable landmark. Four directions and two quality settings take 5 frames before and after landing. Both clients see the ship exist and take damage at the same time. A transition must not hide an attackable entity first.
 
-### PD-WLD-013 · 建造区、免伤区与服务区视觉边界
+### PD-WLD-013 · Visual bounds for build immunity and service zones
 
-- **模块／优先级／难度** 活动空间语义 · P1 · 高。
-- **现状／问题** 已实现规则和建造区薄盒，R01–R03 有蓝青地表覆盖。源码绘制单一建造区，其他两类边界未在这条世界绘制路径中明确区分，跨线结果待端到端验证。
-- **目标／方案／参数** 只在相关距离和操作显示三种边界。建造青短虚线 `#54D5E8` 低填充 α≤0.08，免伤白蓝双线只在越界及首弹被挡时亮 300 ms，服务琥珀角括弧与交互图标在近距出现。所有轮廓由现有范围、角色与状态决定。
-- **模块与资源／新增素材／依赖** `client/presentation/temporary_view.gd:1383–1395,2085–2105`、`client/main.gd:1593–1608`、`server/src/activity.rs` 区域判定及 `docs/12-PLANET-DEFENSE-DESIGN.md` §2。新增地贴/拦截轨迹效果。依赖 PD-WLD-005 角色可视政策，与 PD-FLW-009 联测。
-- **预期提升／验收** 玩家预判边界效果。三种边界在 12 次步行和 12 次首弹触边中可区分，线与确认生效范围偏差≤0.05 m，热点画面无大面积色层堆叠。
+- **Module / priority / difficulty.** Event-space meaning · P1 · high.
+- **Current state.** Rules and a thin build-zone box are implemented. R01–R03 have a blue-cyan ground overlay. Source draws one build zone. The other two boundaries are not clearly separated on this world-draw path. Crossing a line still needs an end-to-end check.
+- **Goal.** Show the three boundaries only at the relevant distance and during the relevant action. Build uses a short cyan dashed line `#54D5E8` with a low fill alpha of 0.08 or less. Immunity uses a white-blue double line that lights for 300 ms only when crossing or when the first shot is blocked. Service uses amber corner brackets and an interaction icon at close range. Every outline comes from the existing range, character, and state.
+- **Modules and assets.** `client/presentation/temporary_view.gd:1383–1395,2085–2105`, `client/main.gd:1593–1608`, the zone checks in `server/src/activity.rs`, and `docs/12-PLANET-DEFENSE-DESIGN.md` §2. Add ground decals and a blocked-trajectory effect. Depends on the PD-WLD-005 character visibility policy. Test with PD-FLW-009.
+- **Expected gain / acceptance.** Players predict the boundary effect. The three boundaries are distinguishable across 12 walks and 12 first shots that touch an edge. The line and the confirmed active range differ by 0.05 m or less. Hot frames do not stack a large color layer.
 
-### PD-WLD-014 · 传送阵分型与出怪起手
+### PD-WLD-014 · Portal types and spawn telegraphs
 
-- **模块／优先级／难度** 守护者基地 · P2 · 中。
-- **现状／问题** 已实现模型、三个锚点，H 俯视可见相似紫白轮廓。源绘制同一种模型键，真实归属、出怪和近景过渡视觉待验。
-- **目标／方案／参数** 复用底盘，为飞行、重装、犬添加翼、块、爪三个压印图形，颜色分别采用偏紫、苔绿、冰青，每次刷怪起点做 220 ms 点亮、350 ms 凝聚和 100 ms 消退。低画质只留轮廓和启动关键帧。
-- **模块与资源／新增素材／依赖** `client/presentation/temporary_view.gd:1396–1404,1890–1912`、`mold/activity/guardian_portal.glb`、`server/src/activity.rs` 守护者基地与怪物生成。新增 3 件中心饰片和刷怪特效。依赖 PD-WLD-005、PD-FLW-013。
-- **预期提升／验收** 从高机位区分怪物来源。正常速度与 0.25× 回放均可见起手和生成位置，近/远、刷怪中断及失去权限后无重复束光。
+- **Module / priority / difficulty.** Guardian base · P2 · medium.
+- **Current state.** The model and three anchors are implemented. H's top-down view shows similar purple-white silhouettes. Source draws the same model key. Real ownership, spawning, and the close-up transition still need visual verification.
+- **Goal.** Reuse the chassis. Add wing, block, and claw stamps for flying, heavy, and dog. Colors lean purple, moss green, and ice cyan. Each spawn start does a 220 ms light-up, a 350 ms gather, and a 100 ms fade. Low quality keeps only the silhouette and the start keyframes.
+- **Modules and assets.** `client/presentation/temporary_view.gd:1396–1404,1890–1912`, `mold/activity/guardian_portal.glb`, guardian base and creature spawn in `server/src/activity.rs`. Add 3 center ornaments and a spawn effect. Depends on PD-WLD-005 and PD-FLW-013.
+- **Expected gain / acceptance.** A high camera can tell creature sources apart. Normal speed and 0.25× playback both show the telegraph and the spawn position. Close, far, an interrupted spawn, and loss of permission do not repeat the beam.
 
-### PD-WLD-015 · 工事建造完成、损坏、拆除与支撑垮塌
+### PD-WLD-015 · Structure completion damage removal and support collapse
 
-- **模块／优先级／难度** 工事表现 · P1 · 高。
-- **现状／问题** 已实现待专项验。当前 `blueprint_` 与 `structure_` 资产切换，快照追加底座和支撑。R01–R03 有蓝图及实体并置，不能从静帧判断建造过渡、耐久和垮塌路径。
-- **目标／方案／参数** 施工状态展示 3 段同位上料层，确认完工 130 ms 由底到顶熄蓝线。损坏色温降低、50% HP 加裂缝节段，拆除用由上向下的 250 ms 收敛光。失支撑工事按真实层级进入 200–360 ms 可回收残骸，碰撞即随既有共享状态更新。
-- **模块与资源／新增素材／依赖** `client/presentation/temporary_view.gd:1415–1443,1923–1955,2056–2073`、`server/src/activity.rs:2060,2441–2480`、`mold/activity/blueprint_*.glb`、`structure_*.glb`。新增共用裂纹遮罩、拆除尘、层级残骸材质。依赖现有施工、撤销与支撑状态，与 PD-FLW-008 和 PD-TEC-010 联测。
-- **预期提升／验收** 读懂施工阶段和失效原因。覆盖 6 类工事单层及 5 层黏合连锁，出/入视野时现阶段一致，一次垮塌的残骸每层≤6 个、全局≤36 个。
+- **Module / priority / difficulty.** Structure presentation · P1 · high.
+- **Current state.** Implemented. A dedicated check is still open. `blueprint_` and `structure_` assets swap. The snapshot appends the base and supports. R01–R03 show a blueprint and a solid together. A still cannot show the build transition, durability, or the collapse path.
+- **Goal.** Construction shows 3 in-place material layers. Confirmed completion extinguishes the blue line from bottom to top in 130 ms. Damage lowers color temperature. 50% HP adds a cracked segment. Removal uses a 250 ms converging light from top to bottom. A structure that loses support enters recoverable debris for 200–360 ms at the real layer. Collision updates with the existing shared state.
+- **Modules and assets.** `client/presentation/temporary_view.gd:1415–1443,1923–1955,2056–2073`, `server/src/activity.rs:2060,2441–2480`, `mold/activity/blueprint_*.glb`, `structure_*.glb`. Add a shared crack mask, removal dust, and layered debris materials. Depends on the existing build, undo, and support state. Test with PD-FLW-008 and PD-TEC-010.
+- **Expected gain / acceptance.** The build stage and the reason for failure are readable. Cover all 6 structure types on one layer and a 5-layer bonded chain. The stage matches when entering or leaving vision. One collapse has at most 6 debris pieces per layer and 36 globally.
 
-### PD-WLD-016 · 三角火焰与重装危险区域交叠
+### PD-WLD-016 · Triangle flame overlapping heavy hazard areas
 
-- **模块／优先级／难度** 战场危险地面 · P1 · 中。
-- **现状／问题** 已实现待打磨。R01–R03 中多个高饱和橙黄立方火簇与建造区、补给、墙体同画面，大轮廓充足，但火焰频率与地面区域交叠时的识别仍未做动态验证。攻击区另由透红盒绘制。
-- **目标／方案／参数** 危害读数分地表齿纹轮廓、核心火簇与 ≤12 个余烬。火格边缘与实际半径对照，重复重叠区合并绘制边缘，核心火柱视觉高≤0.55 m，α 低画质 0.28–0.42。真正持续区域保留边线，无法合并的击打圈用两种线型。
-- **模块与资源／新增素材／依赖** `client/presentation/temporary_view.gd:1484–1511,1525–1568`、`dragon_flame.gdshader`、`client/main.gd:1975–1991`。修改现有色板，可新增边缘小图集。依赖 PD-WLD-002，与 PD-TEC-008 联测。
-- **预期提升／验收** 强战斗反馈和看得见安全路。三火区加一重装圈与目标同画面，0.75 m 标定真值的边界误差≤0.05 m，6 人中 5 人在 1 秒内指对安全侧。
+- **Module / priority / difficulty.** Battlefield hazard ground · P1 · medium.
+- **Current state.** Implemented and still needs polish. R01–R03 show several highly saturated orange-yellow cubic fire clusters in the same frame as the build zone, supplies, and walls. The large silhouette is enough. Recognition when flame frequency overlaps a ground area has not had a motion check. Attack areas are also drawn as translucent red boxes.
+- **Goal.** Hazard readout splits into a toothed ground outline, a core fire cluster, and at most 12 embers. Fire-tile edges are checked against the real radius. Overlapping regions merge their edge draw. The visual height of the core column is 0.55 m or less. Low-quality alpha is 0.28–0.42. A real persistent area keeps its edge. Strike circles that cannot be merged use two line styles.
+- **Modules and assets.** `client/presentation/temporary_view.gd:1484–1511,1525–1568`, `dragon_flame.gdshader`, `client/main.gd:1975–1991`. Change the existing palette. A small edge atlas may be added. Depends on PD-WLD-002. Test with PD-TEC-008.
+- **Expected gain / acceptance.** Strong combat feedback and a visible safe route. Three fire zones plus one heavy circle share the frame with the target. Boundary error against a 0.75 m calibrated truth is 0.05 m or less. 5 of 6 people point to the safe side within 1 second.
 
-### PD-WLD-017 · 补给包与其他箱体的世界语义
+### PD-WLD-017 · World meaning of supply packs and other crates
 
-- **模块／优先级／难度** 活动道具 · P2 · 中。
-- **现状／问题** 已实现待打磨，R01 有橙白补给包，也有普通箱和地面碎块。现行节点兼作活动补给，`show_activity()` 对离开列表的支援箱调用解体，拆包成功、摧毁和失去显示的外观区别待验证。
-- **目标／方案／参数** 箱顶保留双箭头标志，关闭时为亮度稳定带，正在拆包时盖锁按确认状态依次解锁，入库成功后 180 ms 向舰船方向轻收束。敌方破坏做 200 ms 箱角脱落；复用事件时挂有效原因标签，授权视野离开直接收回。
-- **模块与资源／新增素材／依赖** `client/presentation/temporary_view.gd:1444–1450,1512–1518,1767–1801`、`mold/activity/supply_package.glb`、`server/src/activity.rs:1915,2021`。新增箱盖锁、普通箱/补给顶标志、低亮入库动画。依赖现有领包、毁坏结果，与 PD-FLW-007 联测。
-- **预期提升／验收** 补给箱能从远距识别，玩家理解收益去向。10 次拆箱、10 次击毁、10 次视野退出对照，箱顶和去向不同，任何离开视野的箱都不误播碰撞碎片。
+- **Module / priority / difficulty.** Event props · P2 · medium.
+- **Current state.** Implemented and still needs polish. R01 has an orange-white supply pack, plus ordinary crates and ground debris. The current node also serves as the event supply. `show_activity()` breaks down a support crate that leaves the list. The look of a successful unpack, a destroy, and a lost display is still unverified.
+- **Goal.** The crate top keeps a double-arrow mark. While closed it is a stable brightness band. During an unpack the lid locks open in order from the confirmed state. After a successful deposit, a 180 ms light pull toward the ship. Enemy destruction drops a crate corner over 200 ms. A reused event hangs a valid reason tag. Leaving authorized vision pulls it back immediately.
+- **Modules and assets.** `client/presentation/temporary_view.gd:1444–1450,1512–1518,1767–1801`, `mold/activity/supply_package.glb`, `server/src/activity.rs:1915,2021`. Add lid locks, top marks for ordinary crates and supplies, and a low-brightness deposit animation. Depends on the existing claim and destroy results. Test with PD-FLW-007.
+- **Expected gain / acceptance.** A supply crate is recognizable at a distance, and the player understands where the benefit goes. 10 unpacks, 10 destroys, and 10 vision exits. The top and the destination differ. A crate that left vision never plays collision debris by mistake.
 
-### PD-WLD-018 · 植被、招牌与微氛围
+### PD-WLD-018 · Vegetation signs and micro-atmosphere
 
-- **模块／优先级／难度** 场景动态氛围 · P3 · 中。
-- **现状／问题** 已实现静态植被、灯和招牌材质， R01 与 R06 可见低多边形草丛及霓虹；源代码中草和市集盆栽主要由静止几何拼装。装饰进一步动态化待制作。
-- **目标／方案／参数** 单机纯表现为植被轻摆 0.3–0.6 Hz、最大偏移 0.02 m ，招牌做 8–14 秒慢变化，不出现可被误读为危险的跳闪。近景半径 12 m 内最多 4 个动态装饰组，远端批处理替换。
-- **模块与资源／新增素材／依赖** `client/presentation/arena_terrain.gd:119–143`、`market_plaza.gd:132–153`。新增共享微动着色参数和两组变体。依赖 PD-WLD-002、PD-TEC-007。
-- **预期提升／验收** 空闲画面有生命力。静机 60 秒无与枪火/警示相似的突然闪烁，平均帧开销≤0.4 ms，草格与实体树材质一目了然。
+- **Module / priority / difficulty.** Scene motion atmosphere · P3 · medium.
+- **Current state.** Static vegetation, lights, and sign materials are implemented. R01 and R06 show low-poly grass clumps and neon. In source, grass and market pots are mostly static geometry. Further decorative motion is still to be made.
+- **Goal.** Local presentation only: vegetation sways at 0.3–0.6 Hz with a maximum offset of 0.02 m. Signs change slowly over 8–14 seconds. Nothing flashes in a way that can be read as a hazard. At most 4 dynamic decoration groups inside a 12 m near radius. The distance is replaced by a batch.
+- **Modules and assets.** `client/presentation/arena_terrain.gd:119–143`, `market_plaza.gd:132–153`. Add shared micro-motion shader parameters and two variants. Depends on PD-WLD-002 and PD-TEC-007.
+- **Expected gain / acceptance.** An idle picture feels alive. 60 seconds of a still camera has no sudden flash similar to gunfire or a warning. Average frame cost is 0.4 ms or less. Grass tiles and solid tree materials are obvious at a glance.
 
-### PD-WLD-019 · 兼容渲染下的阴影与接触深度
+### PD-WLD-019 · Shadows and contact depth under the compatibility renderer
 
-- **模块／优先级／难度** 光影技术美术 · P2 · 中。
-- **现状／问题** 已实现待打磨，实机 R02、R06 有角色和墙体阴影，夜景浅明暗叠景易混，`DirectionalLight3D` 设阴影距离 32 m，另有冷补光。不同画质和阴影接缝未实测。
-- **目标／方案／参数** 方向阴影仅给主要光源，初设近 18 m 保留重点角色阴影，远 28–34 m 体块衰减；关闭移动小配件投影，为不超过 16 个近地关键物加低不透明度接触面（α 0.15–0.25，最长 0.38 m）。测两种分辨率再定。
-- **模块与资源／新增素材／依赖** `client/presentation/temporary_view.gd:327–340`、`arena_terrain.gd:223–251`、`market_plaza.gd:78–83`。需软体素接触阴影 1 张，依赖 PD-TEC-007。
-- **预期提升／验收** 地面与体块关系稳定。走过阴影级联边界无连续闪变，最小画质的掉落和人的脚点仍可辨，目标设备 GPU 阴影开销≤2 ms。
+- **Module / priority / difficulty.** Lighting technical art · P2 · medium.
+- **Current state.** Implemented and still needs polish. Live R02 and R06 have character and wall shadows. A shallow night contrast is easy to confuse. `DirectionalLight3D` sets shadow distance to 32 m, and there is a cool fill. Different quality settings and shadow seams have not been measured.
+- **Goal.** Directional shadows belong only to the key light. Start with the near 18 m keeping important character shadows, and the far 28–34 m fading volumes. Turn off shadows on small moving attachments. Add a low-opacity contact patch to at most 16 near-ground key objects, alpha 0.15–0.25, longest 0.38 m. Measure two resolutions before locking it.
+- **Modules and assets.** `client/presentation/temporary_view.gd:327–340`, `arena_terrain.gd:223–251`, `market_plaza.gd:78–83`. One soft voxel contact shadow is required. Depends on PD-TEC-007.
+- **Expected gain / acceptance.** The relationship between ground and volumes stays stable. Walking across a shadow-cascade boundary does not flicker continuously. At minimum quality, drop and character foot points stay readable. Target-device GPU shadow cost is 2 ms or less.
 
-### PD-WLD-020 · 远景大气与城市动态层
+### PD-WLD-020 · Distant atmosphere and the city motion layer
 
-- **模块／优先级／难度** 高级环境表现 · P4 · 中。
-- **现状／问题** 已有蓝雾、天空渐变和静态窗点。R01 天际基本是同风格的重复远塔，历史 H 提供构图对照。动态远景与画质代价待验。
-- **目标／方案／参数** 以 2 档纯装饰远景加光轨：35 m 外受统一雾，远层有 1–2 条每 8–15 秒出现的连续低亮航线。轨迹与可攻击无人机在形状、方向和亮度上区分，强战斗/低画质停用。
-- **模块与资源／新增素材／依赖** `client/presentation/arena_terrain.gd:168–194`、`temporary_view.gd:297–323`。新增远层灯轨、低层折线模组。依赖 PD-WLD-006、PD-TEC-007。
-- **预期提升／验收** 城市大背景有纵深。60 秒观战中 6 人没有把远景光轨判为敌人，最小和标准预设都保留原地标信息。
+- **Module / priority / difficulty.** Advanced environment · P4 · medium.
+- **Current state.** Blue fog, a sky gradient, and static window points exist. The R01 skyline is mostly repeated far towers in one style. Historical H is a framing reference. Dynamic distance and its quality cost are unverified.
+- **Goal.** Two pure-decoration distance tiers plus light trails. Beyond 35 m, one shared fog. The far layer has 1–2 continuous low-brightness flight paths every 8–15 seconds. Trails differ from attackable drones in shape, direction, and brightness. Heavy combat and low quality turn them off.
+- **Modules and assets.** `client/presentation/arena_terrain.gd:168–194`, `temporary_view.gd:297–323`. Add far light trails and a low polyline module. Depends on PD-WLD-006 and PD-TEC-007.
+- **Expected gain / acceptance.** The city background has depth. Across 60 seconds of spectating, 6 people do not read a distant light trail as an enemy. Minimum and standard presets both keep the original landmark information.
 
-## 游戏流程任务
+## Game flow tasks
 
-### PD-FLW-001 · 初次入场与可读的出生机位
+### PD-FLW-001 · First entry and a readable spawn camera
 
-- **模块／优先级／难度** 新手流程 · P0 · 高。
-- **现状／问题** 已实现待打磨。R01–R03 走过选点、倒计时和 Alive，提示依附在状态文字；R22 同一开发房从大厅进入后直接出生于中心，舰脚占据中央视野且遮挡角色。当前项目有 `quickPlay` 握手和常规选点两类来源证据，发行完整首次流程待验证。
-- **目标／方案／参数** 地图加载后显示「选择出生点」，点按前用形状区分有效/受阻，服务器确认后保持所选点并显示每秒读数。倒计时结束 120–200 ms 恢复常规镜头，在出生锚点取当前合法朝向中无遮挡的一档，8 m 内最近方向地标与首步动线同时入画。首次教程串联移动、瞄准、拾取，使用 3 条单步提示，首次提示应在首次可控后的 8 秒内出现并可跳过。
-- **模块与资源／新增素材／依赖** `client/main.gd:153–237,1743–1756,1906–1924,1950–1972`、`server/src/slice.rs:1872,3493`、`client/connection/dev_link.gd:24–35`。新增出生标记和教程图标，复用既有出生点及保护数值。发布验收依赖 PD-TEC-001，与 PD-WLD-004 联测。
-- **预期提升／验收** 发行候选的首次引导可自行完成。用洁净配置手动完成大厅到可控 10 次，覆盖有效/无效、被占和取消；至少 8/10 新手可在 90 秒内自行完成首次移动和拾取；出生后对准视野前方两侧，准星中心 15° 视锥中 0 帧被舰脚、实墙或本机模型持续阻挡超过 250 ms。
+- **Module / priority / difficulty.** New-player flow · P0 · high.
+- **Current state.** Implemented and still needs polish. R01–R03 walked spawn select, the countdown, and Alive. Prompts sit in the status text. R22 entered the same development room from the lobby and spawned directly at the center. The ship's feet occupy the middle of the view and hide the character. The project has two source paths, the `quickPlay` handshake and ordinary spawn select. The full first-time release flow is unverified.
+- **Goal.** After the map loads, show "Choose a spawn point." Before the click, shape distinguishes valid from blocked. After the server confirms, keep the chosen point and show a per-second readout. When the countdown ends, return to the ordinary camera over 120–200 ms. At the spawn anchor, pick the current legal facing with no occlusion. The nearest directional landmark within 8 m and the first-step route are in frame together. The first tutorial chains move, aim, and pickup in 3 single-step prompts. The first prompt appears within 8 seconds of first control and can be skipped.
+- **Modules and assets.** `client/main.gd:153–237,1743–1756,1906–1924,1950–1972`, `server/src/slice.rs:1872,3493`, `client/connection/dev_link.gd:24–35`. Add spawn marks and tutorial icons. Reuse the existing spawn points and protection values. Release acceptance depends on PD-TEC-001. Test with PD-WLD-004.
+- **Expected gain / acceptance.** A release candidate's first guide can be finished alone. From a clean configuration, manually complete lobby to controllable 10 times, covering valid, invalid, occupied, and cancel. At least 8 of 10 new players finish the first move and pickup within 90 seconds on their own. After spawn, aim at both sides of the view ahead. Inside the 15-degree cone at the crosshair center, 0 frames are continuously blocked for more than 250 ms by the ship's feet, a solid wall, or the local model.
 
-### PD-FLW-002 · 丢线诊断、重试与恢复
+### PD-FLW-002 · Disconnect diagnosis retry and recovery
 
-- **模块／优先级／难度** 网络体验 · P0 · 高。
-- **现状／问题** 已实现手动重连。R22 从大厅重新进入，R29 在本地服务不可用时看到 `connect_failed` 与「点击 Connect」，R30 立即请求重连，R31 约 17 秒后仍显示正在连接。活动底层有三分钟资格判断，恢复同一角色尚未实机验证。连上 socket、拿到视图和恢复行动容易被误认为同一状态。 [断线](evidence/R29-disconnected.jpg) · [重试复查](evidence/R31-retry-followup.jpg)
-- **目标／方案／参数** 前端用「首次连接、短暂中断、正在恢复、恢复原角色、仅可观战、回大厅」分态，1 秒无会话进展显示等待，6 秒超时提示，重试以 0.5/1/2/4 s 退避并支持取消；确认完整视图后恢复操作。重连限期来自已确认活动数据，切换时清理旧对象、输入与音频。
-- **模块与资源／新增素材／依赖** `client/connection/dev_link.gd:19–105`、`client/main.gd:1649–1687,2063–2075`、`server/src/gateway.rs:108–139,190–203`、`server/src/activity.rs:1143–1180`。新增状态图标和文案，复用现有连接模型。正式入口验收依赖 PD-TEC-001，与 PD-TEC-010 联测，协议如需调整先确认。
-- **预期提升／验收** 玩家知道是否已回到原角色。双端验证 TCP 正常关闭、假死、服务可达未入场、179 秒/181 秒、丢线时开炮、丢线时交易、失去守护者控制权。每例可重试，旧房实体 0、重复购买 0、重复入场 0。
+- **Module / priority / difficulty.** Network experience · P0 · high.
+- **Current state.** Manual reconnect is implemented. R22 re-entered from the lobby. R29 saw `connect_failed` and a prompt to click Connect while the local service was unavailable. R30 requested a reconnect immediately. R31 still showed connecting after about 17 seconds. The event layer has a three-minute eligibility check. Restoring the same character has not been verified live. A connected socket, a received view, and restored control are easy to mistake for the same state. [Disconnect](evidence/R29-disconnected.jpg) · [Retry follow-up](evidence/R31-retry-followup.jpg)
+- **Goal.** The front end separates first connect, brief interruption, restoring, original character restored, spectate only, and back to the lobby. One second with no session progress shows a wait. Six seconds shows a timeout. Retries back off at 0.5/1/2/4 s and can be canceled. Control returns after a full view is confirmed. The reconnect deadline comes from confirmed event data. A switch clears old objects, input, and audio.
+- **Modules and assets.** `client/connection/dev_link.gd:19–105`, `client/main.gd:1649–1687,2063–2075`, `server/src/gateway.rs:108–139,190–203`, `server/src/activity.rs:1143–1180`. Add state icons and copy. Reuse the existing connection model. Production-entry acceptance depends on PD-TEC-001. Test with PD-TEC-010. Confirm first if the protocol needs a change.
+- **Expected gain / acceptance.** The player knows whether they are back on the original character. Both ends verify a clean TCP close, a hung connection, a reachable service that has not entered, 179 seconds and 181 seconds, firing during a drop, trading during a drop, and losing guardian control. Every case can retry. Old-room entities, duplicate purchases, and duplicate entries are 0.
 
-### PD-FLW-003 · 常规死亡、守护者回归及活动观战
+### PD-FLW-003 · Ordinary death guardian return and event spectating
 
-- **模块／优先级／难度** 重生流程 · P0 · 高。
-- **现状／问题** 已实现部分路径。客户端监测 HP 下降后倒地并在非存活态改用平移相机，选择/倒计时文本可见于 R01–R02。普通战斗死亡、区内保留装备、打印、守护者计时和观战资格缺少本轮实机事件链证据。
-- **目标／方案／参数** 倒地镜头 160–240 ms 定稳，展示来源（仅已授权且确知的来源）、物品影响和接下来条件。常规回到出生选择，打印显示已排队或待医生，守护者显示相应回归计时。约 1 s 后自动将主交互焦点移到允许操作，保持实际规则计时。
-- **模块与资源／新增素材／依赖** `client/main.gd:1821–1837,1906–1927,1952–1957`、`server/src/slice.rs:1131–1255,1282–1302`、`server/src/activity.rs:1658–1739,1747–1762`。新增死亡原因、下一途径、观战模式图标和一次 180 ms 声画转场。依赖现有存活和资格数据，与 PD-FLW-002、PD-FLW-010 联测。
-- **预期提升／验收** 死亡是连贯可理解的路径。双客户端至少跑普通击杀、活动区内和区外、守护者战败复起、打印入队、打印中活动结束 5 案；每案装备与资格对照服务端，全程无错误提示可复活或错误泄露击杀者。
+- **Module / priority / difficulty.** Respawn flow · P0 · high.
+- **Current state.** Part of the path is implemented. The client watches HP fall, plays the downed state, and uses a pan camera while not alive. Select and countdown text are visible in R01–R02. Ordinary combat death, keeping equipment inside the zone, printing, the guardian timer, and spectate eligibility lack a live event chain from this round.
+- **Goal.** The downed camera settles in 160–240 ms and shows the source, only when it is authorized and actually known, the item effect, and the next condition. Ordinary play returns to spawn select. Printing shows queued or waiting for a doctor. Guardians show the matching return timer. After about 1 s, move the main interaction focus to the allowed action. Keep the real rule timer.
+- **Modules and assets.** `client/main.gd:1821–1837,1906–1927,1952–1957`, `server/src/slice.rs:1131–1255,1282–1302`, `server/src/activity.rs:1658–1739,1747–1762`. Add death cause, the next route, a spectate-mode icon, and one 180 ms audio-visual transition. Depends on existing life and eligibility data. Test with PD-FLW-002 and PD-FLW-010.
+- **Expected gain / acceptance.** Death is a continuous, understandable path. Two clients run at least 5 cases: an ordinary kill, inside and outside the event zone, a guardian defeat and return, print enqueue, and the event ending during a print. Equipment and eligibility in each case match the server. The whole run never offers a revive from an error prompt and never leaks the killer by mistake.
 
-### PD-FLW-004 · 活动中断与恢复体验
+### PD-FLW-004 · Event interruption and recovery
 
-- **模块／优先级／难度** 长期运营的游戏流程 · P0 · 高。
-- **现状／问题** 核心房间有恢复实现。当前开发服务恢复 `Slice` 后以 `activity: None` 建立 Live，正常结束写入 `Slice`，活动恢复流程无实机证明。正式中断后继续、作废或补办在设计中未确认；重连与服务重启属于不同场景。
-- **目标／方案／参数** 先以设计记录约定事件时钟、奖励/退款、身份与开局的恢复语义。基于现行授权路径实现同一玩家可读的「会话恢复/活动暂停/返回大厅」结果，确认后的状态更新以 200 ms 过渡展示。恢复过程保留最后一致的场次 ID、资格和结算标记，依赖架构变更时另行确认。
-- **模块与资源／新增素材／依赖** `server/src/dev_link.rs:233–255,631–635`、`server/src/persist.rs`、`server/src/slice.rs` `SliceLog`、`docs/12-PLANET-DEFENSE-DESIGN.md` §3、§8。新增状态卡和恢复检验记录，无新增世界模型。依赖 PD-TEC-006、PD-FLW-002，前置为中断规则确认。
-- **预期提升／验收** 活动意外中止后玩家理解发生了什么。分别在停伤、建设、打印中、抽取与结算执行一次受控停止及一次异常中止，2 端对齐已确认恢复方式，总扣发与同场结算各 0 次重复。
+- **Module / priority / difficulty.** Long-running game flow · P0 · high.
+- **Current state.** The core room has a recovery implementation. The current development server restores `Slice` and then builds Live with `activity: None`. A normal end writes `Slice`. There is no live proof of the event recovery flow. Continuing, voiding, or making up a formal interruption is not confirmed in the design. Reconnect and a server restart are different scenes.
+- **Goal.** First record, in the design, the recovery meaning of the event clock, rewards and refunds, identity, and the opening. On the current authorized path, implement a readable result for the same player: session restored, event paused, or back to the lobby. A confirmed state update is shown with a 200 ms transition. Recovery keeps the last consistent match id, eligibility, and settlement mark. An architecture change is confirmed separately.
+- **Modules and assets.** `server/src/dev_link.rs:233–255,631–635`, `server/src/persist.rs`, `SliceLog` in `server/src/slice.rs`, `docs/12-PLANET-DEFENSE-DESIGN.md` §3 and §8. Add a state card and a recovery check record. No new world model. Depends on PD-TEC-006 and PD-FLW-002. The prerequisite is confirmation of the interruption rule.
+- **Expected gain / acceptance.** After an unexpected stop, the player understands what happened. Run one controlled stop and one abnormal stop during ceasefire, construction, printing, extraction, and settlement. Both ends agree on the confirmed recovery method. Total spends and same-match settlements each repeat 0 times.
 
-### PD-FLW-005 · 世界拾取、满栏和同时争取物品
+### PD-FLW-005 · World pickup a full inventory and contested items
 
-- **模块／优先级／难度** 探索与拾取 · P1 · 中。
-- **现状／问题** 已实现掉落节点、瞄准与就近 lootBoxes，物品截图 R04 仅证明背包界面，普通拾取、死亡盒与另一玩家同时取物本轮待验。
-- **目标／方案／参数** 目标在规则半径内才显示交互，按可见范围+距离+准星顺序选 1 个。成功时 140 ms 吸入装备栏对应位置或弹匣提示，失败带满栏/已被拿走/超距三种理由；同类普通物品在 180 ms 内合并提示，最多并列 3 次。
-- **模块与资源／新增素材／依赖** `client/presentation/temporary_view.gd:2119–2173`、`client/main.gd:1895–1897,1958–1972`、`server/src/dev_link.rs:667–671`、`server/src/slice.rs:48–52`。新增拾取/容量短提示图标及拾取音。依赖 PD-WLD-010 和事件去重约定。
-- **预期提升／验收** 拾取频繁时也能知道自己得到了什么。10 轮双人争抢和 10 轮满栏操作，每项最终物品只归一个人，提示和最终持有一致，受阻和隐形不显示可交互图标。
+- **Module / priority / difficulty.** Exploration and pickup · P1 · medium.
+- **Current state.** Drop nodes, aiming, and nearby lootBoxes are implemented. The item screenshot R04 only proves the backpack interface. Ordinary pickup, a death box, and two players taking the same object at once are unverified this round.
+- **Goal.** Show the interaction only when the target is inside the rule radius. Pick 1 target by visible range, then distance, then crosshair. On success, a 140 ms pull into the matching equipment slot or a magazine prompt. Failure carries one of three reasons: inventory full, already taken, or out of range. Similar ordinary items merge their prompts within 180 ms, up to 3 side by side.
+- **Modules and assets.** `client/presentation/temporary_view.gd:2119–2173`, `client/main.gd:1895–1897,1958–1972`, `server/src/dev_link.rs:667–671`, `server/src/slice.rs:48–52`. Add short pickup and capacity icons and a pickup sound. Depends on PD-WLD-010 and the event-dedup agreement.
+- **Expected gain / acceptance.** During frequent pickups the player still knows what they got. 10 two-player contests and 10 full-inventory operations. Each final item belongs to one person. The prompt matches the final holder. A blocked or invisible target does not show an interact icon.
 
-### PD-FLW-006 · 商店进出、中断与占用反馈
+### PD-FLW-006 · Shop entry exit interruption and occupancy
 
-- **模块／优先级／难度** 商店完整流程 · P1 · 中。
-- **现状／问题** 已实现待打磨，R05 P 触发 2.9 秒黄色文字，R06 进入 `shop_0`；F 还有门口入口，同键在活动里被拆包、炮台或服务抢占。进店不能看见即将到达场景的过渡关系，离开和摧毁未按两客户端验证。
-- **目标／方案／参数** P 站定时显示 3 秒现有读条，附近 F 只列真实可到达对象，唯一主动作按目标类型与优先级决定。开始 80 ms、取消 150 ms、确认交接 180–260 ms，方向输入按现有规则打断；进入下一镜头附柜台短引导，退出返回已确认点位。
-- **模块与资源／新增素材／依赖** `client/main.gd:1574–1610,1783–1788,1846–1858`、`client/ui/temporary_hud.gd:147–148`、`server/src/slice.rs` 商店通道、`server/src/activity.rs:2697–2735`。新增门线、门户轻过渡和拒绝提示。依赖 PD-WLD-007 和交易面板状态表。
-- **预期提升／验收** 玩家理解 3 秒在哪、如何取消和到达哪。10 次远程、10 次门口、5 次移动或击中中断、5 次从店内被清场，视觉状态、商店权限与输入锁一致。
+- **Module / priority / difficulty.** Full shop flow · P1 · medium.
+- **Current state.** Implemented and still needs polish. R05's P starts 2.9 seconds of yellow text. R06 enters `shop_0`. F is also a doorway entry. In the event the same key is taken by unpacking, a turret, or a service. Entering does not show how the next scene will look. Leaving and destruction have not been checked with two clients.
+- **Goal.** While standing still, P shows the existing 3-second channel. Nearby F lists only objects that can really be reached. The single primary action is chosen by target type and priority. Start is 80 ms, cancel is 150 ms, and the confirmed handoff is 180–260 ms. Direction input interrupts under the existing rules. The next camera includes a short counter guide. Exit returns to the confirmed point.
+- **Modules and assets.** `client/main.gd:1574–1610,1783–1788,1846–1858`, `client/ui/temporary_hud.gd:147–148`, the shop channel in `server/src/slice.rs`, `server/src/activity.rs:2697–2735`. Add a door line, a light portal transition, and a rejection prompt. Depends on PD-WLD-007 and the trade-panel state table.
+- **Expected gain / acceptance.** The player understands what the 3 seconds are for, how to cancel, and where they arrive. 10 remote entries, 10 doorway entries, 5 interruptions by movement or a hit, and 5 clears from inside the shop. Visual state, shop permission, and the input lock agree.
 
-### PD-FLW-007 · 拆补给确认、取消与容量竞争
+### PD-FLW-007 · Supply unpack confirm cancel and capacity contests
 
-- **模块／优先级／难度** 活动补给 · P1 · 中。
-- **现状／问题** 已实现 F 长按五秒和取消，R01 可见箱子。源码倒计时后写的是「拆包完成，已请求入库」，此前动作完成和权威入库容易合并理解。拆包结果、多人竞争、箱子被打断未实机完整验证。
-- **目标／方案／参数** 准星 100 ms 稳定后出现环形长按，填充用线性秒表和最终一个等待确认环。释放键/离开/受阻时在 130 ms 收束并注明原因。服务器接受后飞船库存做 180 ms 数字过渡；接近容量、包消失、两人领取分别表达。
-- **模块与资源／新增素材／依赖** `client/main.gd:824–873,1575–1581`、`server/src/activity.rs:2021–2059`、`mold/activity/supply_package.glb`。新增进度环、锁及库存增量音。依赖共享确认结果，与 PD-WLD-017 联测。
-- **预期提升／验收** 五秒等待可预测。A/B 双客户端测试同包、满仓、松键、离靶、断线和击毁，任何失败都没有提前显示入库，总库存不重复增加。
+- **Module / priority / difficulty.** Event supplies · P1 · medium.
+- **Current state.** A five-second F hold and cancel are implemented. R01 shows the crate. After the countdown, source writes that unpacking is complete and a deposit was requested. Finishing the action and the authoritative deposit are easy to merge. Unpack results, multiplayer contests, and an interrupted crate have not been fully verified live.
+- **Goal.** After the crosshair is stable for 100 ms, a ring hold appears. The fill uses a linear stopwatch and a final waiting-for-confirm ring. Releasing the key, leaving, or being blocked collapses it in 130 ms and states the reason. After the server accepts, ship inventory does a 180 ms number transition. Near capacity, a vanished pack, and two people claiming are each expressed separately.
+- **Modules and assets.** `client/main.gd:824–873,1575–1581`, `server/src/activity.rs:2021–2059`, `mold/activity/supply_package.glb`. Add a progress ring, a lock, and an inventory-increment sound. Depends on the shared confirmation result. Test with PD-WLD-017.
+- **Expected gain / acceptance.** The five-second wait is predictable. Clients A and B test the same pack, a full hold, a released key, leaving the target, a disconnect, and a destroy. No failure shows a deposit early. Total inventory does not increase twice.
 
-### PD-FLW-008 · 放置时显示失败原因与施工进度
+### PD-FLW-008 · Placement failure reasons and build progress
 
-- **模块／优先级／难度** 建造交互 · P1 · 高。
-- **现状／问题** 已实现预览、吸附、坡度与支撑，失效有通用「检查支撑、高差和建造范围」。R01 有显示蓝图，具体放置提交仅有源码与检查证据，紧邻/多层/自由放置的全状态录像待验。
-- **目标／方案／参数** 预览以断线/实线和图标画合法性，原因与最近可修正项同屏。0.24 m 吸附按现值，150 ms 期间提示微闪同一材质轮廓，输入旋转与地基高度标定保持对齐。提交后用上一已展示姿态确认，220 ms 内进行视觉状态过渡，三段施工分别沿共享 `supplied` 读数。
-- **模块与资源／新增素材／依赖** `client/presentation/build_placement.gd`、`build_hologram.gdshader`、`client/main.gd:989–1008,2188–2200`、`server/src/activity.rs:2060`。新增 5 种原因图形、支撑边线、环形施工指示。依赖既有放置规则，与 PD-WLD-013 和 PD-WLD-015 联测。
-- **预期提升／验收** 玩家知道为何放不下与何时可用。测试所有 6 结构、5 层、吸附/自由、跨水、坡度、占用和去掉最后支撑，视觉预览与正式提交位置偏差≤0.02 m，挂起确认时不会变为已完工。
+- **Module / priority / difficulty.** Build interaction · P1 · high.
+- **Current state.** Preview, snap, slope, and support are implemented. An invalid placement has a generic "check support, height difference, and build range." R01 shows a blueprint. The specific placement submit has only source and check evidence. A full-state recording of adjacent, multi-layer, and free placement is unverified.
+- **Goal.** The preview draws legality with a broken line, a solid line, and an icon. The reason and the nearest fix are on screen together. The 0.24 m snap stays at the current value. During 150 ms the prompt flickers the same material outline. Input rotation stays aligned with the foundation-height calibration. After submit, confirm from the last shown pose. The visual state transitions within 220 ms. The three build stages follow the shared `supplied` reading.
+- **Modules and assets.** `client/presentation/build_placement.gd`, `build_hologram.gdshader`, `client/main.gd:989–1008,2188–2200`, `server/src/activity.rs:2060`. Add 5 reason graphics, a support edge, and a ring build indicator. Depends on the existing placement rules. Test with PD-WLD-013 and PD-WLD-015.
+- **Expected gain / acceptance.** The player knows why it will not place and when it becomes usable. Test all 6 structures, 5 layers, snap and free, across water, slope, occupied, and removing the last support. The visual preview and the formal submit position differ by 0.02 m or less. A pending confirmation does not become finished.
 
-### PD-FLW-009 · 穿越活动区域时的职业与武器状态
+### PD-FLW-009 · Role and weapon state while crossing event zones
 
-- **模块／优先级／难度** 活动装备交接 · P1 · 中。
-- **现状／问题** 已有服务端职业装备/集合恢复，客户端每个视图更新 `_weapon`。R23 显示开火后弹量下降伴随 `immunity_zone`，证明开发房存在可理解性问题的明确样本。正常入区、离区、装备保留与跨区域毙命未实测。
-- **目标／方案／参数** 用一次 200–280 ms 顶/中部短片标识「职业武器启用／原武器恢复」，240 ms 内切弹量组，保留同一库存 ID。弹道受免伤区拦截用准星旁短信号和边界动效，文案以实际规则解释结果与弹药变化。
-- **模块与资源／新增素材／依赖** `client/main.gd:1789–1814,2002–2061`、`server/src/slice.rs:1403–1465,1507,4184`、`docs/12-PLANET-DEFENSE-DESIGN.md` §2–3。新增两类装备徽标及切换音。依赖 PD-WLD-013 和职业标签准确性。
-- **预期提升／验收** 从哪一侧穿越都知道武器为何变更。连续来回 20 次，无弹仓/库存示值跳回、失火、重复提示或越权互动，R23 的失效自然语言能说明用途。
+- **Module / priority / difficulty.** Event equipment handoff · P1 · medium.
+- **Current state.** The server restores role equipment and sets. The client updates `_weapon` on every view. R23 shows ammunition falling after fire together with `immunity_zone`, which is a clear sample of a comprehension problem in the development room. Normal entry, exit, kept equipment, and dying across a zone have not been measured.
+- **Goal.** One 200–280 ms short banner at the top or middle marks "role weapon enabled" or "original weapon restored." The ammunition group switches within 240 ms. The same inventory id is kept. A projectile blocked by the immunity zone uses a short signal beside the crosshair and a boundary motion. Copy explains the result and the ammunition change from the actual rule.
+- **Modules and assets.** `client/main.gd:1789–1814,2002–2061`, `server/src/slice.rs:1403–1465,1507,4184`, `docs/12-PLANET-DEFENSE-DESIGN.md` §2–3. Add two equipment badges and a switch sound. Depends on PD-WLD-013 and accurate role labels.
+- **Expected gain / acceptance.** Crossing from either side, the player knows why the weapon changed. 20 continuous round trips. No magazine or inventory readout jumps back, no failed fire, no repeated prompt, and no unauthorized interaction. The failed natural-language case in R23 can explain what it is for.
 
-### PD-FLW-010 · 医疗打印队列与批次
+### PD-FLW-010 · Medical print queue and batches
 
-- **模块／优先级／难度** 活动复生服务 · P1 · 高。
-- **现状／问题** 已实现目标/启动和打印人数文本，源码 `activityQueuePrint` 选首个出现在 `_actors` 的死者。已有 Rust 批次测试，真实医生指派、队员理解自己排队位置与倒计时待视觉验证。
-- **目标／方案／参数** 按已获的合格候选集展示按死亡时间排定的队列，医生确认时提示锁定本批名单；队员显示「待启动、批次 15 秒、冷却 3 秒、已中止」之一。秒表按服务器活动时间锚定，完成用 ≤200 ms 亮边，准入变化后自动聚焦可用理由。
-- **模块与资源／新增素材／依赖** `client/main.gd:2201–2208`、`client/ui/temporary_hud.gd:234–238`、`server/src/activity.rs:1658–1739`、`mold/activity/medical_printer.glb`。新增打印状态图标、短音与专用关键帧；前置确认可提供的队列信息，依赖 PD-FLW-003。
-- **预期提升／验收** 医生与死者的反馈一致。3 人手测，15/16 人批次边界用自动化，覆盖空队、竞争启动、打印中飞船毁坏与超时；现有批次顺序和奖励不变。
+- **Module / priority / difficulty.** Event revive service · P1 · high.
+- **Current state.** Target, start, and a printed-count text are implemented. Source `activityQueuePrint` picks the first dead player that appears in `_actors`. Rust batch tests exist. A real doctor assignment, and a teammate understanding their queue position and countdown, still need visual verification.
+- **Goal.** Show the queue ordered by time of death from the eligible candidate set that was received. When the doctor confirms, prompt that this batch list is locked. A teammate sees one of waiting to start, batch 15 seconds, cooldown 3 seconds, or aborted. The stopwatch is anchored to server event time. Completion uses a bright edge of 200 ms or less. After eligibility changes, focus the available reason automatically.
+- **Modules and assets.** `client/main.gd:2201–2208`, `client/ui/temporary_hud.gd:234–238`, `server/src/activity.rs:1658–1739`, `mold/activity/medical_printer.glb`. Add print-state icons, a short sound, and dedicated keyframes. First confirm the queue information that can be provided. Depends on PD-FLW-003.
+- **Expected gain / acceptance.** The doctor and the dead player get the same feedback. A 3-person manual test. The 15/16 person batch boundary is automated. Cover an empty queue, competing starts, the ship being destroyed during a print, and a timeout. The existing batch order and rewards stay the same.
 
-### PD-FLW-011 · 停伤、开放建造、抽取和撤离的阶段切换
+### PD-FLW-011 · Phase changes for ceasefire building extraction and evacuation
 
-- **模块／优先级／难度** 星球防御时序 · P1 · 高。
-- **现状／问题** 已有字段和中文提示。R01–R03 只验证基地防御中帧，R25 活动面板有开发布局溢出。开发警告/快进与 08:59–10:01 正式规格不同，主要阶段的动作许可窗口未经过正常多人实机验证。
-- **目标／方案／参数** 将每个确认的阶段转成「玩家当前能做什么」「下一阶段何时、会改变什么」短句；相位切换 150 ms 进场、停留 2.0 s、180 ms 出场，计时按活动时钟计算。准备、降落、抽取、撤离各有独立图标与≤400 ms 提示音，采用单事件播报门。
-- **模块与资源／新增素材／依赖** `client/ui/temporary_hud.gd:187–238`、`server/src/activity.rs:594–607,2537–2604`、`server/src/dev_link.rs:319–338,394–455`、`docs/12-PLANET-DEFENSE-DESIGN.md` §1。新增 4 图形/短音、时间轴素材。依赖 PD-TEC-001 和 PD-FLW-004。
-- **预期提升／验收** 每阶段目的清楚且 UI 准时。时钟真实与受控快进各走两轮，边界前后 1 秒录两玩家视图，活动阶段/停伤/建造/刷怪标识一致，新人能说出下一步，在任何长时等待中都能重新查看当前阶段。
+- **Module / priority / difficulty.** Planet Defense timing · P1 · high.
+- **Current state.** Fields and prompts exist. R01–R03 only verify a frame during base defense. The R25 activity panel overflows the development layout. Development warnings and fast-forward differ from the official 08:59–10:01 spec. The action window of the main phases has not been verified in a normal multiplayer live run.
+- **Goal.** Turn each confirmed phase into two short lines: what the player can do now, and when the next phase arrives and what it changes. A phase switch enters in 150 ms, holds for 2.0 s, and exits in 180 ms. The timer uses the event clock. Prep, landing, extraction, and evacuation each have their own icon and a prompt sound of 400 ms or less. Use a single-event announce gate.
+- **Modules and assets.** `client/ui/temporary_hud.gd:187–238`, `server/src/activity.rs:594–607,2537–2604`, `server/src/dev_link.rs:319–338,394–455`, `docs/12-PLANET-DEFENSE-DESIGN.md` §1. Add 4 graphics or short sounds and timeline material. Depends on PD-TEC-001 and PD-FLW-004.
+- **Expected gain / acceptance.** Each phase has a clear purpose and the UI is on time. Walk two rounds on the real clock and two on a controlled fast-forward. Record both players' views for 1 second on either side of a boundary. Event phase, ceasefire, build, and spawn marks agree. A new player can say the next step. During any long wait they can look up the current phase again.
 
-### PD-FLW-012 · 双结局、贡献结算与恢复混战
+### PD-FLW-012 · Both endings contribution settlement and the return to free combat
 
-- **模块／优先级／难度** 活动结束 · P1 · 高。
-- **现状／问题** 已实现两种胜利与奖励后台事件，HUD 按 `invaderVictory`/`guardianVictory` 换字。V09 离线注入胜利和自由混战，仍以船血和补给行呈现，没有独立贡献结果页。提早击毁和顺利撤离实机事件尚待录。 [阶段画面](evidence/V09-phase-labels.jpg)
-- **目标／方案／参数** 一次非阻塞 240 ms 胜负条，1.5 s 后开放详情；仅显示服务端实际分项和合计，按钮返回自由混战，本次收据可重开 30 秒。落地闪避、胜利、撤离不夺走还可用的控制；按真实锁定时刻交还装备和恢复商店。
-- **模块与资源／新增素材／依赖** `client/ui/temporary_hud.gd:219–238`、`server/src/activity.rs:2537–2604,2736–2750,4775`、`server/src/dev_link.rs:535–543`。新增阵营结算图标/短音、结果动效和弱化背景。依赖 PD-FLW-004 和 PD-FLW-011，后端数据扩展先做契约评审。
-- **预期提升／验收** 活动有结束感和可信奖励。各执行正常撤离、提前击毁、撤离窗击毁、结算时重连与离开，客户端分项与服务端合计一致，单场奖励和胜负只显示一次且回到正常玩法。
+- **Module / priority / difficulty.** Event ending · P1 · high.
+- **Current state.** Both victories and the reward background events are implemented. The HUD swaps text on `invaderVictory` and `guardianVictory`. V09 injects victory and free combat offline and still presents them as ship HP and a supply line. There is no separate contribution results page. An early destroy and a successful evacuation still need a live event recording. [Phase frames](evidence/V09-phase-labels.jpg)
+- **Goal.** One non-blocking 240 ms win-or-loss bar. Details open after 1.5 s. Show only the line items and the total the server actually produced. A button returns to free combat. This receipt can be reopened for 30 seconds. Landing dodge, victory, and evacuation do not take away control that is still usable. Return equipment and restore the shop at the real lock time.
+- **Modules and assets.** `client/ui/temporary_hud.gd:219–238`, `server/src/activity.rs:2537–2604,2736–2750,4775`, `server/src/dev_link.rs:535–543`. Add faction settlement icons or short sounds, a result motion, and a dimmed background. Depends on PD-FLW-004 and PD-FLW-011. A backend data extension gets a contract review first.
+- **Expected gain / acceptance.** The event has an ending and a believable reward. Run a normal evacuation, an early destroy, a destroy during the evacuation window, a reconnect during settlement, and a leave. Client line items match the server total. A single match shows the reward and the result once, then returns to normal play.
 
-### PD-FLW-013 · 守护者相机、框选与命令结果
+### PD-FLW-013 · Guardian camera box select and command results
 
-- **模块／优先级／难度** 活动指挥 · P1 · 高。
-- **现状／问题** 已接入边缘移镜、直接框选、路线、停留和控制组；当前路点绘制为亮青小盒，`_issue_guardian_order` 发送后立即写成功式文本。视野中命令确认、失败、改走路径和迟到反馈未做双端实机验证。
-- **目标／方案／参数** 在 1–2 帧内先画 70% 透明的暂定标，按服务端可见状态确认时收拢 100 ms。每组路点一条虚线，节点编号压到 3–6 个当前目标，首尾和停留有区别；跟随/自由镜头切换建议 140–220 ms，右键、Shift、拖框与数字编组不改变规则。
-- **模块与资源／新增素材／依赖** `client/main.gd:402–439,523–711,1513–1537,1622–1637`、`client/ui/activity_minimap.gd`、`client/presentation/temporary_view.gd:1482–1505`。新增路线、控制组、指令与错误图标。依赖 PD-WLD-005 和 PD-TEC-010。
-- **预期提升／验收** 指挥结果可预测。测单选、多选、追加、等待、拒绝、停下/坚守、镜头回焦；两端对齐已确认路径，150 ms RTT 夹具下暂定态不冒充成功，无权发令时仍可辨原因。
+- **Module / priority / difficulty.** Event command · P1 · high.
+- **Current state.** Edge pan, direct box select, routes, hold, and control groups are connected. Waypoints are currently bright cyan boxes. `_issue_guardian_order` writes success-style text immediately after send. Command confirm, failure, a changed path, and late feedback in vision have not had a two-client live check.
+- **Goal.** Within 1–2 frames, first draw a 70% transparent tentative mark. When the server's visible state confirms, pull it in over 100 ms. One dashed line per waypoint group. Node numbers stay on 3–6 current targets. Start, end, and hold are distinct. Follow and free camera switches are suggested at 140–220 ms. Right click, Shift, drag-box, and number groups do not change the rules.
+- **Modules and assets.** `client/main.gd:402–439,523–711,1513–1537,1622–1637`, `client/ui/activity_minimap.gd`, `client/presentation/temporary_view.gd:1482–1505`. Add route, control-group, order, and error icons. Depends on PD-WLD-005 and PD-TEC-010.
+- **Expected gain / acceptance.** Command results are predictable. Test single select, multi select, append, wait, reject, stop and hold, and camera return. Both ends agree on the confirmed path. Under a 150 ms RTT fixture, a tentative state does not pretend to be success. A player without permission to order can still read the reason.
 
-### PD-FLW-014 · 冲突键位、输入模态与反馈节奏
+### PD-FLW-014 · Conflicting keys input modes and feedback timing
 
-- **模块／优先级／难度** 交互一致性 · P1 · 高。
-- **现状／问题** 已实现待打磨。Tab、F、P、部分快捷键、捕获指针及对话框通过代码分支管理，R01–R06 有一条长命令说明。局内交互同时出现、切后台、HUD 嵌套的组合待测。
-- **目标／方案／参数** 定义一张适用状态矩阵（战斗、选择、物品、商店、建造、炮台、观战、重连）。同一物理事件只让当前最具体交互消费，获得焦点场景发布本帧提示；关闭浮层 120–160 ms，恢复捕获前清除过去 150 ms 按压和重复输入。
-- **模块与资源／新增素材／依赖** `client/main.gd:1323–1640`、`client/input/local_input.gd`、`client/ui/pause_menu.gd` 和各弹层。新增统一键帽和焦点样式，依赖设置/输入映射专项，保持现有游戏功能。
-- **预期提升／验收** 在任何键位都知道当前会执行的动作。跑 8×8 状态×常用键对照、Alt+Tab、失焦回归与快速 Esc，零跨界攻击、走位、购买与残留镜头输入。
+- **Module / priority / difficulty.** Interaction consistency · P1 · high.
+- **Current state.** Implemented and still needs polish. Tab, F, P, some shortcuts, pointer capture, and dialogs are managed through code branches. R01–R06 have one long command explanation. Combinations of simultaneous in-match interactions, alt-tab, and nested HUD are untested.
+- **Goal.** Define one applicable state matrix: combat, select, items, shop, build, turret, spectate, and reconnect. One physical event is consumed only by the most specific current interaction. The scene that gains focus publishes this frame's prompt. Closing a floating layer takes 120–160 ms. Before restoring capture, clear presses and repeats from the past 150 ms.
+- **Modules and assets.** `client/main.gd:1323–1640`, `client/input/local_input.gd`, `client/ui/pause_menu.gd`, and each popup. Add a shared keycap and focus style. Depends on the settings and input-map track. Keep the existing game functions.
+- **Expected gain / acceptance.** On any key, the player knows which action will run. Run an 8×8 matrix of states and common keys, Alt+Tab, focus return, and rapid Esc. Zero cross-boundary attacks, movement, purchases, and leftover camera input.
 
-### PD-FLW-015 · 物品使用、读条、合成与一次扣发
+### PD-FLW-015 · Item use progress bars crafting and a single spend
 
-- **模块／优先级／难度** 资源循环 · P1 · 中。
-- **现状／问题** 已实现使用、购买与作坊/合成的服务端逻辑，Rust 合成一次扣发测试通过。实际物品消耗、可移动时的使用中断、正常合成成功与材料不足本轮待验。
-- **目标／方案／参数** 食物展示已定义时长进度与可中断动作，启用时 100 ms 读条进入、取消 150 ms，结算确认后一帧再刷新数量。交易合成按需要量与拥有量并排，等待确认时锁住相同指令，反馈固定 1.6 s。
-- **模块与资源／新增素材／依赖** `client/main.gd:1958–1972,2179–2182,2329–2336`、`client/ui/inventory_panel.gd`、`shop_panel.gd`、`server/src/slice.rs` `craft_spends_once...`/`apple_interrupt...`。新增提示图标和两个确认音，依赖 PD-FLW-005 与交易页面状态。
-- **预期提升／验收** 消耗与结果可追踪。测试吃苹果被移动/攻击打断、数量零、满收益、购买和双按合成，客户端变更与共享账实一致，状态提示在 1 帧读出且扣发重复 0。
+- **Module / priority / difficulty.** Resource loop · P1 · medium.
+- **Current state.** Use, purchase, and workshop or crafting server logic are implemented. The Rust test that crafting spends once passed. Actual item consumption, interrupting a use while moving, a normal craft success, and insufficient materials are unverified this round.
+- **Goal.** Food shows the defined duration and the actions that can interrupt it. On start, the bar enters in 100 ms. Cancel is 150 ms. Quantity refreshes one frame after settlement is confirmed. Trade crafting shows the required amount next to the owned amount. While waiting for confirmation, the same command is locked. Feedback is fixed at 1.6 s.
+- **Modules and assets.** `client/main.gd:1958–1972,2179–2182,2329–2336`, `client/ui/inventory_panel.gd`, `shop_panel.gd`, `craft_spends_once...` and `apple_interrupt...` in `server/src/slice.rs`. Add prompt icons and two confirm sounds. Depends on PD-FLW-005 and the trade-page state.
+- **Expected gain / acceptance.** Consumption and results can be followed. Test an apple interrupted by movement or an attack, quantity zero, a full benefit, a purchase, and a double-pressed craft. Client changes match the shared ledger. The state prompt is readable in 1 frame and repeated spends are 0.
 
-### PD-FLW-016 · 炮台进入、被占、失效、退出
+### PD-FLW-016 · Turret enter occupied disabled and exit
 
-- **模块／优先级／难度** 活动特殊载具交互 · P1 · 高。
-- **现状／问题** 已实现手动顶炮、自动更新和多种错误，已有活动单测。代码维护挂载目标、已占用、冷却和视角；上座/离座、断线重归、投射中的第一个可操作帧目前待视觉验证。
-- **目标／方案／参数** 瞄准有效炮架后用占用/就绪图形，进入确认后的 180–250 ms 做带守护的机位交接，退出 160 ms 回旧瞄向；炮架被毁与被抢许可证分别给即时提示，切镜头期间锁发枪与旧触发器，保留实际开火许可。
-- **模块与资源／新增素材／依赖** `client/main.gd:824–959,1582–1592,2002–2005`、`client/presentation/temporary_view.gd:182–266,1978–2055`、`server/src/activity.rs:2246`。新增占用、弹药、维修标签及锚点短音。依赖 PD-WLD-004、PD-FLW-014。
-- **预期提升／验收** 高强度交火中的上/离座稳定。两端 30 次同时争抢、切到自动、射击、换弹、炮毁和离线，无错误控制者和残留准星，回位后首发方向误差≤1°。
+- **Module / priority / difficulty.** Special event vehicle interaction · P1 · high.
+- **Current state.** Manual manning, automatic updates, and several errors are implemented. Activity unit tests exist. Code maintains the mount target, occupied, cooldown, and view. Mounting, dismounting, returning after a disconnect, and the first operable frame during a shot still need visual verification.
+- **Goal.** After aiming at a valid mount, show occupied or ready graphics. After enter is confirmed, hand off the camera with a guard over 180–250 ms. Exit returns to the old aim in 160 ms. A destroyed mount and a stolen permit each get an immediate prompt. During the camera cut, lock fire and the old trigger. Keep the actual fire permission.
+- **Modules and assets.** `client/main.gd:824–959,1582–1592,2002–2005`, `client/presentation/temporary_view.gd:182–266,1978–2055`, `server/src/activity.rs:2246`. Add occupied, ammunition, and repair tags and a short anchor sound. Depends on PD-WLD-004 and PD-FLW-014.
+- **Expected gain / acceptance.** Mounting and dismounting stay stable in heavy fire. Both ends do 30 simultaneous contests, a switch to automatic, shooting, reload, turret destruction, and going offline. No wrong controller and no leftover crosshair. After returning, the first shot's direction error is 1 degree or less.
 
-## 性能、稳定性与发行任务
+## Performance, stability, and release tasks
 
-### PD-TEC-001 · 正式玩家入口与开发入口边界
+### PD-TEC-001 · Production player entry and the development-entry boundary
 
-- **模块／优先级／难度** 发行路径 · P0 · 高。
-- **现状／问题** 正常客户端大厅可到达，R18–R22 显示本地星球及原生开发服务，R22 在 canonical 环境中从大厅再次进局。源码 `_enter_from_lobby()` 依赖 `PIXELGAME_CANONICAL_DEV_LAUNCH`，开发房可以插入快进、展台和演示实体。Steam 适配器为预留，完整正常冷启动待实现并验证。
-- **目标／方案／参数** 先确认正式入口的身份、连接目标与模式。构建配置提供明确的开发、候选与正式三种通道，正式候选不接受启动器调试快捷参数和展示注入；开发工具仍留固定入口。启动后 1 秒内显示可追踪阶段，两次失败内提供恢复操作。
-- **模块与资源／新增素材／依赖** `client/main.gd:153–237`、`client/connection/dev_link.gd:24–31`、`server/src/gateway.rs:108–139`、`docs/11-STEP-09-RELEASE-BOUNDARY.txt`、`docs/13-DEVELOPMENT-ENTRYPOINT-AND-BUILD.md`。无需新世界素材，需入口身份和状态文案。平台 SDK、真实接入和架构变更由单独授权决定。
-- **预期提升／验收** 玩家可自行从正常入口入局。洁净机十次从候选应用双击到大厅以及正确房间，用进程/会话记录证明无注入展台、调试字段、快速出生或自动开活动；开发入口独立 smoke 通过。
+- **Module / priority / difficulty.** Release path · P0 · high.
+- **Current state.** A normal client can reach the lobby. R18–R22 show the local planet and the native development service. R22 re-enters a match from the lobby in the canonical environment. Source `_enter_from_lobby()` depends on `PIXELGAME_CANONICAL_DEV_LAUNCH`. A development room can insert fast-forward, stands, and demo entities. The Steam adapter is reserved. A full normal cold start is still to be implemented and verified.
+- **Goal.** First confirm identity, connection target, and mode for the production entry. The build configuration provides three explicit channels: development, candidate, and production. A production candidate does not accept launcher debug shortcuts or display injection. Development tools keep a fixed entry. Within 1 second of launch, show a traceable phase. Within two failures, offer a recovery action.
+- **Modules and assets.** `client/main.gd:153–237`, `client/connection/dev_link.gd:24–31`, `server/src/gateway.rs:108–139`, `docs/11-STEP-09-RELEASE-BOUNDARY.txt`, `docs/13-DEVELOPMENT-ENTRYPOINT-AND-BUILD.md`. No new world assets. Entry identity and status copy are required. The platform SDK, a real integration, and architecture changes are decided by a separate authorization.
+- **Expected gain / acceptance.** A player can enter a match from the normal entry on their own. On a clean machine, ten double-clicks of the candidate app reach the lobby and the correct room. Process and session records prove there is no injected stand, debug field, quick spawn, or automatic event start. The development entry's own smoke test passes.
 
-### PD-TEC-002 · 500 实际参与者的有效容量试验
+### PD-TEC-002 · A valid capacity trial with 500 actual participants
 
-- **模块／优先级／难度** 多人容量与可达性 · P0 · 高。
-- **现状／问题** 有历史压力记录，未达容量结论。`activity-load-500-current` 500 请求中连上 378、拒绝 122、入场 23、存活 4。旧 Step 08 的 500 请求连 324、入场 62、存活 32。客户端可见战斗帧没有 500 实际参与者证据。
-- **目标／方案／参数** 以现行确定版本，按 100/200/500 三档分散与集中布置，先校验出生有效、复活后回到场上、360° 接敌覆盖及活动阶段。每档 20 分钟含 5 分钟持续交火，正式 500 档阶段内每秒记录已请求/握手/入场/存活/指令活跃/画面可见，记录因战斗自然死亡带来的差别；AOI 记录可见与世界模拟两类计数。
-- **模块与资源／新增素材／依赖** `server/src/bin/load_client.rs`、`server/src/dev_link.rs:544–588`、`records/activity-load-500-current/load-500.txt`、`records/step-08-addendum-measure/move500.txt`、`docs/12-PLANET-DEFENSE-DESIGN.md` §8。无新增美术，需要可复现比赛脚本与 2 台（低档/参考）实画客户端。通过态验收依赖 PD-TEC-003、PD-TEC-006 与 PD-TEC-010，基准测量可先行。
-- **预期提升／验收** 容量结论描述实际玩家。配置要求 500 人时，须证明 500 个唯一玩家完成入场且参加有效动作，达到 500 同屏采样或明确记录地图/合法可视性限制并向设计口径上报。地图密度不足时方案另行确认，维持现有玩法上限与规则。所有功耗/带宽及失败计数公开可复跑。
+- **Module / priority / difficulty.** Multiplayer capacity and reachability · P0 · high.
+- **Current state.** Historical pressure records exist. There is no capacity conclusion. In `activity-load-500-current`, 500 requests connected 378, rejected 122, entered 23, and 4 survived. The older step 08 500-request run connected 324, entered 62, and 32 survived. Client-visible combat frames have no evidence of 500 actual participants.
+- **Goal.** On the currently fixed version, run 100/200/500 in both spread and clustered layouts. First check that spawns are valid, that a revive returns to the field, that contact covers 360 degrees, and that event phases work. Each tier is 20 minutes, including 5 minutes of sustained fire. During the formal 500 tier, record every second the requested, handshake, entered, alive, command-active, and on-screen-visible counts, and record the difference caused by natural combat deaths. AOI records both the visible count and the world-simulation count.
+- **Modules and assets.** `server/src/bin/load_client.rs`, `server/src/dev_link.rs:544–588`, `records/activity-load-500-current/load-500.txt`, `records/step-08-addendum-measure/move500.txt`, `docs/12-PLANET-DEFENSE-DESIGN.md` §8. No new art. A reproducible match script and 2 rendered clients, low tier and reference, are required. A passing acceptance depends on PD-TEC-003, PD-TEC-006, and PD-TEC-010. Baseline measurement can go first.
+- **Expected gain / acceptance.** The capacity conclusion describes actual players. When the configuration asks for 500, prove that 500 unique players finished entry and took a valid action, and that a 500 on-screen sample was reached, or explicitly record the map or legal-visibility limit and report it to the design numbers. If map density is not enough, confirm another plan. Keep the existing gameplay caps and rules. All power, bandwidth, and failure counts are public and can be rerun.
 
-### PD-TEC-003 · 输入到画面延迟、网络确认与验证预算
+### PD-TEC-003 · Input-to-picture latency network acknowledgment and verification budgets
 
-- **模块／优先级／难度** 实际响应时间 · P0 · 高。
-- **现状／问题** 源码已有 `ackInput` 与压测分位记录。`load_client` 的协议 ACK 指标缺少屏幕取样。历史 slow500 `p50 5038 / p99 12079 / max 13697 ms` 来自短样本慢压测组，设计明确提出触发到画面的 150 ms 上限。
-- **目标／方案／参数** 以本地输入、预测事件、第一处完成渲染的可见像素和共享确认四点计时，考虑 60Hz 的 16.67 ms 帧颗粒。固定 Windows 实画两个配置，回环与 40/100/150 ms RTT、0/20/50 ms 抖动、1% 丢包各取样，移动、开火、拾取、建造区交互分别至少 200 次；本地高频反馈目标 P95≤33 ms，共享确认独立报告。
-- **模块与资源／新增素材／依赖** `client/main.gd:292–386,1819–1859`、`server/src/bin/load_client.rs:81–112,389–397`、`server/src/dev_link.rs:723–726`、`docs/12-PLANET-DEFENSE-DESIGN.md` §8。无需新增业务美术，可用可选帧追标。先锁定设备、操作和采样方案，PD-TEC-002、PD-TEC-011 使用同套测量。
-- **预期提升／验收** 可诊断出卡在输入、帧或网络。已确认目标环境的动作至可见反馈样本最大值≤150 ms，保存 P50/P95/P99/最大值以及共享结果分位，没有通过平均值替代上限。
+- **Module / priority / difficulty.** Actual response time · P0 · high.
+- **Current state.** Source already has `ackInput` and load-test percentiles. The protocol ACK metric in `load_client` has no screen sample. The historical slow500 `p50 5038 / p99 12079 / max 13697 ms` comes from a short slow-load group. The design explicitly sets a 150 ms cap from trigger to picture.
+- **Goal.** Time four points: local input, the predicted event, the first completed visible pixel, and the shared acknowledgment. Account for the 16.67 ms frame grain at 60 Hz. Two fixed Windows rendered configurations. Sample loopback and 40/100/150 ms RTT, 0/20/50 ms jitter, and 1% packet loss. Movement, fire, pickup, and build-zone interaction at least 200 times each. The local high-frequency feedback target is P95 of 33 ms or less. Shared acknowledgment is reported separately.
+- **Modules and assets.** `client/main.gd:292–386,1819–1859`, `server/src/bin/load_client.rs:81–112,389–397`, `server/src/dev_link.rs:723–726`, `docs/12-PLANET-DEFENSE-DESIGN.md` §8. No new gameplay art. An optional frame marker may be used. Lock the device, the operation, and the sampling plan first. PD-TEC-002 and PD-TEC-011 use the same measurement.
+- **Expected gain / acceptance.** A stall can be diagnosed as input, frame, or network. On the confirmed target environment, the maximum sample from action to visible feedback is 150 ms or less. Save P50/P95/P99/max and the shared-result percentiles. An average does not stand in for the cap.
 
-### PD-TEC-004 · 洁净 Windows 可复现包与固化清单
+### PD-TEC-004 · A clean reproducible Windows package and a frozen manifest
 
-- **模块／优先级／难度** 构建与发布 · P0 · 中。
-- **现状／问题** 有 Windows Desktop 导出与固定开发构建步骤，`export_filter="all_resources"`、`exclude_filter=""`。`win/client/build/` 并存现版和旧检查/回滚二进制，`mold/index` 动态加载兼容路径。当前候选包的运行依赖、内容和洁净机行为待验，目录存在旧文件本身不能判定它们已打进 PCK。
-- **目标／方案／参数** 对客户端、服务端支持包和可选符号建立内容批准清单。写入提交、工作树状态、Godot/Rust 版本、地图及 `mold/index` 哈希，按构建排除演示/旧资产并对动态引用扫描。每版生成 SHA-256 清单和资源引用检查。
-- **模块与资源／新增素材／依赖** `client/export_presets.cfg:8–18`、`client/presentation/model_catalog.gd:9–61`、`server/Cargo.toml`、`docs/13-DEVELOPMENT-ENTRYPOINT-AND-BUILD.md`。无新增美术。依赖 PD-TEC-001 生产入口定义，输出清单给 PD-TEC-005，正式平台上传与相关接入另行授权。
-- **预期提升／验收** 发行包和验证使用同一构建来源。两次洁净导出产物的批准资产清单一致，差异有可解释签名/时间戳；两台洁净 Windows 测启动、校验、连局、地图、商店、设置、退出与更新，缺失关键资产/开发演示注入各 0。
+- **Module / priority / difficulty.** Build and release · P0 · medium.
+- **Current state.** A Windows Desktop export and a fixed development build step exist. `export_filter="all_resources"` and `exclude_filter=""`. `win/client/build/` holds the current version and older check or rollback binaries together. `mold/index` dynamically loads compatibility paths. Runtime dependencies, contents, and clean-machine behavior of the current candidate package are unverified. Old files sitting in a directory does not by itself mean they were packed into the PCK.
+- **Goal.** Build an approved content list for the client, the server support package, and optional symbols. Write the commit, working-tree state, Godot and Rust versions, the map, and the `mold/index` hash. Exclude demo and old assets by the build, and scan dynamic references. Each version generates a SHA-256 manifest and a resource-reference check.
+- **Modules and assets.** `client/export_presets.cfg:8–18`, `client/presentation/model_catalog.gd:9–61`, `server/Cargo.toml`, `docs/13-DEVELOPMENT-ENTRYPOINT-AND-BUILD.md`. No new art. Depends on the PD-TEC-001 production-entry definition. The output manifest feeds PD-TEC-005. A formal platform upload and the related integration are authorized separately.
+- **Expected gain / acceptance.** The release package and verification use the same build source. Approved asset lists from two clean exports match. Differences have an explainable signature or timestamp. Two clean Windows machines test startup, verification, joining, the map, the shop, settings, exit, and update. Missing critical assets and injected development demos are each 0.
 
-### PD-TEC-005 · 发行可用的资源权属台账
+### PD-TEC-005 · A shippable asset-rights ledger
 
-- **模块／优先级／难度** 商业资产归档 · P0 · 中。
-- **现状／问题** 已有 Kenney/Tripo 部分来源记录，当前运行还包含职业及场景 GLB、JPG、字体与封面/程序音。`mold/SOURCES.md` 只明确列部分旧资源和单个角色，其他内容的入包范围、商业权属与工具配置需逐件核对。仓库里存在概念图和历史图，源文件存在未能证明入包或权限。
-- **目标／方案／参数** 逐项记录资产键、源路径、运行引用、版本、作者、许可文件或合同、发行条件和署名。区分第一方、合同/工具产出和第三方；明示哪些参考图仅供制作。许可证以供应方原始文件和实际账户/合同为证，来源模糊的候选制定可替换方案。
-- **模块与资源／新增素材／依赖** `mold/SOURCES.md`、`mold/index`、`client/mold/index`、`client/presentation/model_catalog.gd`、`source/` 参考图、客户端 UI 与音频目录。新增台账和明确清晰的替代资产计划，授权未取得时才需要替换素材。依赖 PD-TEC-004 的最终候选清单。
-- **预期提升／验收** 任何发售资产均可追溯。抽样扩大到候选最终文件的 100%，必填字段、归属与商用许可证据未决项为 0，资产实际署名与许可条件一致。保持用户提供及项目版权据内部可审阅。
+- **Module / priority / difficulty.** Commercial asset archive · P0 · medium.
+- **Current state.** Partial Kenney and Tripo source records exist. The current run also includes role and scene GLBs, JPGs, fonts, covers, and procedural audio. `mold/SOURCES.md` explicitly lists only some older resources and a single character. Pack scope, commercial rights, and tool configuration for the rest need a piece-by-piece check. The repository contains concept art and historical images. A source file existing does not prove it was packed or that permission exists.
+- **Goal.** Record, item by item, the asset key, source path, runtime reference, version, author, license file or contract, release conditions, and attribution. Separate first-party, contract or tool output, and third-party. State which reference images are for production only. Licenses are proved by the supplier's original file and the actual account or contract. A candidate with a vague source gets a replacement plan.
+- **Modules and assets.** `mold/SOURCES.md`, `mold/index`, `client/mold/index`, `client/presentation/model_catalog.gd`, reference images in `source/`, and the client UI and audio directories. Add a ledger and a clear replacement-asset plan. Replacement art is needed only when authorization was not obtained. Depends on the final candidate list from PD-TEC-004.
+- **Expected gain / acceptance.** Every shipped asset can be traced. The sample expands to 100% of the candidate's final files. Required fields, ownership, and commercial-license evidence have 0 open items. Actual attribution matches the license terms. User-supplied and project copyright remain internally reviewable.
 
-### PD-TEC-006 · 核心行为、重放和客户端预测回归门
+### PD-TEC-006 · Regression gates for core behavior replay and client prediction
 
-- **模块／优先级／难度** QA 基线 · P0 · 高。
-- **现状／问题** 本轮两次 Rust 结果均为 **130 通过 / 8 失败**。`cargo test --manifest-path win/server/Cargo.toml --no-fail-fast` 与 `cargo test --manifest-path win/server/Cargo.toml --lib -- --test-threads=1` 失败集合相同。`check_motion.gd` 本轮失败「prediction did not advance」，其余已跑客户端组另见证据索引。失败需要逐项归因，未证明所有失败都是玩家路径坏了。
-- **目标／方案／参数** 同一提交和快照建红灯账，拆成商品/价格、职业枪、护甲步速、地图、三项再生与双端重放。重放用固定种子跨进程恢复，预测用输入步进与确认轨迹进行可复现比较。先用当次确认玩法决定旧断言或真实回归；每项连到可见场景、代码证据和结果。
-- **模块与资源／新增素材／依赖** `server/src/slice.rs:6026,6389,6450,6606,6803,7111`、`server/src/dev_link.rs:2179,2203`、`client/tests/check_motion.gd:21`、`client/prediction/predictor.gd`。测试数据/夹具，无新增美术。依赖具体规则裁决，诸如职业激光枪依 `docs/12-PLANET-DEFENSE-DESIGN.md` §4.2。
-- **预期提升／验收** 建立可回归的玩法底线。相同版本连续 3 次完整 Rust 和客户端关卡通过；每个旧断言更新记录依据与运行复现，引入实际上层流程覆盖。双端 `replay_mismatch` 不再复现，重新登陆时本机响应与两客户端世界状态一致。
+- **Module / priority / difficulty.** QA baseline · P0 · high.
+- **Current state.** Both Rust results this round were **130 passed / 8 failed**. `cargo test --manifest-path win/server/Cargo.toml --no-fail-fast` and `cargo test --manifest-path win/server/Cargo.toml --lib -- --test-threads=1` failed the same set. `check_motion.gd` failed this round with "prediction did not advance." The other client groups that ran are in the evidence index. Failures need to be attributed one by one. It is not proved that every failure means a player path is broken.
+- **Goal.** Build a red-light ledger from the same commit and snapshot. Split it into goods and prices, role guns, armor step speed, the map, three regeneration cases, and two-client replay. Replay restores across processes with a fixed seed. Prediction compares the input step with the confirmed trajectory in a reproducible way. Use the gameplay confirmed this time to decide whether an old assertion or a real regression is wrong. Each item connects to a visible scene, code evidence, and a result.
+- **Modules and assets.** `server/src/slice.rs:6026,6389,6450,6606,6803,7111`, `server/src/dev_link.rs:2179,2203`, `client/tests/check_motion.gd:21`, `client/prediction/predictor.gd`. Test data and fixtures. No new art. Depends on specific rule rulings, such as the role laser gun under `docs/12-PLANET-DEFENSE-DESIGN.md` §4.2.
+- **Expected gain / acceptance.** A gameplay floor that can be regressed. The same version passes a full Rust run and the client stages 3 times in a row. Every updated old assertion records its basis and a runnable reproduction, and brings in coverage of the actual upper flow. Two-client `replay_mismatch` does not recur. On login again, the local response and both clients' world state agree.
 
-### PD-TEC-007 · 画质梯度、帧时、屏幕和图形驱动矩阵
+### PD-TEC-007 · Quality tiers frame time displays and the graphics-driver matrix
 
-- **模块／优先级／难度** 客户端兼容性 · P1 · 高。
-- **现状／问题** 当前配置为 GL Compatibility，基础视口 960×540，入口强制全屏。R09–R10 记录了设置入口不可用的实机状态，画质与显示设置的可用性详见 UI 专项。目前没有跨设备帧时和 HDR/SDR 对照。
-- **目标／方案／参数** 用低/标准/高三档形成能力矩阵，允许分辨率和无边框切换。低档减远端装饰密度、阴影和发光面积，强制保留准星、边界、危险与交互。初始 720p60 低档 P95≤16.67 ms，1080p60 标准 P95≤16.67 ms，1440p 高档 P95≤20 ms，具体机型先锁定再写最低要求；统计 P99、1% low、帧间不均匀。
-- **模块与资源／新增素材／依赖** `client/project.godot:16–20,39–42`、`client/main.gd:153–155`、`client/presentation/temporary_view.gd:297–340`。新增档位配置及对照截图，无新世界素材。依赖设置页可操作和参考设备，预算为 PD-TEC-008、PD-TEC-009 提供基线。
-- **预期提升／验收** 画质可伸缩且信息等价。至少覆盖厂商集显、两家独显、Windows 正式支持基线、720p/1080p/1440p/21:9、10 分钟大冲突。切换中无黑屏挂起/控制丢失，所有可见性和提示读数完整。
+- **Module / priority / difficulty.** Client compatibility · P1 · high.
+- **Current state.** The current configuration is GL Compatibility. The base viewport is 960×540. The entry forces fullscreen. R09–R10 record a live state where the settings entry is unavailable. Whether quality and display settings can be used is covered by the UI track. There is no cross-device frame-time or HDR/SDR comparison yet.
+- **Goal.** A capability matrix of low, standard, and high. Allow resolution and borderless switching. Low reduces distant decoration density, shadows, and glow area. The crosshair, boundaries, hazards, and interactions are mandatory. Initial targets: 720p60 low P95 of 16.67 ms or less, 1080p60 standard P95 of 16.67 ms or less, 1440p high P95 of 20 ms or less. Lock the specific machines before writing a minimum requirement. Also record P99, 1% low, and frame-to-frame unevenness.
+- **Modules and assets.** `client/project.godot:16–20,39–42`, `client/main.gd:153–155`, `client/presentation/temporary_view.gd:297–340`. Add tier configuration and comparison screenshots. No new world assets. Depends on a usable settings page and reference devices. The budget is the baseline for PD-TEC-008 and PD-TEC-009.
+- **Expected gain / acceptance.** Quality scales and the information stays equivalent. Cover at least one vendor integrated GPU, two discrete GPUs, the officially supported Windows baseline, 720p/1080p/1440p/21:9, and 10 minutes of a large fight. Switching has no hung black screen and no lost control. Every visibility and prompt readout stays complete.
 
-### PD-TEC-008 · 同屏视觉对象池、上限和优先级
+### PD-TEC-008 · On-screen visual pools caps and priority
 
-- **模块／优先级／难度** 渲染预算 · P1 · 高。
-- **现状／问题** 静态地形已有实例批处理，动态掉落、弹丸、活动模型、危险范围与碎片多处创建或回收。R01–R03 可见同时存在多类高亮。对象数、可见面积、内存和 GPU 性能未在正式集火负荷下关联实测。
-- **目标／方案／参数** 建事件池、配置质量与距离层级，当前玩家伤害、确认证据和危险边界优先。首轮本机瞬时视觉预算建议 12 粒/火区、36 全局碎片、64 曳光、16 显示伤害组，按 P95 验证后调整；远处合并成单事件或低采样，不动实际发射和伤害。
-- **模块与资源／新增素材／依赖** `client/presentation/temporary_view.gd:569–598,1371–1523,1767–1832,2154–2172`、`client/presentation/hit_feel.gd`。无需新增世界模型，新增共用 FX 实例/低成本变体。依赖 PD-WLD-016、战斗表现系统、PD-TEC-007。
-- **预期提升／验收** 20 次集中连发中维持读数与显示稳定，同屏 30 秒峰值不超预算，无高优先级完全丢失，压力解除 5 秒内池的活动对象回到近空载基线。
+- **Module / priority / difficulty.** Render budget · P1 · high.
+- **Current state.** Static terrain already instance-batches. Dynamic drops, projectiles, event models, hazard ranges, and debris are created or recycled in several places. R01–R03 show several highlight classes at once. Object count, visible area, memory, and GPU performance have not been tied together under a formal concentrated-fire load.
+- **Goal.** Build an event pool and configure quality and distance tiers. The current player's damage, confirmed evidence, and hazard boundaries come first. The first local instantaneous visual budget suggests 12 chips per fire zone, 36 global debris, 64 tracers, and 16 displayed damage groups, then adjust after a P95 check. Distance merges into a single event or a low sample. Actual shots and damage do not move.
+- **Modules and assets.** `client/presentation/temporary_view.gd:569–598,1371–1523,1767–1832,2154–2172`, `client/presentation/hit_feel.gd`. No new world models. Add shared FX instances and low-cost variants. Depends on PD-WLD-016, the combat presentation system, and PD-TEC-007.
+- **Expected gain / acceptance.** 20 concentrated bursts keep readouts and display stable. A 30-second on-screen peak stays inside the budget. No high-priority item is lost completely. Within 5 seconds of the pressure ending, live pool objects return near the idle baseline.
 
-### PD-TEC-009 · 地形加载、道具实例和活动遮罩增量
+### PD-TEC-009 · Terrain loading prop instances and incremental activity masks
 
-- **模块／优先级／难度** 前端 CPU 与地图加载 · P1 · 高。
-- **现状／问题** `show_map()` 同步重建 terrain，程序地形分块 MultiMesh，市场铺装每块单独 `_box` 新建 Mesh/材质，快照反复更新世界节点。单次启动看到地图不能代表地形生成尖峰受控。
-- **目标／方案／参数** 地图身份、哈希与版本相同可复用地形；按 16×16 m chunk 增量创建并预算每帧 2 ms，保持权威地图/动态格首包确认后才能进入操作态。市场重复地板合批，对快照只应用变化行与可见状态。同步剖析用 R 场景回放与高实体画面。
-- **模块与资源／新增素材／依赖** `client/presentation/temporary_view.gd:449–459,1210–1246,1371–1523`、`arena_terrain.gd:38–63,98–102,230–251`、`market_plaza.gd:9–15,151–163`。无需新美术，新增加载进度事件与测量样本。依赖 PD-TEC-004、PD-TEC-007。
-- **预期提升／验收** 地图入场稳定无长停顿。初始一个正式 100×100 图，测冷、暖各 10 次。首个加载反馈≤250 ms，地图构建可交互前 P95≤2 s（目标硬件），加载 UI 不出现 >50 ms 画面卡停，透视和已加载碰撞保持一致。
+- **Module / priority / difficulty.** Front-end CPU and map loading · P1 · high.
+- **Current state.** `show_map()` rebuilds terrain synchronously. Procedural terrain is chunked MultiMesh. Market paving creates a new Mesh and material with `_box` for every piece. Snapshots repeatedly update world nodes. Seeing the map once at startup does not mean the terrain-generation spike is under control.
+- **Goal.** The same map identity, hash, and version can reuse terrain. Create 16×16 m chunks incrementally with a 2 ms per-frame budget. Enter the operable state only after the authoritative map and dynamic tiles are confirmed in the first packet. Batch repeated market floors. Apply only changed rows and visible state from a snapshot. Profile with an R-scene replay and a high-entity picture.
+- **Modules and assets.** `client/presentation/temporary_view.gd:449–459,1210–1246,1371–1523`, `arena_terrain.gd:38–63,98–102,230–251`, `market_plaza.gd:9–15,151–163`. No new art. Add load-progress events and measurement samples. Depends on PD-TEC-004 and PD-TEC-007.
+- **Expected gain / acceptance.** Map entry is stable and does not pause for long. One production 100×100 map, 10 cold and 10 warm loads. The first load feedback is 250 ms or less. Map construction before interaction has a P95 of 2 s or less on the target hardware. The loading UI has no picture stall longer than 50 ms. Perspective and loaded collision stay consistent.
 
-### PD-TEC-010 · 活动复制、视图分发和慢连接背压
+### PD-TEC-010 · Activity replication view distribution and slow-connection backpressure
 
-- **模块／优先级／难度** AOI 与同步预算 · P1 · 高。
-- **现状／问题** 具备常规 AOI、发布差量、`mark_view_stale`。当前循环每 6 tick 走常规发布，其余走运动发布；`stamp_lines` 会尝试在各包插入完整活动 view，并每包计算可见格等字段。历史交接的 10 Hz 说明不足以代表最新路径，实际热点与活动卡顿未在有效 500 人同屏下测量。
-- **目标／方案／参数** 先统计每阶段序列化、排队、发送、完整重同步和角色 GDScript 解码时间。按已确认的普通/守护者可见范围分类，重复发布的数据可按视图版本复用；慢连接只替换可过时的表现快照，确认与重要事件保序。以 60 tick/s、循环 P99≤16.67 ms、在线 1% 慢读会话为第一轮测量目标。
-- **模块与资源／新增素材／依赖** `server/src/dev_link.rs:544–588,638–726`、`server/src/interest.rs:350–435`、`client/connection/dev_link.gd:62–99`、`client/main.gd:1758–1905`。无需新美术。依赖 PD-WLD-005 确认可见政策，提供结果给 PD-TEC-002，变更网络架构和协议前先确认。
-- **预期提升／验收** 负载上升时保持关键状态。相同场景三档流量对比，统计压测窗口每个玩家带宽、峰值队列、完整重同步和重复事件，断线后最终可见状态一致，不丢胜负、击杀或收据。
+- **Module / priority / difficulty.** AOI and sync budget · P1 · high.
+- **Current state.** Ordinary AOI, published deltas, and `mark_view_stale` exist. The current loop takes the ordinary publish every 6 ticks and the movement publish otherwise. `stamp_lines` tries to insert a full activity view into each packet and computes visible tiles and similar fields per packet. The 10 Hz note in the historical handoff does not represent the latest path. The real hot spot and event stutter have not been measured with an effective 500 people on screen.
+- **Goal.** First measure, per stage, serialization, queue, send, full resync, and character GDScript decode time. Classify by the confirmed ordinary and guardian visible ranges. Data that is published repeatedly can be reused by view version. A slow connection replaces only presentation snapshots that are allowed to go stale. Acknowledgments and important events keep their order. The first measurement target is 60 ticks/s, loop P99 of 16.67 ms or less, and 1% of online sessions as slow readers.
+- **Modules and assets.** `server/src/dev_link.rs:544–588,638–726`, `server/src/interest.rs:350–435`, `client/connection/dev_link.gd:62–99`, `client/main.gd:1758–1905`. No new art. Depends on PD-WLD-005 confirming the visibility policy. Results feed PD-TEC-002. Confirm before changing the network architecture or the protocol.
+- **Expected gain / acceptance.** Critical state holds as load rises. Compare three traffic tiers in the same scene. Record per-player bandwidth, peak queue, full resyncs, and duplicate events inside the load window. After a disconnect, the final visible state agrees. Wins, kills, and receipts are not lost.
 
-### PD-TEC-011 · 移动与远端模型抖动的表现验证
+### PD-TEC-011 · Presentation checks for movement and remote-model jitter
 
-- **模块／优先级／难度** 客户端响应与插值 · P1 · 高。
-- **现状／问题** 本地有直接预测和重定位，远端 `Blender` 保留最多 8 个样本，超 500 ms 返回最新位姿。单次双端画面无法说明延迟、抖动与跨区的连续性，当前 `check_motion` 确有一个失败信号。
-- **目标／方案／参数** 从测试矩阵重放输入时序，分别量本机平移/跳跃与远端起停/急转。先使用 60–100 ms 远端相机视图缓冲起步，以 P95 速度瑕疵来调整。逾 250 ms 或权威重定位，采取明确冻结/跳变表现，附近输入的相机校正控制≤0.15 m，真传送与死亡切换独立标记。
-- **模块与资源／新增素材／依赖** `client/interpolation/blender.gd`、`client/prediction/predictor.gd`、`client/main.gd:1820–1859`、`client/presentation/temporary_view.gd:2174–2220`。无新美术，新增路径采样与快照对照。依赖 PD-TEC-006 和 PD-TEC-003。
-- **预期提升／验收** 玩家持续感到自己可控，远端运动稳定。好网络 30 次起停、10 次转角及网络抖动组合，统计本机窜跳与远端跳位置，普通移动中没有 >0.15 m 的无界面提示瞬移，伤害和碰撞权威保持现行一致。
+- **Module / priority / difficulty.** Client response and interpolation · P1 · high.
+- **Current state.** Local play has direct prediction and repositioning. The remote `Blender` keeps at most 8 samples and returns the latest pose after more than 500 ms. One two-client picture cannot explain continuity under latency, jitter, and zone crossing. `check_motion` currently has one failure signal.
+- **Goal.** Replay input timing from the test matrix. Measure local translation and jumps separately from remote start, stop, and hard turns. Start with a 60–100 ms remote camera-view buffer and tune from P95 speed artifacts. Past 250 ms, or on an authoritative reposition, use a clear freeze or snap. Camera correction from nearby input stays at 0.15 m or less. A real teleport and a death switch are marked separately.
+- **Modules and assets.** `client/interpolation/blender.gd`, `client/prediction/predictor.gd`, `client/main.gd:1820–1859`, `client/presentation/temporary_view.gd:2174–2220`. No new art. Add path samples and snapshot comparisons. Depends on PD-TEC-006 and PD-TEC-003.
+- **Expected gain / acceptance.** The player keeps feeling in control, and remote motion is stable. 30 starts and stops, 10 corners, and a jitter combination on a good network. Count local pops and remote position jumps. Ordinary movement has no interface-free teleport larger than 0.15 m. Damage and collision authority stay as they are.
 
-### PD-TEC-012 · 长时间耐久、快照和房间收尾
+### PD-TEC-012 · Long-run endurance snapshots and room shutdown
 
-- **模块／优先级／难度** 长时运行 · P1 · 高。
-- **现状／问题** 已有快照、重放、慢连接、空房历史实现。已保存的 120 秒样本为 20 请求、20 入场、末尾 6 存活，生成约 1.37 MB 日志。现在无多小时客户端资源稳定、回放成功及真实活动反复结束证据；新的双端重放测试复现失败。
-- **目标／方案／参数** 正式候选做 4 小时空载/先负载再空载和 8 小时进出/两场活动，记录每 30 秒内存、GPU 对象、事件队列、磁盘增长、会话与 FPS。按现有恢复边界先验证，再制定快照和归档策略；空房生命周期严格遵守已确认规则。
-- **模块与资源／新增素材／依赖** `server/src/persist.rs`、`server/src/slice.rs:4871–4940`、`server/src/dev_link.rs:593–635`、`records/step-08-addendum-measure/long20.txt`。无美术新增。依赖 PD-TEC-006、PD-FLW-004 和授权的真实入口。
-- **预期提升／验收** 多小时服务与客户端维持稳定。热身后同负载窗口的内存漂移≤10%，最终回空闲后无活跃队列残留；在不改玩法前提下物品、职业、结算和地图于备份恢复后对照一致。日志轮转及增长上限用实际负载复测并单列超限场景。
+- **Module / priority / difficulty.** Long runs · P1 · high.
+- **Current state.** Snapshots, replay, slow connections, and empty-room history exist. The saved 120-second sample was 20 requests, 20 entries, and 6 alive at the end, producing about 1.37 MB of log. There is no evidence yet of multi-hour client resource stability, successful replay, and a real event ending repeatedly. The new two-client replay test reproduces a failure.
+- **Goal.** A production candidate runs 4 hours idle, or load then idle, and 8 hours of enter and exit with two events. Every 30 seconds, record memory, GPU objects, the event queue, disk growth, sessions, and FPS. Verify against the existing recovery boundary first, then set the snapshot and archive policy. The empty-room lifecycle strictly follows the confirmed rules.
+- **Modules and assets.** `server/src/persist.rs`, `server/src/slice.rs:4871–4940`, `server/src/dev_link.rs:593–635`, `records/step-08-addendum-measure/long20.txt`. No new art. Depends on PD-TEC-006, PD-FLW-004, and an authorized real entry.
+- **Expected gain / acceptance.** Multi-hour service and client stay stable. After warmup, memory drift in the same load window is 10% or less. After returning to idle, no live queue remains. Without changing gameplay, items, roles, settlement, and the map match after a backup restore. Log rotation and the growth cap are remeasured under real load, and over-cap scenes are listed separately.
 
-### PD-TEC-013 · 固定镜头的画面和逐事件验证流水线
+### PD-TEC-013 · A fixed-camera picture and per-event verification pipeline
 
-- **模块／优先级／难度** 发布视觉 QA · P2 · 中。
-- **现状／问题** 本轮已有 R 图与历史固定机位 `render_art_review.gd`，版本与渲染配置会改变，脚本图没有玩家完整流程。静态异常、闪烁、逐帧触发与 UI 状态缺少一套共用引用。
-- **目标／方案／参数** 指定地点、机位、曝光、UI 缩放和真实事件编号，关键事件保存触发前二帧、触发帧及 +1/+3/+6/+12 帧。每轮归档 24 张静帧、12 条 60 fps 动态、6 种异常，保留渲染器/构建号/输入路径与视频版本。
-- **模块与资源／新增素材／依赖** `client/tests/render_art_review.gd`、`render_activity_models_proof.gd`、本章清单、审查 `evidence/`。新增机位数据、验证脚本及可复用基准，无游戏美术新增。依赖 PD-TEC-004、PD-TEC-007。
-- **预期提升／验收** 画面变化可复测、可回归。任一已修高优先级任务可追到同机位前后图或事件视频，所有无证据项仍有待验状态，首轮对每个高频状态提交实际图证。
+- **Module / priority / difficulty.** Release visual QA · P2 · medium.
+- **Current state.** This round has R images and the historical fixed camera in `render_art_review.gd`. Version and render configuration change. Script images do not have the player's full flow. Static defects, flicker, per-frame triggers, and UI state lack one shared reference.
+- **Goal.** Specify place, camera, exposure, UI scale, and a real event number. Key events save two frames before the trigger, the trigger frame, and frames +1/+3/+6/+12. Each round archives 24 stills, 12 clips at 60 fps, and 6 failure cases, and keeps the renderer, build number, input path, and video version.
+- **Modules and assets.** `client/tests/render_art_review.gd`, `render_activity_models_proof.gd`, this chapter's list, and the review `evidence/`. Add camera data, a verification script, and a reusable baseline. No new game art. Depends on PD-TEC-004 and PD-TEC-007.
+- **Expected gain / acceptance.** Picture changes can be retested and regressed. Any repaired high-priority task can be traced to a before-and-after image or an event video from the same camera. Every item without evidence still has an unverified state. The first round submits real image proof for every high-frequency state.
 
-### PD-TEC-014 · 正式出错回退与可导出诊断
+### PD-TEC-014 · Production error fallback and exportable diagnostics
 
-- **模块／优先级／难度** 故障反馈与 Windows 运行 · P2 · 中。
-- **现状／问题** 开发参数、连接错误与 stdout 有用于调试的路径，正常启动/缺失资源路径和玩家可读恢复反馈没有正式候选包实机证据。有效故障汇总需覆盖选择入口、会话与图形初始化。
-- **目标／方案／参数** 统一中文错误标题、简短原因、重试/回大厅/保存诊断，HID 恢复以显式操作为起点。循环日志 3×4 MB，仅纳入构建、渲染器、分辨率与非敏感错误码，本地日志和正式收集的条件以批准范围为准。
-- **模块与资源／新增素材／依赖** `client/connection/dev_link.gd:19–104`、`client/main.gd:2063–2075`、`server/src/bin/pixelgame_launcher.rs`、`client/export_presets.cfg`。新增错误状态图形和精简提示词，无远程服务需求。依赖 PD-TEC-001、PD-TEC-004。
-- **预期提升／验收** 常见错误可自助排查。模拟启动缺文件、超时、拒绝、切图失败、窗口失焦共 5 路，正常 1 秒内出现清晰反馈；每例可重试或退出，导出诊断验证可读且凭据字段为零。
+- **Module / priority / difficulty.** Failure feedback and Windows runtime · P2 · medium.
+- **Current state.** Development parameters, connection errors, and stdout have paths used for debugging. A normal launch, a missing-resource path, and player-readable recovery feedback have no live evidence from a production candidate package. A useful failure summary has to cover entry selection, the session, and graphics initialization.
+- **Goal.** One error title, a short reason, and retry, return to the lobby, or save diagnostics. HID recovery starts from an explicit action. A ring log of 3×4 MB includes only the build, renderer, resolution, and non-sensitive error codes. Local logs and the conditions for formal collection stay inside the approved scope.
+- **Modules and assets.** `client/connection/dev_link.gd:19–104`, `client/main.gd:2063–2075`, `server/src/bin/pixelgame_launcher.rs`, `client/export_presets.cfg`. Add error-state graphics and short prompts. No remote service is required. Depends on PD-TEC-001 and PD-TEC-004.
+- **Expected gain / acceptance.** Common errors can be investigated without help. Simulate a missing file at launch, a timeout, a rejection, a failed map switch, and a lost window focus, 5 paths. A normal case shows clear feedback within 1 second. Every case can retry or exit. The exported diagnostic is readable and credential fields are zero.
 
-## 新增及替换资源与共用依赖
+## New and replacement assets and shared dependencies
 
-- **地图与市场环境资产。** 4 视觉地标、4 天际线轮廓、市场门头与 4 个摊位图标、三地表材质、3 栏杆变体、岸边和桥边四件、资源箱/铁矿/草 3 组替换、小型植被变体与接触阴影。来源与待查项分别核对 `assets/maps/`、`mold/index`、`mold/SOURCES.md`、`mold/market/` 与 `source/` 参考图。
-- **活动资产与动作。** 复用已有 `human_defender_lander.glb`、`guardian_portal.glb`、`supply_package.glb`、蓝图与工事 GLB。新增着陆腿/推进器、传送阵三饰片、箱锁、工事裂纹与共享倒塌件；准备四阶段音、边界音、确认/失败、买入与拾取反馈，按游戏混音项目收样。
-- **渲染数据共用。** 统一画质参数、体素材质/分区配置、可见性遮罩、对象与粒子上限；出生提示、建造地面和炮架提示共享目标解析与展示交互权，保护玩法实体的原装碰撞与授权可见性。
-- **事件与计数共用。** 出生、断线、工事、打印与活动结算共享「等待、确认、取消、失败、权限外」模型。按屏幕取样与记录序号去重；不同客户端同场状态与奖励核对项保留服务端实际来源。
-- **证据共用。** 本章验证依赖 clean-room 构建指纹、画质与设备清单、开发与候选入口标记、可分离的服务器 ACK/输入到画面度量、通过/失败夹具和真实双客户端录像。
+- **Map and market environment assets.** 4 visual landmarks, 4 skyline silhouettes, a market door head and 4 stall icons, three ground materials, 3 railing variants, four shore and bridge-edge pieces, 3 replacement sets for resource crates, ironOre, and grass, small vegetation variants, and a contact shadow. Sources and open items are checked separately against `assets/maps/`, `mold/index`, `mold/SOURCES.md`, `mold/market/`, and the reference images in `source/`.
+- **Event assets and motion.** Reuse the existing `human_defender_lander.glb`, `guardian_portal.glb`, `supply_package.glb`, and the blueprint and structure GLBs. Add landing legs and thrusters, three portal ornaments, crate locks, structure cracks, and shared collapse pieces. Prepare four-phase audio, boundary audio, confirm and fail, and buy and pickup feedback, and capture them in the game mix project.
+- **Shared render data.** One quality-parameter set, voxel material and district configuration, a visibility mask, and object and particle caps. Spawn prompts, build ground, and turret-mount prompts share target resolution and the right to show an interaction. Original collision and authorized visibility of gameplay entities stay protected.
+- **Shared events and counts.** Spawn, disconnect, structures, printing, and event settlement share a model of waiting, confirmed, canceled, failed, and outside permission. Deduplicate by screen sample and record sequence. Same-match state and reward checks across clients keep the server's actual source.
+- **Shared evidence.** Verification in this chapter depends on a clean-room build fingerprint, a quality and device list, development and candidate entry marks, separable server ACK and input-to-picture measurements, pass and fail fixtures, and a real two-client recording.
 
-## 当前 Rust 失败清单
+## Current Rust failure list
 
-- `slice::tests::activity_professions_use_their_own_confirmed_loadouts` 断言预期工兵 SMG，实际激光枪。已确认设计采用激光枪，按 PD-TEC-006 核对旧断言及完整角色装备入区路径。
-- `slice::tests::pistol_purchase_uses_the_weapon_merchant_and_twelve_gold` 实际返回 `not_near_merchant`，预期 `not_enough_gold`。需用同一柜台、同一玩家位置核对交易提示与夹具。
-- `slice::tests::armor_reduces_the_pistol_and_body_armor_slows_the_step` 位移断言 `y=4.7749996`。核对当前可信客户端速度模型和护甲适用范围。
-- `slice::tests::a_sixteen_map_is_rejected_and_a_published_map_reloads` `Option::unwrap()` 得到 `None`。核对现行图像导入、坐标、可见和发布数据夹具。
-- `slice::tests::ammo_spend_puts_a_suppressed_budget_back_into_a_warning`、`slice::tests::kill_gold_suppresses_the_regen_budget` 都在同一处预期 0、实际 3；`slice::tests::warning_then_restore_replays_and_a_covered_body_is_crushed_without_kill_gold` 未得到预警。逐个核实现当前生资格、资源预算和玩家可见预警。
-- `dev_link::tests::two_clients_join_one_slice_and_the_log_reloads` 报 `replay_mismatch`。单线程仍失败，需单独追踪共享状态的重放一致性。
+- `slice::tests::activity_professions_use_their_own_confirmed_loadouts` expected an engineer SMG and actually got a laser gun. The confirmed design uses the laser gun. Under PD-TEC-006, check the old assertion and the full path that brings role equipment into the zone.
+- `slice::tests::pistol_purchase_uses_the_weapon_merchant_and_twelve_gold` actually returns `not_near_merchant`. It expected `not_enough_gold`. Check the trade prompt and the fixture at the same counter and the same player position.
+- `slice::tests::armor_reduces_the_pistol_and_body_armor_slows_the_step` asserts displacement `y=4.7749996`. Check the current trusted client speed model and where armor applies.
+- `slice::tests::a_sixteen_map_is_rejected_and_a_published_map_reloads` hits `Option::unwrap()` on `None`. Check the current image-import, coordinate, visibility, and publish fixtures.
+- `slice::tests::ammo_spend_puts_a_suppressed_budget_back_into_a_warning` and `slice::tests::kill_gold_suppresses_the_regen_budget` both expect 0 and actually get 3 at the same point. `slice::tests::warning_then_restore_replays_and_a_covered_body_is_crushed_without_kill_gold` did not get a warning. Check current regeneration eligibility, the resource budget, and the player-visible warning one by one.
+- `dev_link::tests::two_clients_join_one_slice_and_the_log_reloads` reports `replay_mismatch`. It still fails single-threaded. Track replay consistency of the shared state on its own.

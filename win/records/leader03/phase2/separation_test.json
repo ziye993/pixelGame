@@ -1,0 +1,15 @@
+{
+ "total_faces": 31149,
+ "scarf_cape": {
+  "faces": 1344,
+  "area_m2": 0.3007,
+  "cut_length_m": 3.967,
+  "cut_loops": 5
+ },
+ "pouches": {
+  "faces": 1045,
+  "area_m2": 0.1344,
+  "cut_length_m": 4.728,
+  "cut_loops": 6
+ }
+}

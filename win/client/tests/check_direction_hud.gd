@@ -1,4 +1,4 @@
-extends SceneTree
+﻿extends SceneTree
 
 const DirectionHud := preload("res://ui/compass.gd")
 
@@ -8,6 +8,7 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
+	Locale.set_locale("en-US")
 	var clockwise: float = DirectionHud.smooth_heading(359.0, 1.0, 0.07)
 	var counterclockwise: float = DirectionHud.smooth_heading(1.0, 359.0, 0.07)
 	_check(clockwise >= 0.0 and clockwise <= 1.0, "Heading took the long route across north.")
@@ -32,7 +33,7 @@ func _run() -> void:
 	ship.position = Vector3(24, 0, -12)
 	hud._present(camera, 0.016)
 	_check(hud.visible and not hud._hint_visible, "A world node became a target without explicit assignment.")
-	hud.set_target(ship, "飞船", origin)
+	hud.set_target(ship, "Spaceship", origin)
 	hud._present(camera, 0.016)
 	_check(hud._hint_visible and hud._hint_edge == 1 and hud._hint_heading == 62 and hud._hint_distance == 27,
 		"The offscreen target did not report its projected direction and planar distance.")
@@ -57,7 +58,7 @@ func _run() -> void:
 	hud._present(camera, 0.016)
 	hud.set_target(null)
 	_check(not hud._hint_visible, "Clearing the explicit target left a stale marker.")
-	hud.set_target(ship, "飞船", origin)
+	hud.set_target(ship, "Spaceship", origin)
 	hud._present(camera, 0.016)
 	hud.set_enabled(false)
 	_check(not hud.visible and not hud._hint_visible, "Disabling the HUD left directions visible.")

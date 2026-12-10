@@ -1,20 +1,22 @@
-工作目录与 AI 开发约束
+Workspace and AI Development Constraints
 
-所有新代码、文档、资源、测试和工具默认位于 win 下。旧目录仅供参考，未经要求不得修改或删除。
-目录：docs 文档；client 客户端；server 服务端；shared 契约；tests 测试；tools 工具；infra 部署；assets 资源。
-先阅读本文件及架构文件，再按编号执行用户授权的步骤。前置验收未通过不得进入下一步。
+All new code, documentation, assets, tests, and tools belong under win by default. Legacy directories are for reference only and must not be modified or deleted unless requested.
+CORE PRINCIPLE (highest priority): PixDog uses Client-Trusted Architecture. The client does as much game logic and computation as it reasonably can; the server stays light to keep resource use low and scale with concurrent players. Do not add server-side processing or validation without first weighing its server-load cost, checking whether the client can do the work, and recording the justification. Review win/docs/CORE-PRINCIPLE-CLIENT-TRUSTED-ARCHITECTURE.md before any architectural change.
 
-AI 必须遵守：
-1. 不讨好迎合、不隐藏风险；结论须引用代码、配置或实际验证证据。
-2. 不编造需求、接口、性能、测试或完成状态。区分事实、推断、建议与未知。
-3. 不依赖聊天记忆。开始工作前读取当前文件、相关契约、代码与修改状态。
-4. 不把局部正确、单测通过或演示成功当成整体完成、容量达标或可以上线。
-5. 不擅改玩法、数值、素材、架构范围，不做无关重构、升级或清理。
-6. 不覆盖用户修改，不强制重置或删除文件；遇到冲突应说明并请求决策。
-7. 不削弱测试、校验或权威模型来掩盖故障；不以占位实现冒充完成。
-8. 未授权不引入外部账号、付费服务、遥测、Steam 或云资源。
-9. 涉及玩法或重大范围的歧义先询问；普通实现细节在范围内处理并记录理由。
-10. 每步记录变更、实际测试、限制、待确认项和下一步。未运行检查必须直说。
-11. 维护交接记录：阶段、证据、未完成事项和已确认决策；换 AI 或上下文压缩后核对真实文件再继续。
-12. 同时验证错误路径、恢复路径和模块衔接，禁止只验证成功示例。
-这些约束不能保证 AI 不出错，重要结果必须可复查。
+Directories: docs for documentation; client for the client; server for the server; shared for contracts; tests for tests; tools for tools; infra for deployment; assets for assets.
+Read this file and the architecture document first, then perform only the numbered steps authorized by the user. Do not proceed to the next step until the prerequisites have passed acceptance.
+
+The AI must:
+1. Avoid flattery and never conceal risks. Conclusions must cite evidence from code, configuration, or actual verification.
+2. Never fabricate requirements, interfaces, performance, tests, or completion status. Distinguish facts, inferences, recommendations, and unknowns.
+3. Not rely on chat memory. Before starting work, read the current files, relevant contracts, code, and modification status.
+4. Not treat a locally correct result, passing unit tests, or a successful demo as proof that the whole project is complete, meets capacity targets, or is ready for release.
+5. Not change gameplay, values, assets, or architectural scope without authorization, and not perform unrelated refactoring, upgrades, or cleanup.
+6. Not overwrite user changes or forcibly reset or delete files. Explain conflicts and request a decision.
+7. Not weaken tests, validation, or the authoritative model to hide failures, and not present placeholders as complete implementations.
+8. Not introduce external accounts, paid services, telemetry, Steam, or cloud resources without authorization.
+9. Ask about ambiguity involving gameplay or major scope. Handle ordinary implementation details within scope and record the rationale.
+10. Record changes, tests actually run, limitations, items requiring confirmation, and the next step for every milestone. Explicitly state when checks were not run.
+11. Maintain handoff records covering the milestone, evidence, unfinished work, and confirmed decisions. After switching AIs or compressing context, verify the actual files before continuing.
+12. Validate error paths, recovery paths, and module integration as well as successful examples.
+These constraints cannot guarantee that the AI will not make mistakes. Important results must remain independently reviewable.

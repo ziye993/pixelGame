@@ -1,4 +1,4 @@
-extends SceneTree
+﻿extends SceneTree
 
 const ShopScript := preload("res://ui/shop_panel.gd")
 const CATALOG := [
@@ -17,6 +17,7 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
+	Locale.set_locale("en-US")
 	var viewport := SubViewport.new()
 	viewport.size = Vector2i(960, 540)
 	root.add_child(viewport)
@@ -44,14 +45,14 @@ func _run() -> void:
 	_check(_purchases.size() == 1 and panel._rows.craft_pie.buy.disabled, "Leaving the first counter released an outstanding request.")
 	panel._mark_slow()
 	_check(panel._rows.craft_pie.buy.disabled, "A local wait unlocked an unresolved transaction.")
-	_check(panel.receipt("buy_pistol") and panel._feedback_head.text == "选择商品", "Old receipt leaked into the new counter.")
+	_check(panel.receipt("buy_pistol") and panel._feedback_head.text == "Choose Commodity", "Old receipt leaked into the new counter.")
 	_check(not panel.receipt("buy_pistol"), "An already consumed receipt was accepted again.")
 
 	panel._request("craft_pie")
-	_check(panel.receipt_notice("craft_pie") == "已合成 苹果派", "Craft receipt uses purchase wording.")
-	_check(panel.receipt("craft_pie") and panel._feedback_head.text == "合成成功", "Matched craft receipt did not confirm.")
+	_check(panel.receipt_notice("craft_pie") == "Apple Pie has been crafted", "Craft receipt uses purchase wording.")
+	_check(panel.receipt("craft_pie") and panel._feedback_head.text == "Success", "Matched craft receipt did not confirm.")
 	panel._request("craft_wine")
-	_check(panel.failure("not_enough_materials") and panel._feedback_head.text == "交易未完成", "Shop rejection did not clear the pending state.")
+	_check(panel.failure("not_enough_materials") and panel._feedback_head.text == "Transaction incomplete", "Shop rejection did not clear the pending state.")
 	panel.show_state(true, {"near":3,"apple":1,"grass":0,"wood":0}, 15)
 	_check(panel._rows.craft_pie.buy.disabled and not panel._rows.craft_wine.buy.disabled, "Recipe availability did not use the actual materials.")
 	panel._request("craft_wine")

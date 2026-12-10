@@ -1,9 +1,9 @@
-步骤 01：永久世界核心
+Step 01: Persistent World Kernel
 
-目标：一个模拟进程独占写入的权威世界。房间何时拆除、何时养 Bot、何时再生，保持 2026-11-03 确认的旧代码，不改成无人继续模拟。
-已确认：普通房 human_count 为 0 就清空 Bot 计划；players 为空则 tick 不再排再生；无 WebSocket 且空闲超过 roomTtlSec 就拆掉房间。只有打开的自对弈房例外。
-开发：WorldState 独占状态；WorldCommand 表示意图；WorldEvent 表示有序权威变化。固定 tick 和递增编号，定义启动、关闭及健康状态。
-连接与断开按旧房间规则影响会话。软断线可保留未死亡身体。保持上述空房、Bot 和再生行为。
-约束：不得把空房改成持续再生或继续养 Bot；不得取消 roomTtlSec。后台任务只能通过命令进入模拟，客户端不裁决结果。
-测试：普通房最后一名真人离开后 Bot 计划被清空；玩家表为空时不再排再生；无连接且空闲超过 roomTtlSec 后房间拆除；自对弈房在开关打开时不按这条拆除；重连状态保持；无效命令不破坏状态。
-验收：实际验证上述旧生命周期，标明尚未完成的恢复能力。
+Goal: An authoritative world with exclusive writes by one simulation process. Preserve the legacy room removal, Bot population, and regeneration behavior confirmed on 2026-11-03; do not continue simulation with no players.
+Confirmed: A normal room clears planned Bots when human_count is 0; a tick no longer schedules regeneration when players is empty; and a room is removed when it has no WebSocket connections and has been idle longer than roomTtlSec. Only enabled self-play rooms are exempt.
+Development: WorldState owns state exclusively; WorldCommand represents intent; WorldEvent represents ordered authoritative changes. Use fixed ticks and increasing sequence numbers, and define startup, shutdown, and health states.
+Connections and disconnections affect sessions according to the legacy room rules. A soft disconnect may preserve a living body. Preserve the empty-room, Bot, and regeneration behavior above.
+Constraints: Do not make empty rooms continue regeneration or Bot population, and do not remove roomTtlSec. Background tasks may enter the simulation only through commands. Clients do not adjudicate outcomes.
+Tests: A normal room clears planned Bots after the last human leaves; regeneration is no longer scheduled when the player table is empty; a room is removed after it has no connections and remains idle longer than roomTtlSec; enabled self-play rooms are not removed by that rule; reconnect state is preserved; invalid commands do not corrupt state.
+Acceptance: Verify the legacy lifecycle above in practice and identify recovery capabilities that remain incomplete.

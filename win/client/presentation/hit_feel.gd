@@ -471,7 +471,7 @@ func present_surface_contacts(impact_details: Dictionary, view: Node3D) -> void:
 			_surface_emissions += 1
 
 func track_melee(weapon_id: String, motion: Tween, sample_points: Callable) -> void:
-	if weapon_id not in ["knife", "activity_engineer_hammer"]:
+	if weapon_id not in ["hammer"]:
 		return
 	_melee_trail.begin(weapon_id, motion, sample_points)
 
@@ -480,14 +480,14 @@ func cancel_melee_trail() -> void:
 		_melee_trail.cancel()
 
 func present_melee_contact(weapon_id: String, view: Node3D, detail: Dictionary, anchor: Node3D = null) -> bool:
-	if weapon_id not in ["knife", "activity_engineer_hammer"]:
+	if weapon_id not in ["hammer"]:
 		return false
 	var material: String = detail.get("material", "")
 	if material == "actor" and not _live_anchor(anchor):
 		return false
 	if material != "actor" and not SURFACE_SPARKS.has(material):
 		return false
-	var style := "hammer" if weapon_id == "activity_engineer_hammer" else material
+	var style := "hammer" if weapon_id == "hammer" else material
 	return _present_melee_at(view, detail.get("point", Vector3.ZERO), detail.get("normal", Vector3.ZERO), style, material, anchor)
 
 func present_construction_ready(view: Node3D, point: Vector3, body: Node3D) -> bool:

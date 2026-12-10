@@ -1,4 +1,4 @@
-extends SceneTree
+﻿extends SceneTree
 
 const Hud := preload("res://ui/temporary_hud.gd")
 const DEV_LAUNCH := "PIXELGAME_CANONICAL_DEV_LAUNCH"
@@ -11,6 +11,7 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	Locale.set_locale("en-US")
 	OS.unset_environment(DEV_LAUNCH)
 	var viewport := SubViewport.new()
 	viewport.size = Vector2i(960, 320)
@@ -35,17 +36,17 @@ func _run() -> void:
 	_expect(panel.visible and panel._roles.visible and not dev_tab.visible, "First public activity opens role choices with no development tab.")
 	medic.pressed.emit()
 	medic.pressed.emit()
-	_expect(_actions == [["activityChooseProfession", {"profession": "medic"}]] and panel._notice.text.contains("正在"), "A pending role selection is sent once and does not claim completion.")
+	_expect(_actions == [["activityChooseProfession", {"profession": "medic"}]] and panel._notice.text.contains("Confirming"), "A pending role selection is sent once and does not claim completion.")
 	hud.show_activity_action_error("profession_cooldown", "")
-	_expect(panel._notice.text.contains("冷却") and not medic.disabled, "Authoritative cooldown releases pending and gives a plain-language reason.")
+	_expect(panel._notice.text.contains("cooldown") and not medic.disabled, "Authoritative cooldown releases pending and gives a plain-language reason.")
 	medic.pressed.emit()
 	_local(hud, "activity_medic_smg")
-	_expect(panel._notice.text.contains("已生效") and medic.disabled and medic.text.contains("当前"), "Only the matching equipped role confirms the choice.")
+	_expect(panel._notice.text.contains("taken effect") and medic.disabled and medic.text.contains("Current"), "Only the matching equipped role confirms the choice.")
 	_local(hud, "rifle")
-	_expect(medic.text.contains("当前"), "Leaving the loadout zone retains the previously observed activity role.")
+	_expect(medic.text.contains("Current"), "Leaving the loadout zone retains the previously observed activity role.")
 	panel._tab_buttons.service.pressed.emit()
 	_expect(panel._care.visible and not panel._technician.visible and not refill.disabled and panel._buttons.print[0].disabled, "The medic sees printing, with the empty queue explained inline.")
-	_expect(panel._buttons.print[1].text.contains("没有等待"), "A disabled primary action has a visible explanation.")
+	_expect(panel._buttons.print[1].text.contains("No waiting"), "A disabled primary action has a visible explanation.")
 	state.printer.queue = ["team"]
 	hud.show_activity_state(state)
 	_expect(not panel._buttons.print[0].disabled, "An authoritative print queue enables the printer.")
@@ -53,14 +54,14 @@ func _run() -> void:
 	state.printer.completesAtMs = 2000
 	state.printer.batch = ["team"]
 	hud.show_activity_state(state)
-	_expect(panel._buttons.print[0].disabled and panel._printer.text.contains("正在打印 1 人"), "Authoritative printer status prevents another start.")
+	_expect(panel._buttons.print[0].disabled and panel._printer.text.contains("1 person is printing"), "Authoritative printer status prevents another start.")
 	panel._buttons.supply[0].pressed.emit()
 	_expect(_actions.back() == ["activityClaimSupply", {"packageId": 21}], "The supply button retains its existing request payload.")
 	_local(hud, "activity_engineer_laser")
 	panel._buttons.repair[0].pressed.emit()
 	_expect(_actions.back() == ["activityRepair", {"structureId": 2}], "Public repair targets the first repairable structure instead of a full-health first entry.")
 	_local(hud, "activity_heavy_gatling")
-	_expect(refill.disabled and panel._buttons.refill[1].text.contains("无限"), "Heavy ammunition shows a readable reason for the disabled refill.")
+	_expect(refill.disabled and panel._buttons.refill[1].text.contains("∞"), "Heavy ammunition shows a readable reason for the disabled refill.")
 	_local(hud, "activity_technician_grenade")
 	_expect(panel._technician.visible and panel._buttons.auto[0].disabled, "Technician automatic fire explains why no eligible turret can be used.")
 	hud.set_diagnostics_visible(true)
@@ -71,7 +72,7 @@ func _run() -> void:
 	dev_tab.pressed.emit()
 	var damage_button: Button
 	for node: Node in panel._developer.get_children():
-		if node is Button and node.text == "对商店施加固定伤害":
+		if node is Button and node.text == "Inflict fixed damage on the store":
 			damage_button = node
 			break
 	_expect(damage_button != null, "The existing fixed-damage test command is retained in the developer page.")

@@ -1,0 +1,23 @@
+{
+  "comment": "Canonical moon parameters (P1 spike). The baked world is a pure function of this file and stamps.json; see win/docs/36-SPHERICAL-MOON-WORLD-DESIGN.md.",
+  "version": 1,
+  "surface_area_m2": 100000000,
+  "cells_per_face": 512,
+  "chunk_cells": 32,
+  "seed": 20261207,
+  "sea_level_m": 0.0,
+  "height_quantum_m": 0.1,
+  "noise": {
+    "continent_freq": 1.6, "continent_octaves": 4, "continent_bias": 0.08,
+    "hill_freq": 7.0, "hill_octaves": 5, "hill_amp_m": 34.0,
+    "warp_freq": 3.0, "warp_amp": 0.12,
+    "mountain_freq": 4.2, "mountain_octaves": 5, "mountain_amp_m": 230.0,
+    "ocean_depth_m": 28.0,
+    "terrace_step_m": 6.0, "terrace_sharpness": 0.78,
+    "beach_m": 2.2
+  },
+  "vegetation": {
+    "forest_density": 0.34, "grass_density": 0.05, "rock_density": 0.08,
+    "max_slope_cos": 0.86
+  }
+}

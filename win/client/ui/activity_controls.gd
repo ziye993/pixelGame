@@ -1,4 +1,4 @@
-extends Control
+﻿extends Control
 
 signal action_requested(action: String, payload: Dictionary)
 signal blueprint_selected(structure: String)
@@ -7,18 +7,18 @@ const TEXT := Color("#edf6fd")
 const MUTED := Color("#b4c8d6")
 const ACCENT := Color("#71ecda")
 const WARNING := Color("#ffcc83")
-const ROLES := {
-	"engineer": ["工程师", "激光枪、工兵锤", "布置蓝图，施工并维护工事"],
-	"medic": ["医疗兵", "冲锋枪、治疗手枪", "治疗队友，启动复活打印"],
-	"heavy": ["装甲兵", "加特林", "持续火力，职业弹药无限"],
-	"technician": ["技术员", "榴弹发射器", "设置炮台自动防守"],
+var ROLES := {
+	"engineer": [Locale.tr_key("activity.controls.engineer.73ca2e"), Locale.tr_key("activity.controls.laser.gun.engineer.s.hammer.71c372"), Locale.tr_key("activity.controls.layout.blueprints.construct.and.maintain.f.bab826")],
+	"medic": [Locale.tr_key("activity.controls.medic.b75bbe"), Locale.tr_key("activity.controls.submachine.gun.healing.pistol.a12bac"), Locale.tr_key("activity.controls.heal.teammates.and.activate.resurrection.p.71b411")],
+	"heavy": [Locale.tr_key("activity.controls.armored.soldier.26c934"), Locale.tr_key("activity.controls.gatling.32b5d1"), Locale.tr_key("activity.controls.sustained.firepower.unlimited.ammunition.f.f0e693")],
+	"technician": [Locale.tr_key("activity.controls.tech.1c6e56"), Locale.tr_key("activity.controls.grenade.launcher.6e3226"), Locale.tr_key("activity.controls.set.up.automatic.defense.for.the.turret.918e87")],
 }
 const WEAPON_ROLES := {
-	"activity_engineer_laser": "engineer", "activity_engineer_hammer": "engineer",
+	"activity_engineer_laser": "engineer", "activity_engineer_builder": "engineer",
 	"activity_medic_smg": "medic", "activity_medic_heal_pistol": "medic",
 	"activity_heavy_gatling": "heavy", "activity_technician_grenade": "technician",
 }
-const PHASE_NAMES := {"buildUp": "基地防御", "extraction": "地核抽取"}
+var PHASE_NAMES := {"buildUp": Locale.tr_key("activity.controls.base.defense.dd3920"), "extraction": Locale.tr_key("activity.controls.core.extraction.3cb9aa")}
 const STRUCTURE_HP := {"wall": 2000, "wire": 500, "machineGun": 1500, "closeDefenseGun": 2000, "armorPiercingCannon": 2000, "antiAirGun": 1500}
 const STRUCTURE_SUPPLY := {"wall": 200, "wire": 100, "machineGun": 600, "closeDefenseGun": 1000, "armorPiercingCannon": 1200, "antiAirGun": 800}
 const STOCK_ERRORS := ["unknown_supply_package", "supply_package_destroyed", "supply_store_too_full"]
@@ -70,10 +70,10 @@ func _ready() -> void:
 	_shell.add_child(content)
 	var heading := HBoxContainer.new()
 	content.add_child(heading)
-	_title = _label("飞船服务", 23, TEXT)
+	_title = _label(Locale.tr_key("activity.controls.spaceship.service.a27780"), 23, TEXT)
 	_title.size_flags_horizontal = SIZE_EXPAND_FILL
 	heading.add_child(_title)
-	_close = _button("关闭  F / Esc", 29)
+	_close = _button(Locale.tr_key("activity.controls.close.f.esc.5990d7"), 29)
 	_close.custom_minimum_size.x = 108.0
 	_close.pressed.connect(hide)
 	heading.add_child(_close)
@@ -83,7 +83,7 @@ func _ready() -> void:
 	_tabs.add_theme_constant_override("separation", 6)
 	content.add_child(_tabs)
 	for page: String in ["service", "roles", "developer"]:
-		var tab := _button({"service": "服务", "roles": "职业", "developer": "开发"}[page], 30)
+		var tab := _button({"service": Locale.tr_key("activity.controls.service.4b8184"), "roles": Locale.tr_key("activity.controls.occupation.cfd2d7"), "developer": Locale.tr_key("activity.controls.development.eb3774")}[page], 30)
 		tab.size_flags_horizontal = SIZE_EXPAND_FILL
 		tab.pressed.connect(_show_page.bind(page))
 		_tabs.add_child(tab)
@@ -116,28 +116,28 @@ func _ready() -> void:
 func _build_service() -> void:
 	_member = _label("", 14, MUTED)
 	_service.add_child(_member)
-	_add_action(_service, "refill", "补满职业弹药", "activityRefillAmmo")
-	_add_action(_service, "supply", "拆取补给包", "activityClaimSupply")
-	var field := _label("野外工事 · 对准蓝图施工；工兵锤右键打开建造轮盘。", 13, MUTED)
+	_add_action(_service, "refill", Locale.tr_key("activity.controls.fully.replenish.class.ammo.3e1e3e"), "activityRefillAmmo")
+	_add_action(_service, "supply", Locale.tr_key("activity.controls.collect.supply.packs.8a8b02"), "activityClaimSupply")
+	var field := _label(Locale.tr_key("activity.controls.field.fortifications.build.according.to.th.2a3df0"), 13, MUTED)
 	_service.add_child(field)
 	_engineering = _column(7)
 	_service.add_child(_engineering)
-	_engineering.add_child(_label("工程师 · 工事维护", 16, ACCENT))
-	_add_action(_engineering, "repair", "维修首座受损工事", "activityRepair")
-	_add_action(_engineering, "dismantle", "拆除首座工事", "activityDismantle")
+	_engineering.add_child(_label(Locale.tr_key("activity.controls.engineer.construction.maintenance.7e00f6"), 16, ACCENT))
+	_add_action(_engineering, "repair", Locale.tr_key("activity.controls.repair.the.first.damaged.fortification.4efc9b"), "activityRepair")
+	_add_action(_engineering, "dismantle", Locale.tr_key("activity.controls.dismantle.the.first.fortification.67096e"), "activityDismantle")
 	_care = _column(7)
 	_service.add_child(_care)
-	_care.add_child(_label("医疗兵 · 复活打印与治疗", 16, ACCENT))
+	_care.add_child(_label(Locale.tr_key("activity.controls.medic.revival.printing.and.healing.af8789"), 16, ACCENT))
 	_printer = _label("", 13, MUTED)
 	_care.add_child(_printer)
-	_add_action(_care, "queue", "将倒下的队友加入打印队列", "activityQueuePrint")
-	_add_action(_care, "print", "启动打印机", "activityStartPrint")
-	_add_action(_care, "heal", "治疗队友", "activityMedicHeal")
-	_add_action(_care, "burst", "近距治疗", "activityMedicBurstHeal")
+	_add_action(_care, "queue", Locale.tr_key("activity.controls.add.fallen.teammates.to.the.print.queue.a8491a"), "activityQueuePrint")
+	_add_action(_care, "print", Locale.tr_key("activity.controls.turn.on.the.printer.682585"), "activityStartPrint")
+	_add_action(_care, "heal", Locale.tr_key("activity.controls.heal.teammates.05ea0f"), "activityMedicHeal")
+	_add_action(_care, "burst", Locale.tr_key("activity.controls.brachytherapy.1ef1de"), "activityMedicBurstHeal")
 	_technician = _column(7)
 	_service.add_child(_technician)
-	_technician.add_child(_label("技术员 · 炮台控制", 16, ACCENT))
-	_add_action(_technician, "auto", "切换炮台自动防守", "activityTurretAuto")
+	_technician.add_child(_label(Locale.tr_key("activity.controls.technician.turret.control.bf78b5"), 16, ACCENT))
+	_add_action(_technician, "auto", Locale.tr_key("activity.controls.toggle.turret.auto.defense.1b908f"), "activityTurretAuto")
 	_manual_turret_hint = _label("", 13, MUTED)
 	_technician.add_child(_manual_turret_hint)
 	set_interact_key("F")
@@ -146,12 +146,12 @@ func _build_service() -> void:
 	_service.move_child(_engineering, 3)
 
 func set_interact_key(label: String) -> void:
-	_close.text = "关闭  %s / Esc" % label
-	_manual_turret_hint.text = "对准已完工炮台按 %s，进入手动操作。" % label
+	_close.text = Locale.tr_key("activity.controls.close.esc.a31428") % label
+	_manual_turret_hint.text = Locale.tr_key("activity.controls.aim.at.the.completed.turret.and.press.to.e.a0dfe4") % label
 
 func _build_guardian() -> void:
-	_guardian.add_child(_label("左键选择己方怪物，右键发出指令。右键拖动可划定攻击区域。", 14, MUTED))
-	_add_action(_guardian, "dog", "机器狗扑击", "activityDogPounce")
+	_guardian.add_child(_label(Locale.tr_key("activity.controls.left.click.to.select.your.monsters.and.rig.fb383e"), 14, MUTED))
+	_add_action(_guardian, "dog", Locale.tr_key("activity.controls.robot.dog.pounce.3e9f0e"), "activityDogPounce")
 	# Flying fire and stomp currently acquire the cursor at the button and use
 	# a fixed range respectively. Their existing shortcuts remain on the dev page.
 
@@ -176,27 +176,27 @@ func _build_roles() -> void:
 		card.add_child(_label("%s\n%s" % [profile[1], profile[2]], 13, MUTED))
 
 func _build_developer() -> void:
-	_developer.add_child(_label("开发命令 · 权限由当前开发会话校验", 16, WARNING))
+	_developer.add_child(_label(Locale.tr_key("activity.controls.development.command.permissions.are.verifi.28b2f9"), 16, WARNING))
 	for role: String in ROLES:
-		_add_dev("立即切换为%s" % ROLES[role][0], "activityDevChooseProfession", {"profession": role})
-	_add_dev("解锁所有工事蓝图", "activityDevUnlockBlueprints")
-	_add_dev("成为守护者", "activityDevSetGuardian", {"enabled": true})
-	_add_dev("解除守护者", "activityDevSetGuardian", {"enabled": false})
-	var types := {"wall": "围墙", "wire": "铁丝网", "machineGun": "固定机枪", "closeDefenseGun": "近防炮", "armorPiercingCannon": "穿甲炮", "antiAirGun": "防空炮"}
+		_add_dev(Locale.tr_key("activity.controls.switch.to.now.9da0fb") % ROLES[role][0], "activityDevChooseProfession", {"profession": role})
+	_add_dev(Locale.tr_key("activity.controls.unlock.all.fortification.blueprints.9660d6"), "activityDevUnlockBlueprints")
+	_add_dev(Locale.tr_key("activity.controls.become.a.guardian.507dfa"), "activityDevSetGuardian", {"enabled": true})
+	_add_dev(Locale.tr_key("activity.controls.remove.guardian.c1d256"), "activityDevSetGuardian", {"enabled": false})
+	var types := {"wall": Locale.tr_key("activity.controls.fence.d3b112"), "wire": Locale.tr_key("activity.controls.wire.netting.4a0869"), "machineGun": Locale.tr_key("activity.controls.fixed.machine.gun.aeddd8"), "closeDefenseGun": Locale.tr_key("activity.controls.ciws.7da837"), "armorPiercingCannon": Locale.tr_key("activity.controls.armor.piercing.cannon.6266e8"), "antiAirGun": Locale.tr_key("activity.controls.anti.aircraft.gun.bd57d7")}
 	for kind: String in types:
-		var button := _button("选择%s蓝图" % types[kind], 38)
+		var button := _button(Locale.tr_key("activity.controls.select.blueprint.0a7ed2") % types[kind], 38)
 		button.pressed.connect(_choose_dev_blueprint.bind(kind))
 		_developer.add_child(button)
-	_add_dev("施工首张蓝图", "activityConstruct")
-	_add_dev("维修首座工事", "activityRepair")
-	_add_dev("拆除首座工事", "activityDismantle")
-	_add_dev("切换首座炮台自动", "activityTurretAuto")
-	_add_dev("首座炮台攻击最近怪物", "activityTurretFire")
-	_add_dev("职业武器攻击最近怪物", "activityProfessionAttack")
-	_add_dev("飞行怪释放火焰", "activityFlyingFire")
-	_add_dev("重装怪预设距离踩踏", "activityHeavyStomp")
-	_add_dev("对飞船施加固定伤害", "activityMonsterDamageShip")
-	_add_dev("对商店施加固定伤害", "activityDamageShop", {"amount": 100})
+	_add_dev(Locale.tr_key("activity.controls.first.construction.blueprint.9296c6"), "activityConstruct")
+	_add_dev(Locale.tr_key("activity.controls.repair.the.main.fortification.33e072"), "activityRepair")
+	_add_dev(Locale.tr_key("activity.controls.dismantle.the.first.fortification.67096e"), "activityDismantle")
+	_add_dev(Locale.tr_key("activity.controls.switch.the.first.turret.to.automatic.d3151f"), "activityTurretAuto")
+	_add_dev(Locale.tr_key("activity.controls.the.first.turret.attacks.the.nearest.monst.765f91"), "activityTurretFire")
+	_add_dev(Locale.tr_key("activity.controls.use.class.weapon.to.attack.the.nearest.mon.d8437c"), "activityProfessionAttack")
+	_add_dev(Locale.tr_key("activity.controls.flying.monster.releases.flames.dbd6cd"), "activityFlyingFire")
+	_add_dev(Locale.tr_key("activity.controls.heavy.monster.preset.distance.trample.9faae7"), "activityHeavyStomp")
+	_add_dev(Locale.tr_key("activity.controls.inflicts.fixed.damage.on.the.starship.5c86ee"), "activityMonsterDamageShip")
+	_add_dev(Locale.tr_key("activity.controls.inflict.fixed.damage.on.the.store.a33a3b"), "activityDamageShop", {"amount": 100})
 
 func set_context(player_id: String, primary: String, weapon: String) -> void:
 	var previous := _role
@@ -207,7 +207,7 @@ func set_context(player_id: String, primary: String, weapon: String) -> void:
 		_role = str(WEAPON_ROLES.get(primary, WEAPON_ROLES.get(weapon, _role)))
 	if not _pending_role.is_empty() and _pending_role == _role:
 		_pending_role = ""
-		_show_notice("已选择%s，职业装备已生效。" % ROLES[_role][0], ACCENT)
+		_show_notice(Locale.tr_key("activity.controls.has.been.selected.and.the.class.equipment.735969") % ROLES[_role][0], ACCENT)
 	if previous != _role or _is_guardian != _assigned_guardian():
 		_is_guardian = _assigned_guardian()
 		_refresh()
@@ -266,7 +266,7 @@ func show_action_error(code: String, detail: String) -> void:
 		return
 	if not _pending_role.is_empty() and code in PROFESSIONS_ERRORS:
 		_pending_role = ""
-		var message := "职业更换仍在冷却中，请稍后再试。" if code == "profession_cooldown" else detail
+		var message := Locale.tr_key("activity.controls.the.class.change.is.still.on.cooldown.plea.5ac418") if code == "profession_cooldown" else detail
 		_show_notice(message, WARNING)
 		_refresh()
 		return
@@ -301,10 +301,10 @@ func _refresh() -> void:
 	var profile: Array = ROLES.get(_role, [])
 	if _is_guardian and _page == "roles":
 		_page = "service"
-	_title.text = "守护者指挥" if _is_guardian else "飞船服务"
-	_phase.text = str(PHASE_NAMES.get(_state.get("phase", ""), "活动准备"))
+	_title.text = Locale.tr_key("activity.controls.guardian.command.2c04b6") if _is_guardian else Locale.tr_key("activity.controls.spaceship.service.a27780")
+	_phase.text = str(PHASE_NAMES.get(_state.get("phase", ""), Locale.tr_key("activity.controls.activity.preparation.5a4f27")))
 	if _state.has("supply"):
-		_phase.text += "  /  补给 %d" % int(_state.supply)
+		_phase.text += Locale.tr_key("activity.controls.replenish.74a032") % int(_state.supply)
 	_service.visible = _page == "service" and not _is_guardian
 	_guardian.visible = _page == "service" and _is_guardian
 	_roles.visible = _page == "roles" and not _is_guardian
@@ -313,52 +313,52 @@ func _refresh() -> void:
 	_tab_buttons["developer"].visible = _developer_visible
 	for page: String in _tab_buttons:
 		_mark_selected(_tab_buttons[page], page == _page)
-	_member.text = "当前职业 · %s" % profile[0] if not profile.is_empty() else "请选择职业，领取飞船提供的职业装备。"
-	_role_info.text = "在活动区域使用职业装备，个人武器由飞船临时保管；离开后归还。"
+	_member.text = Locale.tr_key("activity.controls.current.occupation.26adf2") % profile[0] if not profile.is_empty() else Locale.tr_key("activity.controls.please.select.a.profession.to.receive.the.2e1037")
+	_role_info.text = Locale.tr_key("activity.controls.use.professional.equipment.in.the.activity.247866")
 	var construction := _construction_allowed()
 	for role: String in _role_buttons:
 		var button: Button = _role_buttons[role]
-		button.text = "%s  ·  当前" % ROLES[role][0] if role == _role else ROLES[role][0]
+		button.text = Locale.tr_key("activity.controls.current.86f312") % ROLES[role][0] if role == _role else ROLES[role][0]
 		button.disabled = role == _role or not construction or not _pending_role.is_empty()
-		button.tooltip_text = "当前阶段不可调整职业" if not construction else ""
+		button.tooltip_text = Locale.tr_key("activity.controls.occupation.cannot.be.changed.at.this.stage.327d4a") if not construction else ""
 		_mark_selected(button, role == _role)
 		button.add_theme_stylebox_override("disabled", _status_style["selected"] if role == _role else _status_style["disabled"])
 	if _page == "roles" and not construction:
-		_role_info.text = "当前阶段不可调整职业。个人武器在活动区域内由飞船临时保管。"
+		_role_info.text = Locale.tr_key("activity.controls.classes.cannot.be.changed.at.this.stage.pe.22419a")
 	var packages: Array = _state.get("supplyPackages", [])
-	var supply_reason := "等待补给空投" if packages.is_empty() else ""
-	_set_button("supply", "拆取补给包", supply_reason)
-	var refill_reason := "请先选择职业" if _role.is_empty() else ""
+	var supply_reason := Locale.tr_key("activity.controls.waiting.for.supply.airdrop.b2058a") if packages.is_empty() else ""
+	_set_button("supply", Locale.tr_key("activity.controls.collect.supply.packs.8a8b02"), supply_reason)
+	var refill_reason := Locale.tr_key("activity.controls.please.select.a.profession.first.84ef2e") if _role.is_empty() else ""
 	if _role == "heavy":
-		refill_reason = "装甲兵的职业弹药无限"
+		refill_reason = Locale.tr_key("activity.controls.unlimited.ammunition.for.the.armored.soldi.9cc417")
 	if _state.has("supply") and int(_state.supply) == 0 and refill_reason.is_empty():
-		refill_reason = "飞船补给不足"
-	_set_button("refill", "补满职业弹药", refill_reason)
+		refill_reason = Locale.tr_key("activity.controls.insufficient.starship.supplies.b14203")
+	_set_button("refill", Locale.tr_key("activity.controls.fully.replenish.class.ammo.3e1e3e"), refill_reason)
 	_care.visible = _role == "medic"
 	_engineering.visible = _role == "engineer"
 	_technician.visible = _role == "technician"
 	_member.visible = not (_care.visible or _engineering.visible or _technician.visible)
 	if _engineering.visible:
-		var repair_reason := "当前阶段不可维修" if not construction else ""
+		var repair_reason := Locale.tr_key("activity.controls.cannot.be.repaired.at.this.stage.75c128") if not construction else ""
 		if repair_reason.is_empty() and _first_structure("activityRepair").is_empty():
-			repair_reason = "没有需要维修的工事"
+			repair_reason = Locale.tr_key("activity.controls.no.structures.in.need.of.repair.e7498e")
 		if repair_reason.is_empty() and _state.has("supply") and int(_state.supply) == 0:
-			repair_reason = "飞船补给不足"
-		_set_button("repair", "维修首座受损工事", repair_reason)
-		_set_button("dismantle", "拆除首座工事", "没有可拆工事" if _first_structure("activityDismantle").is_empty() else "")
+			repair_reason = Locale.tr_key("activity.controls.insufficient.starship.supplies.b14203")
+		_set_button("repair", Locale.tr_key("activity.controls.repair.the.first.damaged.fortification.4efc9b"), repair_reason)
+		_set_button("dismantle", Locale.tr_key("activity.controls.dismantle.the.first.fortification.67096e"), Locale.tr_key("activity.controls.no.buildings.to.dismantle.79b923") if _first_structure("activityDismantle").is_empty() else "")
 	if _care.visible:
 		_refresh_printer(construction)
 	if _technician.visible:
 		var turret := _automatic_turret()
-		var mode := "关闭炮台自动防守" if bool(turret.get("automated", false)) else "开启炮台自动防守"
-		_set_button("auto", mode, "等待固定机枪或近防炮完工" if turret.is_empty() else "")
+		var mode := Locale.tr_key("activity.controls.disable.turret.auto.defense.d41045") if bool(turret.get("automated", false)) else Locale.tr_key("activity.controls.enable.automatic.turret.defense.2c8d45")
+		_set_button("auto", mode, Locale.tr_key("activity.controls.waiting.for.the.fixed.machine.gun.or.close.4e54a6") if turret.is_empty() else "")
 	var has_dog := false
 	if _is_guardian:
 		for monster: Dictionary in _state.get("monsters", []):
 			if str(monster.get("ownerId", "")) == _player_id and str(monster.get("kind", "")) == "dog" and int(monster.get("hp", 0)) > 0:
 				has_dog = true
 				break
-		_set_button("dog", "机器狗扑击", "暂无可用机器狗" if not has_dog else "")
+		_set_button("dog", Locale.tr_key("activity.controls.robot.dog.pounce.3e9f0e"), Locale.tr_key("activity.controls.no.robotic.dogs.available.at.this.time.1d2344") if not has_dog else "")
 	if visible:
 		_rebuild_focus()
 
@@ -370,20 +370,20 @@ func _refresh_printer(construction: bool) -> void:
 	var printing := int(printer.get("completesAtMs", 0)) > now
 	var cooldown := int(printer.get("cooldownUntilMs", 0)) > now
 	var print_reason := ""
-	_printer.text = "等待 %d 人" % queue.size()
+	_printer.text = Locale.tr_key("activity.controls.waiting.for.people.ec8ab6") % queue.size()
 	if printing:
-		_printer.text += "  /  正在打印 %d 人" % batch.size()
-		print_reason = "正在打印"
+		_printer.text += Locale.tr_key("activity.controls.people.are.printing.a4f695") % batch.size()
+		print_reason = Locale.tr_key("activity.controls.printing.2ff1b0")
 	elif cooldown:
-		_printer.text += "  /  打印机冷却中"
-		print_reason = "打印机冷却中"
+		_printer.text += Locale.tr_key("activity.controls.printer.cooling.down.eecabd")
+		print_reason = Locale.tr_key("activity.controls.printer.cooling.down.f795ee")
 	elif queue.is_empty():
-		print_reason = "没有等待打印的队友"
-	var lock_reason := "此阶段不可用" if not construction else ""
-	_set_button("queue", "加入打印队列", lock_reason)
-	_set_button("print", "启动打印机", print_reason)
-	_set_button("heal", "治疗受伤队友", lock_reason)
-	_set_button("burst", "近距治疗", lock_reason)
+		print_reason = Locale.tr_key("activity.controls.no.teammates.waiting.to.print.430290")
+	var lock_reason := Locale.tr_key("activity.controls.not.available.at.this.stage.9eacdf") if not construction else ""
+	_set_button("queue", Locale.tr_key("activity.controls.add.to.print.queue.7b2889"), lock_reason)
+	_set_button("print", Locale.tr_key("activity.controls.turn.on.the.printer.682585"), print_reason)
+	_set_button("heal", Locale.tr_key("activity.controls.heal.injured.teammates.bb8096"), lock_reason)
+	_set_button("burst", Locale.tr_key("activity.controls.brachytherapy.1ef1de"), lock_reason)
 
 func _choose_role(role: String) -> void:
 	if not visible or _page != "roles" or _is_guardian or role == _role or not _construction_allowed() or not _pending_role.is_empty():
@@ -392,7 +392,7 @@ func _choose_role(role: String) -> void:
 	# snapshot can confirm a new role; the server can reject it with cooldown.
 	_pending_role = role
 	_pending_until = Time.get_ticks_msec() + 3500
-	_show_notice("正在确认%s职业…" % ROLES[role][0], ACCENT)
+	_show_notice(Locale.tr_key("activity.controls.confirming.profession.609deb") % ROLES[role][0], ACCENT)
 	_refresh()
 	set_process(true)
 	action_requested.emit("activityChooseProfession", {"profession": role})
@@ -402,7 +402,7 @@ func _process(_delta: float) -> void:
 		set_process(false)
 	elif Time.get_ticks_msec() >= _pending_until:
 		_pending_role = ""
-		_show_notice("尚未收到职业确认，请重试。", WARNING)
+		_show_notice(Locale.tr_key("activity.controls.occupation.confirmation.not.received.pleas.0eb45a"), WARNING)
 		_refresh()
 		set_process(false)
 

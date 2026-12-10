@@ -1,7 +1,7 @@
-extends Control
+﻿extends Control
 
 const IDS := ["wall","wire","machineGun","closeDefenseGun","armorPiercingCannon","antiAirGun"]
-const TITLES := ["围墙","铁丝网","固定机枪","近防炮","穿甲炮","防空炮"]
+var TITLES := [Locale.tr_key("activity.controls.fence.d3b112"),Locale.tr_key("activity.controls.wire.netting.4a0869"),Locale.tr_key("activity.controls.fixed.machine.gun.aeddd8"),Locale.tr_key("activity.controls.ciws.7da837"),Locale.tr_key("activity.controls.armor.piercing.cannon.6266e8"),Locale.tr_key("activity.controls.anti.aircraft.gun.bd57d7")]
 const COSTS := [200, 100, 600, 1000, 1200, 800]
 const KILL_REQUIREMENTS := [0, 0, 0, 50, 150, 300]
 const ICONS := [
@@ -58,9 +58,9 @@ func unavailable_reason_at(cursor: Vector2) -> String:
 
 func _lock_reason(index: int) -> String:
 	if not _construction_allowed:
-		return "当前阶段不可建造"
+		return Locale.tr_key("structures.cannot.be.built.at.this.stage.8beb48")
 	if not _developer and _engineer_kills < KILL_REQUIREMENTS[index]:
-		return "工程师击杀 %d/%d" % [_engineer_kills, KILL_REQUIREMENTS[index]]
+		return Locale.tr_key("structures.engineer.kills.5d1405") % [_engineer_kills, KILL_REQUIREMENTS[index]]
 	return ""
 
 func preview(cursor: Vector2) -> void:
@@ -96,16 +96,16 @@ func _draw() -> void:
 		draw_texture_rect(ICONS[index], Rect2(center + Vector2(-31, -37), Vector2(62, 49)), false, Color(0.70, 0.78, 0.82, 0.67) if locked else Color.WHITE)
 		_caption(TITLES[index], center + Vector2(0, 22), 15, MUTED if locked else Color.WHITE)
 		if locked:
-			_caption("锁定", center + Vector2(0, 38), 12, LOCKED)
+			_caption(Locale.tr_key("structures.lock.0b707d"), center + Vector2(0, 38), 12, LOCKED)
 	draw_circle(Vector2.ZERO, INNER-4,Color("#0d1b2afc"),true,-1,true)
 	draw_arc(Vector2.ZERO,INNER-5,0,TAU,80,Color("#567f89"),1.5,true)
 	var reason := "" if selected < 0 else _lock_reason(selected)
-	_caption("建造" if selected < 0 else TITLES[selected], Vector2(0, -7), 18, ACCENT if reason.is_empty() else LOCKED)
+	_caption(Locale.tr_key("hud.upgrade.858f36") if selected < 0 else TITLES[selected], Vector2(0, -7), 18, ACCENT if reason.is_empty() else LOCKED)
 	if selected < 0:
-		_caption("中央 / 外圈取消", Vector2(0, 17), 12, MUTED)
+		_caption(Locale.tr_key("structures.center.outer.ring.cancellation.3d57ee"), Vector2(0, 17), 12, MUTED)
 	elif reason.is_empty():
-		_caption("共 %d 补给" % COSTS[selected], Vector2(0, 13), 13, MUTED)
-		_caption("松开选择", Vector2(0, 31), 12, ACCENT)
+		_caption(Locale.tr_key("structures.total.supplies.fa7194") % COSTS[selected], Vector2(0, 13), 13, MUTED)
+		_caption(Locale.tr_key("structures.deselect.a98442"), Vector2(0, 31), 12, ACCENT)
 	else:
 		_caption(reason, Vector2(0, 16), 12, LOCKED)
 

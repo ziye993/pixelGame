@@ -2,8 +2,7 @@ extends SceneTree
 
 const View = preload("res://presentation/temporary_view.gd")
 const HitFeel = preload("res://presentation/hit_feel.gd")
-const KNIFE := "knife"
-const HAMMER := "activity_engineer_hammer"
+const HAMMER := "hammer"
 
 var _points := PackedVector3Array()
 
@@ -27,6 +26,7 @@ func run() -> void:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(viewport)
 	var view := View.new()
+	view.first_person_body_hold = false  # covers the separate first-person rig
 	viewport.add_child(view)
 	view.build()
 	view.set_process(false)
@@ -56,44 +56,21 @@ func run() -> void:
 
 
 func _check_trails(view: TemporaryView, feel: HitFeel, audio: AudioClock) -> bool:
-	var motion := _motion(view)
-	feel.track_melee(KNIFE, motion, _read_mock_points)
-	_set_mock_points(Vector3(8.8, 1.3, 6.6))
-	motion.custom_step(0.05)
-	feel.advance(0.05, false)
-	if feel._melee_trail.visible or audio._melee_motion_plays != 0 or audio._combat_plays != 0:
-		return _fail("Knife windup produced a trace, contact, or early whoosh.")
-	motion.custom_step(0.03)
-	feel.advance(0.03, false)
-	_set_mock_points(Vector3(9.25, 1.28, 6.6))
-	motion.custom_step(0.028)
-	feel.advance(0.028, false)
-	if not feel._melee_trail.visible or audio._melee_motion_plays != 1 or audio._combat_plays != 0 or not feel._sparks.is_empty() or feel.hit_mark_alpha() > 0.0:
-		return _fail("A valid knife sweep lost its air cue/trail or looked like an impact.")
-	var sample := feel._melee_trail._samples[-1] as Dictionary
-	if not is_equal_approx((sample.edge as Vector3).distance_to(sample.inside), 0.035):
-		return _fail("Knife edge samples did not produce the specified narrow width.")
-	feel.set_numbers_visible(false)
-	if feel._melee_trail.visible or not feel._melee_trail._samples.is_empty():
-		return _fail("Opening a modal left a melee trace in view.")
-	feel.set_numbers_visible(true)
-	motion.kill()
-
 	feel.reduced_flashing = true
 	audio.clock += 400
-	motion = _motion(view)
+	var motion := _motion(view)
 	feel.track_melee(HAMMER, motion, _read_mock_points)
 	_set_mock_points(Vector3(9.4, 1.8, 6.6))
 	motion.custom_step(0.23)
 	feel.advance(0.23, false)
-	if audio._melee_motion_plays != 1:
-		return _fail("Hammer windup used the faster knife cue timing.")
+	if audio._melee_motion_plays != 0:
+		return _fail("Hammer windup whooshed before the blow.")
 	motion.custom_step(0.027)
 	feel.advance(0.027, false)
 	_set_mock_points(Vector3(9.4, 1.18, 6.7))
 	motion.custom_step(0.067)
 	feel.advance(0.067, false)
-	if not feel._melee_trail.visible or audio._melee_motion_plays != 2 or audio._combat_plays != 0:
+	if not feel._melee_trail.visible or audio._melee_motion_plays != 1 or audio._combat_plays != 0:
 		return _fail("Hammer sweep did not stay distinct from actual contact.")
 	var colors: PackedColorArray = feel._melee_trail.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
 	if colors.is_empty() or colors[0].r <= colors[0].b or colors[2].a > 0.18 or colors[2].a < 0.15:
@@ -103,6 +80,13 @@ func _check_trails(view: TemporaryView, feel: HitFeel, audio: AudioClock) -> boo
 	feel.advance(0.01, false)
 	if feel._melee_trail.visible:
 		return _fail("A pose discontinuity was connected by an impossible world-space trace.")
+	_set_mock_points(Vector3(30.2, 1.2, 6.7))
+	motion.custom_step(0.01)
+	feel.advance(0.01, false)
+	feel.set_numbers_visible(false)
+	if feel._melee_trail.visible or not feel._melee_trail._samples.is_empty():
+		return _fail("Opening a modal left a melee trace in view.")
+	feel.set_numbers_visible(true)
 	motion.kill()
 	feel.clear_combat_feedback()
 	feel.reduced_flashing = false
@@ -116,18 +100,18 @@ func _check_contacts(view: TemporaryView, feel: HitFeel, audio: AudioClock) -> b
 	var actor := view.visual_for_actor("victim")
 	var position := Vector3(9.5, 1.22, 7.12)
 	var detail := {"point": position, "normal": Vector3.FORWARD, "material": "actor"}
-	if not feel.present_melee_contact(KNIFE, view, detail, actor):
+	if not feel.present_melee_contact(HAMMER, view, detail, actor):
 		return _fail("A visible body contact was suppressed.")
 	audio.clock += 130
-	audio.play_melee_contact(KNIFE, "actor")
+	audio.play_melee_contact(HAMMER, "actor")
 	var spark: Dictionary = feel._sparks[0]
 	var model := spark.node as Node3D
 	if spark.anchor != actor or not model.global_position.is_equal_approx(position + Vector3.FORWARD * HitFeel.SURFACE_CONTACT_OFFSET) or _chip_count(model) != 6:
-		return _fail("Knife actor feedback failed its confirmed geometry anchor.")
-	if not _plays(audio._feedback_voices, audio._combat_sound("blade_actor")) or not feel._numbers.is_empty() or feel.hit_mark_alpha() > 0.0 or not feel.screen_offset().is_zero_approx():
-		return _fail("Predicted knife contact emitted a hit confirmation or the wrong sound.")
+		return _fail("Hammer actor feedback failed its confirmed geometry anchor.")
+	if not _plays(audio._feedback_voices, audio._combat_sound("hammer_contact")) or not feel._numbers.is_empty() or feel.hit_mark_alpha() > 0.0 or not feel.screen_offset().is_zero_approx():
+		return _fail("Predicted hammer contact emitted a hit confirmation or the wrong sound.")
 	view.show_actors({}, Vector3(9.6, 0, 4.1), 101)
-	if model.visible or not feel._sparks.is_empty() or feel.present_melee_contact(KNIFE, view, detail, actor):
+	if model.visible or not feel._sparks.is_empty() or feel.present_melee_contact(HAMMER, view, detail, actor):
 		return _fail("An actor left its contact visible after AOI removal.")
 
 	view._show_activity_box("structure-7", Vector3(9.65, 0.55, 7.1), Vector3(0.6, 1.1, 0.3), Color("#41506a"))
@@ -188,7 +172,7 @@ func _render(view: TemporaryView, feel: HitFeel, audio: AudioClock, viewport: Su
 	view.show_actors({"victim": Vector3(10.05, 0, 6.55)}, Vector3(9.6, 0, 4.1), 230)
 	view.show_cells([{"kind": "crate", "hp": 6, "x": 8, "y": 6}])
 	_camera(view, Vector3(9.5, 1.51, 4.15), Vector3(9.5, 1.14, 7.5))
-	for weapon in [KNIFE, HAMMER]:
+	for weapon in [HAMMER]:
 		feel.clear_combat_feedback()
 		audio.clock += 400
 		var hammer: bool = weapon == HAMMER
@@ -205,7 +189,7 @@ func _render(view: TemporaryView, feel: HitFeel, audio: AudioClock, viewport: Su
 		if not feel._melee_trail.visible:
 			return _fail("Actual weapon probes did not produce a drawable trail.")
 		await RenderingServer.frame_post_draw
-		var name := "hammer" if hammer else "knife"
+		var name := "hammer"
 		if viewport.get_texture().get_image().save_png(output.path_join(name + "-sweep.png")) != OK:
 			return _fail("Could not capture melee sweep frame.")
 		var detail := {"point": Vector3(8.52, 0.49, 6.06) if hammer else Vector3(10.02, 1.25, 6.25), "normal": Vector3.FORWARD, "material": "metal" if hammer else "actor"}
@@ -217,15 +201,6 @@ func _render(view: TemporaryView, feel: HitFeel, audio: AudioClock, viewport: Su
 		if viewport.get_texture().get_image().save_png(output.path_join(name + "-contact.png")) != OK:
 			return _fail("Could not capture melee contact frame.")
 		motion.kill()
-		if not hammer:
-			feel.clear_combat_feedback()
-			var crate := view._cells.get("8,6") as Node3D
-			var wood := {"point": Vector3(8.52, 0.49, 6.08), "normal": Vector3.FORWARD, "material": "wood"}
-			if not feel.present_melee_contact(KNIFE, view, wood, crate):
-				return _fail("Could not allocate the knife and wood contact fixture.")
-			await RenderingServer.frame_post_draw
-			if viewport.get_texture().get_image().save_png(output.path_join("knife-wood.png")) != OK:
-				return _fail("Could not capture knife and wood contact frame.")
 	feel.clear_combat_feedback()
 	if not feel.present_construction_ready(view, Vector3(8.52, 1.08, 6.4), view.visual_for_actor("structure-7")):
 		return _fail("Could not create the construction completion fixture.")
@@ -237,13 +212,13 @@ func _render(view: TemporaryView, feel: HitFeel, audio: AudioClock, viewport: Su
 	reel.format = AudioStreamWAV.FORMAT_16_BITS
 	reel.mix_rate = 24000
 	var pcm := PackedByteArray()
-	for cue in ["knife_air", "blade_actor", "blade_wood", "blade_stone", "blade_metal", "hammer_air", "hammer_contact", "construction_ready"]:
+	for cue in ["hammer_air", "hammer_contact", "construction_ready", "build_pulse"]:
 		pcm.append_array(audio._combat_sound(cue).data)
 		pcm.resize(pcm.size() + 10800)
 	reel.data = pcm
 	if reel.save_to_wav(output.path_join("melee-cues-dry.wav")) != OK:
 		return _fail("Could not save the melee audio audition reel.")
-	print("MELEE_PRESENTATION_GL frames=knife-sweep,knife-contact,knife-wood,hammer-sweep,hammer-contact,construction-ready; dry_cues=knife_air,blade_actor,blade_wood,blade_stone,blade_metal,hammer_air,hammer_contact,construction_ready")
+	print("MELEE_PRESENTATION_GL frames=hammer-sweep,hammer-contact,construction-ready; dry_cues=hammer_air,hammer_contact,construction_ready,build_pulse")
 	return true
 
 

@@ -10,7 +10,7 @@ DOCS = Path(__file__).resolve().parents[1] / "docs"
 INDEX = DOCS / "pixdog-quality/05-global-backlog.md"
 ITEM = re.compile(r"^\| \d{3} \| \[(PD-[A-Z]+-\d{3})\]")
 MENTION = re.compile(r"PD-([A-Z]+)-(\d{3})((?:[／/]\d{3})*)")
-HEADER = "| 全局序 | 编号 | 优化项 | 计划批次 |"
+HEADER = "| Global order | ID | Item | Planned batch |"
 RULE = "| ---: | --- | --- | --- |"
 
 
@@ -46,7 +46,7 @@ def refresh(text):
             entries = " · ".join(evidence.get(item, [])) or "—"
             line = "|" + "|".join(cells) + f"| {entries} |"
         elif line.startswith(HEADER):
-            line = HEADER + " 实施记录 |"
+            line = HEADER + " Implementation record |"
         elif line.startswith(RULE):
             line = RULE + " --- |"
         lines.append(line)

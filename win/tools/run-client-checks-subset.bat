@@ -1,0 +1,3 @@
+@echo off
+set "PIXELGAME_CHECKS=check_hud_readability,check_activity_hud,check_player_vitals_ammo,check_combat_conditions,check_hurt_armor_feedback,check_direction_hud,check_health_bar_layout,check_first_match_guide,check_battle_hud_state,check_batch_cues,check_world_modal_input,check_combat_feedback_readability,check_inventory_slot_feedback,check_key_bindings"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0run-client-checks.ps1"

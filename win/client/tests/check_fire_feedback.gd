@@ -1,4 +1,4 @@
-extends SceneTree
+﻿extends SceneTree
 
 class RecordingLink extends DevLink:
 	var attacks := 0
@@ -73,7 +73,7 @@ func run() -> void:
 	game._mag = 0
 	game._send_attack()
 	expect(game._view._weapon_action == last_shot and game._unsettled_fire_feedback.is_empty(), "Known empty chamber played a shot.")
-	expect(link.attacks == 6 and game._hud._secondary_action_notice.text == "按 R 换弹", "Known empty chamber lost its reload prompt or request.")
+	expect(link.attacks == 6 and game._hud._secondary_action_notice.text == "Press R to reload", "Known empty chamber lost its reload prompt or request.")
 	expect(audio.cues == ["smg", "dry"], "An authoritative empty chamber should play only the dry cue.")
 
 	game._mag = 2

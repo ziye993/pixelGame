@@ -6,7 +6,7 @@ use std::process::exit;
 
 use win_world::{
     decode_grid, load_tile_file, parse_bind, replay_prefix, replay_through_tick, serve_one,
-    serve_slice, terrain_codes, AuthoritativePose, SliceOp,
+    serve_slice, terrain_codes, AuthoritativePose, BakedWorld, SliceOp,
 };
 
 fn main() {
@@ -23,6 +23,7 @@ fn main() {
     let mut grant: Option<String> = None;
     let mut roster: Vec<u8> = Vec::new();
     let mut map_path: Option<PathBuf> = None;
+    let mut baked_world: Option<PathBuf> = None;
     let mut colors = PathBuf::from("assets/config/colors.json");
     let mut args = env::args().skip(1);
     while let Some(arg) = args.next() {
@@ -54,6 +55,7 @@ fn main() {
             "--player" => player = args.next().unwrap_or_default(),
             "--grant" => grant = args.next(),
             "--map" => map_path = args.next().map(PathBuf::from),
+            "--baked-world" => baked_world = args.next().map(PathBuf::from),
             "--colors" => colors = args.next().map(PathBuf::from).unwrap_or(colors),
             "--roster" => {
                 roster = args
@@ -117,7 +119,30 @@ fn main() {
         }
     };
     if let Some(dir) = slice_dir {
-        let map = match map_path {
+        let map = if let Some(dir) = baked_world {
+            match BakedWorld::load(&dir) {
+                Ok(world) => {
+                    eprintln!(
+                        "WORLD dir={} id={} size={}x{} hash={}",
+                        dir.display(),
+                        world.id,
+                        world.width,
+                        world.height,
+                        world.world_hash
+                    );
+                    Some(SliceOp::LoadWorld {
+                        id: world.id,
+                        dir: dir.to_string_lossy().replace('\\', "/"),
+                        hash: world.world_hash,
+                    })
+                }
+                Err(code) => {
+                    eprintln!("world failed: {code}");
+                    exit(1);
+                }
+            }
+        } else {
+            match map_path {
             Some(path) => match load_map_op(&path, &colors, &world_id) {
                 Ok(op) => Some(op),
                 Err(code) => {
@@ -126,6 +151,7 @@ fn main() {
                 }
             },
             None => None,
+            }
         };
         eprintln!(
             "dev-server listening {addr} world {world_id} slice {}",

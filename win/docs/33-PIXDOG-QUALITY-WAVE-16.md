@@ -1,18 +1,18 @@
-# PixDog 第十六批出现、预警与大厅层级验收
+# PixDog XVI appearances, early warning and lobby level acceptances
 
-2026-12-01 · Windows 开发客户端
+2026-12-01 . Windows Development Client
 
-## 本批改动
+## Change in instalment
 
-- **新进入实体的短淡入（PD-WLD-005）。** 远端角色第一次出现时，用 100 毫秒从 0.92 倍收到原本尺寸。离开可见列表时仍然立刻移除，不保留残影。地图边缘雾、墙后视野和守护者全图各 30 次没有在本批重测。 [出现与预警专项](../client/tests/check_batch_cues.gd)
-- **炸弹离开不补爆炸（PD-CMB-018）。** 炸弹从可见列表消失时只收回预警。现有快照没有单独的爆破结果，所以不补爆心、冲击环或烟。三种半径的实机定格没有做。 [出现与预警专项](../client/tests/check_batch_cues.gd)
-- **三类怪物攻击区颜色（PD-CMB-019）。** 飞龙攻击区用 `#FF993D`，重装用 `#F8CA70`，骨犬用 `#7AD7FF`。区域仍来自已有 `attackArea`，范围没有改。没有做遮挡和重复目标录帧。 [出现与预警专项](../client/tests/check_batch_cues.gd)
-- **首页引导只留一处（PD-UI-005）。** 首页正文保留「选择星球，寻找属于你的服务器。」页脚不再重复另一句交锋引导。品牌字标和黄色「选择星球」按钮保留。没有做五名初见计时。 [出现与预警专项](../client/tests/check_batch_cues.gd)
-- **未开放星球不可点（PD-UI-006）。** 仍只把「霓虹涂鸦竞技场」标成可游玩。两张「敬请期待」卡片不接收点击，鼠标也不是手形。没有新增实机截图。 [出现与预警专项](../client/tests/check_batch_cues.gd)
-- **平面按钮焦点环（PD-UI-015）。** 大厅平面按钮改为可聚焦，焦点使用 2 像素 `#63EAD2` 描边。悬停、按下和禁用仍沿用原有空底，避免改掉已经画好的标签。没有做 60 帧按压录像。 [出现与预警专项](../client/tests/check_batch_cues.gd)
-- **活动时间只标计划（PD-UI-013）。** 商店页时段写成「计划时段 09:00–10:00」，并写「当前阶段未知」。没有用本机时钟代替服务端阶段。跨日和已开始样例没有接实时数据。 [出现与预警专项](../client/tests/check_batch_cues.gd)
+- ** Shortfall of new entities (PD-WLD-005). ** When the remote role first appeared, the original size was received from 0.92 times 100 milliseconds. Removes the visible list immediately and does not leave any remains. The map edge fog, behind-wall vision and the guardian of the whole map were not re-examined in this batch 30 times. [Emergence and early warning specific] (../client/tests/check_batch_cues.gd)
+- ** The bomb left unexploded (PD-CMB-018). ** Only early warning is withdrawn when the bomb disappears from the visible list. The existing snapshots do not have separate blast results, so they do not fill the heart, shock ring or smoke. The three radiuss of the real set were not done. [Emergence and early warning specific] (../client/tests/check_batch_cues.gd)
+- ** Three types of monster attack area colour (PD-CMB-019). ** Flying Dragon attack area with`#FF993D`, reload with ZXXQPH1QXZ, bone dog with ZXXQPH2QXZ. The area still comes from the existing`attackArea`and remains unchanged. No masked and duplicated target frames. [Emergency and early warning specific] (../client/tests/check_batch_cues.gd)
+- ** Only one guide is left on the first page (PD-UI-005). ** The main text of the first page remains "Select the planet, look for your server. @Ambassah: #Feb14 #Feb14 The logo and the yellow "Selection Planet" button are kept. There were no first-time count five. [Emergence and early warning specific] (../client/tests/check_batch_cues.gd)
+- ** Unopen planet is impeccable (PD-UI-006). ** Still only the neon graffiti arena is marked as fun. Two of the "Look Up" cards do not receive clicks, and the mouse is not hand-shaped. No new live screenshot. [Emergence and early warning specific] (../client/tests/check_batch_cues.gd)
+- **Face button focus ring (PD-UI-015). ** The hall floor button is focused and focused on the sideline of 2 pixels`#63EAD2`. Suspend, press and disable the original blanks and avoid changing the already painted labels. No 60 frame press tape. [Emergence and early warning specific] (../client/tests/check_batch_cues.gd)
+- ** Activity time is scheduled only (PD-UI-013). ** The shop page is written as "plan time 09:00-10" and "the current stage is unknown". The service-end phase was not replaced by an in-house clock. No real-time data are available for cross-day and start-up examples. [Emergence and early warning specific] (../client/tests/check_batch_cues.gd)
 
-## 验证
+## Authentication
 
-- 完整回归 56 项全部通过，包含 Python 基线契约、Rust 服务端套件和全部 Godot 检查。Godot 资源导入通过。新增的出现、预警和大厅层级检查在其中。
-- 公开入场仍只能从 DevTools 进入。活动中断后的补办、退款和场次恢复仍没有确认过的规则。
+- Full regression of 56 items, containing the Python baseline contract, the Rust service end package and all Godot checks, is all passed. Godot resource imported through. Additional appearances, early warning and lobby level checks are included.
+- Open access is still restricted to DevTools. There are still no established rules for re-establishment, refunds and site restoration following the interruption of activities.

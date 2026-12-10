@@ -8,7 +8,7 @@ const SPEED := 2.5
 const CORNER_MARGIN := 0.28
 const COLLISION_RADIUS := 0.32
 
-static func move(position: Vector2, input: Vector2, dt: float, terrain: String, map_width: int, map_height: int, cells: Array, actors: Dictionary, self_id: String, inside: bool, shop_id: String, shops: Array, footprints := {}) -> Vector2:
+static func move(position: Vector2, input: Vector2, dt: float, terrain, map_width: int, map_height: int, cells: Array, actors: Dictionary, self_id: String, inside: bool, shop_id: String, shops: Array, footprints := {}, solids = null) -> Vector2:
 	var direction := input
 	if direction.length() > 1.0:
 		direction = direction.normalized()
@@ -20,22 +20,22 @@ static func move(position: Vector2, input: Vector2, dt: float, terrain: String, 
 	var result := position
 	for _index in steps:
 		var try_x := result.x + delta.x
-		if _can_occupy(Vector2(try_x, result.y), terrain, map_width, map_height, cells, actors, self_id, inside, shop_id, shops, [], footprints):
+		if _can_occupy(Vector2(try_x, result.y), terrain, map_width, map_height, cells, actors, self_id, inside, shop_id, shops, [], footprints, solids):
 			result.x = try_x
 		var try_y := result.y + delta.y
-		if _can_occupy(Vector2(result.x, try_y), terrain, map_width, map_height, cells, actors, self_id, inside, shop_id, shops, [], footprints):
+		if _can_occupy(Vector2(result.x, try_y), terrain, map_width, map_height, cells, actors, self_id, inside, shop_id, shops, [], footprints, solids):
 			result.y = try_y
 	return result
 
-static func can_climb_between(origin: Vector2, destination: Vector2, surfaces: Array[Vector2i], terrain: String, bounds: Vector2i, cells: Array, actors: Dictionary, self_id: String, shops: Array, footprints := {}) -> bool:
+static func can_climb_between(origin: Vector2, destination: Vector2, surfaces: Array[Vector2i], terrain, bounds: Vector2i, cells: Array, actors: Dictionary, self_id: String, shops: Array, footprints := {}, solids = null) -> bool:
 	var samples := maxi(1, ceili(origin.distance_to(destination) / 0.16))
 	for index in range(1, samples + 1):
 		var point := origin.lerp(destination, float(index) / samples)
-		if not _can_occupy(point, terrain, bounds.x, bounds.y, cells, actors, self_id, false, "", shops, surfaces, footprints):
+		if not _can_occupy(point, terrain, bounds.x, bounds.y, cells, actors, self_id, false, "", shops, surfaces, footprints, solids):
 			return false
 	return true
 
-static func _can_occupy(position: Vector2, terrain: String, map_width: int, map_height: int, cells: Array, actors: Dictionary, self_id: String, inside: bool, shop_id: String, shops: Array, surfaces: Array[Vector2i] = [], footprints := {}) -> bool:
+static func _can_occupy(position: Vector2, terrain, map_width: int, map_height: int, cells: Array, actors: Dictionary, self_id: String, inside: bool, shop_id: String, shops: Array, surfaces: Array[Vector2i] = [], footprints := {}, solids = null) -> bool:
 	if inside:
 		var shop := _find_shop(shop_id, shops)
 		if shop.is_empty() or not _inside_shop(position, int(shop.get("w", 0)), int(shop.get("h", 0))):
@@ -44,6 +44,12 @@ static func _can_occupy(position: Vector2, terrain: String, map_width: int, map_
 		for point in _corners(position):
 			if _blocked_tile(floori(point.x), floori(point.y), terrain, map_width, map_height, cells, shops, surfaces, footprints, position):
 				return false
+		# Forest trunks and crowns are client volumes (the same scatter as the
+		# meshes). The pose the client reports is what the server keeps.
+		# The tile grid does not know about them; the view does.
+		var blocker = solids if solids != null else terrain
+		if blocker is Object and (blocker as Object).has_method("tree_blocks") and bool((blocker as Object).call("tree_blocks", position, CORNER_MARGIN * sqrt(2.0))):
+			return false
 	for actor_id in actors:
 		if str(actor_id) == self_id:
 			continue
@@ -69,7 +75,7 @@ static func _corners(position: Vector2) -> Array[Vector2]:
 		Vector2(position.x + CORNER_MARGIN, position.y + CORNER_MARGIN),
 	]
 
-static func _blocked_tile(x: int, y: int, terrain: String, map_width: int, map_height: int, cells: Array, shops: Array, surfaces: Array[Vector2i], footprints: Dictionary, position: Vector2) -> bool:
+static func _blocked_tile(x: int, y: int, terrain, map_width: int, map_height: int, cells: Array, shops: Array, surfaces: Array[Vector2i], footprints: Dictionary, position: Vector2) -> bool:
 	if x < 0 or y < 0 or x >= map_width or y >= map_height:
 		return true
 	var index := y * map_width + x

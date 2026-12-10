@@ -1,35 +1,37 @@
 # PixelGame Windows
 
-这是当前唯一的正式项目：采用可信 Godot 4 客户端的原生 Windows 多人世界。Rust 服务端维护并同步共享世界状态。仓库根目录中曾存在的 React/Phaser 浏览器 demo 已不再是项目组成部分。
+> **Core principle: Client-Trusted Architecture.** The client does as much game logic and computation as it reasonably can, and the server stays light so PixDog scales with player count. Do not add server-side processing or validation without weighing its load and checking whether the client can do the work. Every developer and AI agent must read `docs/CORE-PRINCIPLE-CLIENT-TRUSTED-ARCHITECTURE.md` before changing code.
 
-## 目录
+This is the only active production project: a native Windows multiplayer world with a trusted Godot 4 client. The Rust server maintains and synchronizes shared world state. The former React/Phaser browser demo at the repository root is no longer part of the project.
 
-- `client/`：Godot 4 客户端与导出配置。
-- `server/`：Rust 世界服务、启动器和开发工具。
-- `assets/`：服务启动所需的颜色定义与默认地图。
-- `mold/`：Godot 表现层模型资源。
-- `shared/`：版本化网络与配置契约。
-- `baseline/`：已确认的玩法规则来源记录。
-- `docs/`：架构、阶段验收与发布边界。
-- `tests/`：基础契约检查。
+## Directory Layout
 
-## 本地运行
+- `client/`: Godot 4 client and export configuration.
+- `server/`: Rust world server, launcher, and development tools.
+- `assets/`: Color definitions and default maps required to start the server.
+- `mold/`: Model assets for the Godot presentation layer.
+- `shared/`: Versioned network and configuration contracts.
+- `baseline/`: Records of the authoritative sources for confirmed gameplay rules.
+- `docs/`: Architecture, milestone acceptance criteria, and release boundaries.
+- `tests/`: Baseline contract checks.
 
-发布/本地导出的可执行文件位于本目录。先运行 `PixelGameServer.exe`，确认本地服务监听 `127.0.0.1:17660`，再运行 `PixelGameClient.exe`。详细行为见 `RUN-GAME.txt`。
+## Local Development
 
-开发时，服务端目录可执行：
+The release and locally exported executables are located in this directory. Start `PixelGameServer.exe`, confirm that the local service is listening on `127.0.0.1:17660`, and then start `PixelGameClient.exe`. See `RUN-GAME.txt` for details.
+
+During development, run the following from the server directory:
 
 ```powershell
 cd win/server
 cargo test
 ```
 
-仓库根目录的基础契约检查：
+Run the baseline contract check from the repository root:
 
 ```powershell
 py -3 win/tests/check_step00.py
 ```
 
-## 文档入口
+## Documentation Entry Point
 
-先读 `docs/00-WORKSPACE-AND-AI-RULES.txt` 和 `docs/01-TARGET-ARCHITECTURE.txt`。每个阶段文档按编号记录已完成边界和验收证据；它们是迁移历史，不应与已移除的浏览器 demo 文档混用。
+Read `docs/00-WORKSPACE-AND-AI-RULES.txt` and `docs/01-TARGET-ARCHITECTURE.txt` first. The numbered milestone documents record completed boundaries and acceptance evidence. They are migration history and must not be mixed with documentation from the removed browser demo.

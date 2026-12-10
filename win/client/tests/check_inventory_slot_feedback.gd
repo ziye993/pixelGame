@@ -17,7 +17,9 @@ func run() -> void:
 	bag.select_slot_requested.connect(func(slot: int) -> void: sent.append(slot))
 	bag.use_requested.connect(func(item: String) -> void: using.append(item))
 	bag.weapon_slot_feedback.connect(func(_slot: int, state: String, _detail: String) -> void: feedback.append(state))
-	var inventory := {"slot": 3, "primary": "rifle", "secondary": "", "weapon": "knife", "apple": 1}
+	# Leader 03 carries the hammer in slot 3.
+	bag.melee_id = "hammer"
+	var inventory := {"slot": 3, "primary": "rifle", "secondary": "", "weapon": "hammer", "apple": 1}
 	bag.present(inventory)
 	_click(bag, bag._slot_rect(2).get_center())
 	if not sent.is_empty() or feedback != ["empty"]:
@@ -54,7 +56,7 @@ func run() -> void:
 		fail("Expiry must allow retry without claiming the switch succeeded.")
 		return
 	inventory["slot"] = 3
-	inventory["weapon"] = "knife"
+	inventory["weapon"] = "hammer"
 	bag.present(inventory)
 	_click(bag, Vector2(750.0, bag.LIST_TOP + bag.ROW_HEIGHT * 0.5))
 	if bag._equipped_slot != 3 or feedback[-1] != "idle" or using != ["apple"]:

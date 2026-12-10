@@ -1,11 +1,11 @@
-本地开发启动（唯一入口）
+Local Development Startup (Only Entry Point)
 
-只双击 PixelGameDevTools.exe。不要直接打开 PixelGameServer.exe、PixelGameClient.exe、PixelGameLauncher.exe，也不要手动启动 dev-server；这些入口会导致不同地图或会话并存。
+Only double-click PixelGameDevTools.exe. Do not open PixelGameServer.exe, PixelGameClient.exe, or PixelGameLauncher.exe directly, and do not start dev-server manually. Those entry points can create concurrent maps or sessions.
 
-1. 在 PixelGameDevTools 中点击「打开服务端」。它固定启动 127.0.0.1:17660、世界 map_20260731_121503、源地图 assets/maps/map_20260731_121503.png，并使用 run/server-session 作为临时会话目录。
-2. 服务端提示成功后，点击「打开客户端」。客户端会带上同一套固定连接参数。
-3. 「重启本地服务」会清空 run/server-session 后以同一张固定地图创建新会话；「清空地图数据」只停止服务并删除临时会话，不会修改源地图。
+1. In PixelGameDevTools, click "Open Server." It always starts 127.0.0.1:17660 with world map_20260731_121503 and source map assets/maps/map_20260731_121503.png, using run/server-session as the temporary session directory.
+2. After the server reports success, click "Open Client." The client will use the same fixed connection parameters.
+3. "Restart Local Server" clears run/server-session and creates a new session with the same fixed map. "Clear Map Data" only stops the server and deletes the temporary session; it does not modify the source map.
 
-开发工具中的活动、摄像机与清图按钮均只作用于这一个固定开发会话。
+The activity, camera, and clear-map buttons in the development tool affect only this fixed development session.
 
-构建交接：详见 docs/13-DEVELOPMENT-ENTRYPOINT-AND-BUILD.md。
+For build handoff instructions, see docs/13-DEVELOPMENT-ENTRYPOINT-AND-BUILD.md.

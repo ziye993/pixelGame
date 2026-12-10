@@ -71,6 +71,12 @@ func run() -> void:
 		return
 	var overlapping := [_fire(1, Vector2(15.1, 14.9)), _fire(2, Vector2(15.8, 14.9)), _fire(3, Vector2(15.8, 14.9))]
 	view.show_activity(_state(overlapping))
+	# New patches are breath fire: their flames wait for the fireball to land
+	# while the outline shows at once. Release the hold to check the voxels.
+	if marks._flame_holds.is_empty():
+		_fail("New fire patches must hold their flames until the fireball lands")
+		return
+	marks._flame_holds.clear()
 	marks.update_focus(SHIP_CENTER, true, true)
 	if _count(fire) <= single_count or _count(fire) >= single_count * 2 or voxels.multimesh.visible_instance_count != Marks.VOXELS_PER_FIRE * 2:
 		_fail("Overlapping and duplicate fire rows must share the outside outline and avoid duplicate voxels")
@@ -88,7 +94,7 @@ func run() -> void:
 	marks.show_fire_zones(dense)
 	var rebuild_us := Time.get_ticks_usec() - started
 	marks.update_focus(SHIP_CENTER, true, true)
-	if voxels.multimesh.visible_instance_count != 48 or fire.mesh.get_surface_count() != 1:
+	if voxels.multimesh.visible_instance_count != Marks.FIRE_DETAIL_LIMIT * Marks.VOXELS_PER_FIRE or fire.mesh.get_surface_count() != 1:
 		_fail("Dense fire exceeds the decorative budget or uses multiple outline surfaces")
 		return
 	started = Time.get_ticks_usec()

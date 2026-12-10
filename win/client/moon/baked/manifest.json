@@ -1,0 +1,68 @@
+{
+  "cells_per_face": 512,
+  "chunk_cells": 32,
+  "files": {
+    "face_0.bin": {
+      "bytes": 789519,
+      "sha256": "76741d2c325f35dd009410214ad611c70a012ef215235bbdf737afe62d28870d"
+    },
+    "face_1.bin": {
+      "bytes": 789519,
+      "sha256": "538b9eb63cf311e24fb054dfbfd32b8dc8bb3e882257c196e42f5df87ae73403"
+    },
+    "face_2.bin": {
+      "bytes": 789519,
+      "sha256": "d0643f964c54a138df588e7a64c0e0444c1c08c7650e9ecff6af14327c9b9a27"
+    },
+    "face_3.bin": {
+      "bytes": 789519,
+      "sha256": "a964896c9e83b5962fe8abe081a7dc58c532b2304ec519c5a527143cc988ba59"
+    },
+    "face_4.bin": {
+      "bytes": 789519,
+      "sha256": "0fb4ea991c4b27963973a6a75b55f8b381fb45a18d6446a8d05e57465cd0a7a9"
+    },
+    "face_5.bin": {
+      "bytes": 789519,
+      "sha256": "de44a3813e6b763417358eb28c1af7eca8036a4d768ca54c07e467a303e733b8"
+    },
+    "vegetation.bin": {
+      "bytes": 2214972,
+      "sha256": "8406a8ce1b5df40c75440c2bc4633c03347a57034858910f60e4dff4b80a6333"
+    }
+  },
+  "format": 1,
+  "height_quantum_m": 0.1,
+  "max_height_m": 246.0,
+  "min_height_m": -68.0,
+  "radius_m": 2820.9479177387816,
+  "sea_level_m": 0.0,
+  "sites": [
+    {
+      "dir": [
+        0.173140966,
+        0.211616737,
+        0.961894257
+      ],
+      "height_m": 14.0,
+      "id": "site_alpha",
+      "kind": "strategic",
+      "radius_m": 75.0
+    },
+    {
+      "dir": [
+        0.814625093,
+        -0.285118783,
+        0.505067558
+      ],
+      "height_m": 9.0,
+      "id": "site_beta",
+      "kind": "strategic",
+      "radius_m": 60.0
+    }
+  ],
+  "vegetation_count": 110748,
+  "water_fraction": 0.452,
+  "world_hash": "9bff65e4bec21a7a4f9ee2e68df2a8bf6f915bffa3ad2411253b926878f6fc76",
+  "world_version": 1
+}

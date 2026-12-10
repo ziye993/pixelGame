@@ -1,8 +1,8 @@
-步骤 02：存档与恢复
+Step 02: Persistence and Recovery
 
-目标：重启后恢复同一世界，避免丢失或重复应用状态。
-开发：事件包含 ID、世界、tick、顺序号、版本、类型、载荷和完整性信息。快照包含世界、tick、最后事件、版本、随机状态和权威状态。
-实现周期快照、有序日志、快照加日志恢复，明确持久化确认点和允许丢失窗口。重试不能重复生效。
-先用本地存储适配器；外部服务另行授权。失败快照不能覆盖有效快照，迁移必须版本化。
-测试：重启状态对比、中断写入、损坏快照回退、重复事件、随机状态及下一 tick 一致性。
-验收：恢复结果与基准一致，明确故障边界，不保存客户端预测或插值状态。
+Goal: Restore the same world after a restart without losing state or applying it more than once.
+Development: Events contain an ID, world, tick, sequence number, version, type, payload, and integrity information. Snapshots contain the world, tick, last event, version, random state, and authoritative state.
+Implement periodic snapshots, an ordered log, and snapshot-plus-log recovery. Define the persistence acknowledgment point and permitted data-loss window. Retries must not apply an operation more than once.
+Start with a local storage adapter; external services require separate authorization. A failed snapshot must not overwrite a valid one, and migrations must be versioned.
+Tests: Compare state after restart; test interrupted writes, fallback from a corrupt snapshot, duplicate events, random state, and consistency of the next tick.
+Acceptance: Recovered results match the baseline, failure boundaries are explicit, and client prediction or interpolation state is not persisted.

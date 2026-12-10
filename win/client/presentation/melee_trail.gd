@@ -25,6 +25,7 @@ func _ready() -> void:
 	ink.cull_mode = BaseMaterial3D.CULL_DISABLED
 	ink.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	ink.vertex_color_use_as_albedo = true
+	ink.vertex_color_is_srgb = RenderingServer.get_current_rendering_method() != "gl_compatibility"
 	material_override = ink
 	mesh = _ribbon
 	hide()
@@ -33,7 +34,7 @@ func _ready() -> void:
 func begin(weapon_id: String, motion: Tween, read_points: Callable) -> void:
 	cancel()
 	_weapon_id = weapon_id
-	_hammer = weapon_id == "activity_engineer_hammer"
+	_hammer = weapon_id == "hammer"
 	_motion = motion
 	_read_points = read_points
 

@@ -36,7 +36,8 @@ pub fn query_buffer_cells(range: f32) -> i32 {
 }
 
 pub fn tile_blocks_sight(name: &str) -> bool {
-    matches!(name, "\u{5899}" | "\u{6811}" | "\u{7816}\u{5757}")
+    let canonical = crate::map_import::canonicalize_tile_name(name);
+    matches!(canonical.as_str(), "wall" | "tree" | "brick")
 }
 
 pub fn blocks_sight_cell(tile_name: &str, shop_shell: bool) -> bool {
@@ -283,18 +284,19 @@ mod tests {
 
     #[test]
     fn occluders_stop_the_ray_and_do_not_remember() {
+        assert!(tile_blocks_sight("wall"));
+        assert!(tile_blocks_sight("tree"));
+        assert!(tile_blocks_sight("brick"));
         assert!(tile_blocks_sight("\u{5899}"));
-        assert!(tile_blocks_sight("\u{6811}"));
-        assert!(tile_blocks_sight("\u{7816}\u{5757}"));
-        assert!(!tile_blocks_sight("\u{6c34}"));
-        assert!(blocks_sight_cell("\u{7a7a}\u{5730}", true));
+        assert!(!tile_blocks_sight("water"));
+        assert!(blocks_sight_cell("ground", true));
         let profile = vision_profile(0);
         let wall = |x: i32, y: i32| {
             blocks_sight_cell(
                 if x == 4 && y == 1 {
-                    "\u{5899}"
+                    "wall"
                 } else {
-                    "\u{7a7a}\u{5730}"
+                    "ground"
                 },
                 false,
             )
@@ -304,9 +306,9 @@ mod tests {
         let water = |x: i32, y: i32| {
             blocks_sight_cell(
                 if x == 4 && y == 1 {
-                    "\u{6c34}"
+                    "water"
                 } else {
-                    "\u{7a7a}\u{5730}"
+                    "ground"
                 },
                 false,
             )

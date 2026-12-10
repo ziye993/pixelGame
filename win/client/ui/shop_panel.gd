@@ -1,17 +1,17 @@
-extends PanelContainer
+﻿extends PanelContainer
 
 signal purchase_requested(item_id: String)
 signal exit_requested
 
 const ITEMS := preload("res://ui/loot_items.gd")
-const COUNTERS := ["武器与弹药", "护甲", "医疗", "食品与合成"]
-const ITEM_NAMES := {
-	"medkit": "医疗包", "bread": "面包",
-	"pistol": "手枪", "smg": "冲锋枪", "rifle": "步枪",
-	"slug_shotgun": "独头霰弹枪", "shotgun": "霰弹枪", "sniper": "狙击枪",
-	"head_1": "一级头盔", "head_2": "二级头盔", "head_3": "三级头盔",
-	"body_1": "一级护甲", "body_2": "二级护甲", "body_3": "三级护甲",
-	"craft_pie": "苹果派", "craft_wine": "果酒", "craft_baked": "烤苹果",
+var COUNTERS := [Locale.tr_key("shop.weapons.and.ammunition.4e4bb5"), Locale.tr_key("shop.armor.b958ca"), Locale.tr_key("shop.medical.7e5c5a"), Locale.tr_key("shop.food.and.synthesis.00251e")]
+var ITEM_NAMES := {
+	"medkit": Locale.tr_key("shop.medical.kit.5eddf8"), "bread": Locale.tr_key("shop.bread.008cea"),
+	"pistol": Locale.tr_key("lobby.pistol.174371"), "smg": Locale.tr_key("lobby.smg.cab3f6"), "rifle": Locale.tr_key("lobby.rifle.cd4fa5"),
+	"slug_shotgun": Locale.tr_key("lobby.single.barreled.shotgun.8cbf50"), "shotgun": Locale.tr_key("lobby.shotgun.cfc081"), "sniper": Locale.tr_key("lobby.sniper.bfa20a"),
+	"head_1": Locale.tr_key("shop.level.1.helmet.92b1b0"), "head_2": Locale.tr_key("shop.level.2.helmet.f638e9"), "head_3": Locale.tr_key("shop.lv.3.helmet.88b5cd"),
+	"body_1": Locale.tr_key("shop.level.1.armor.3fa149"), "body_2": Locale.tr_key("shop.tier.2.armor.4a8cdd"), "body_3": Locale.tr_key("shop.level.3.armor.20cd51"),
+	"craft_pie": Locale.tr_key("shop.apple.pie.1093b9"), "craft_wine": Locale.tr_key("shop.fruit.wine.c9ee84"), "craft_baked": Locale.tr_key("shop.baked.apples.3021c9"),
 }
 # Ingredient counts mirror the current server recipes. Offer price, effect and
 # amount always come from the received catalog.
@@ -20,20 +20,20 @@ const RECIPES := {
 	"wine": {"apple": 1},
 	"bakedApple": {"wood": 1, "apple": 1},
 }
-const INGREDIENTS := {"apple": "苹果", "grass": "草", "wood": "木头"}
-const ERRORS := {
-	"not_in_shop": "请先进入商店。",
-	"not_near_merchant": "需要靠近对应柜台。",
-	"not_enough_gold": "金币不足。",
-	"not_enough_materials": "合成材料不足。",
-	"need_weapon": "需要先取得对应武器。",
-	"craft_full": "该物品已达携带上限。",
-	"unknown_item": "该商品已不可用。",
-	"unknown_weapon": "该武器已不可用。",
-	"unknown_armor": "该护甲已不可用。",
-	"unknown_craft": "该配方已不可用。",
-	"knife_not_sold": "该武器当前不出售。",
-	"buy_failed": "该商品当前无法交易。",
+var INGREDIENTS := {"apple": Locale.tr_key("shop.apple.b38d96"), "grass": Locale.tr_key("shop.grass.674477"), "wood": Locale.tr_key("shop.wood.0e0262")}
+var ERRORS := {
+	"not_in_shop": Locale.tr_key("shop.please.enter.the.store.first.c0b6b1"),
+	"not_near_merchant": Locale.tr_key("shop.you.need.to.be.near.the.corresponding.coun.7e531f"),
+	"not_enough_gold": Locale.tr_key("shop.not.enough.coins.9ffa87"),
+	"not_enough_materials": Locale.tr_key("shop.insufficient.materials.to.compose.222880"),
+	"need_weapon": Locale.tr_key("shop.you.need.to.obtain.the.corresponding.weapo.add84d"),
+	"craft_full": Locale.tr_key("shop.the.item.has.reached.the.carrying.limit.528b74"),
+	"unknown_item": Locale.tr_key("shop.this.item.is.no.longer.available.8088e4"),
+	"unknown_weapon": Locale.tr_key("shop.this.weapon.is.no.longer.available.56feeb"),
+	"unknown_armor": Locale.tr_key("shop.this.armor.is.no.longer.available.af6dc5"),
+	"unknown_craft": Locale.tr_key("shop.this.recipe.is.no.longer.available.ef2645"),
+	"knife_not_sold": Locale.tr_key("shop.this.weapon.is.not.currently.for.sale.009f17"),
+	"buy_failed": Locale.tr_key("shop.this.item.is.currently.unavailable.for.tra.567d89"),
 }
 const ERROR_EFFECTS := {
 	"need_weapon": "ammo",
@@ -78,7 +78,7 @@ var _scroll: ScrollContainer
 var _offers: VBoxContainer
 
 func build() -> void:
-	_font.font_names = PackedStringArray(["Microsoft YaHei UI", "Noto Sans SC", "Microsoft YaHei"])
+	_font.font_names = PackedStringArray(["Segoe UI", "Yu Gothic UI", "Meiryo UI", "Microsoft YaHei UI", "Noto Sans CJK JP"])
 	set_anchors_preset(Control.PRESET_CENTER_RIGHT)
 	var style := _style(SURFACE, EDGE, 12)
 	style.border_width_top = 3
@@ -90,9 +90,9 @@ func build() -> void:
 	add_child(column)
 	var header := HBoxContainer.new()
 	column.add_child(header)
-	_title = _label(header, "战场商店", 23, PAPER)
+	_title = _label(header, Locale.tr_key("shop.4d.shop.7846e2"), 23, PAPER)
 	_title.size_flags_horizontal = SIZE_EXPAND_FILL
-	var exit := _button(header, "离开 [P]", false)
+	var exit := _button(header, Locale.tr_key("shop.exit.p.0f3d2e"), false)
 	exit.pressed.connect(func() -> void: exit_requested.emit())
 
 	var resources := PanelContainer.new()
@@ -177,9 +177,9 @@ func show_state(inside: bool, state: Dictionary, gold: int) -> void:
 	}
 	if changed_counter or market != _market:
 		_market = market
-		_balance.text = "金币 %d" % gold
+		_balance.text = Locale.tr_key("shop.gold.coins.82b937") % gold
 		_ingredients.visible = _near == 3
-		_ingredients.text = "苹果 %s  草 %s  木头 %s" % [
+		_ingredients.text = Locale.tr_key("shop.apple.grass.wood.6b89cd") % [
 			_ingredient_count("apple"), _ingredient_count("grass"), _ingredient_count("wood"),
 		]
 		_sync_offer_actions()
@@ -199,13 +199,13 @@ func receipt(item_id: String) -> bool:
 	var crafted := str(offer.get("effect", "")) == "craft"
 	_clear_pending()
 	if visible_here:
-		_show_feedback("合成成功" if crafted else "购买成功", _item_name(item_id), MINT)
+		_show_feedback(Locale.tr_key("shop.success.c0366e") if crafted else Locale.tr_key("shop.successfully.bought.9345f6"), _item_name(item_id), MINT)
 	_sync_offer_actions()
 	return true
 
 func receipt_notice(item_id: String) -> String:
 	var offer: Dictionary = _offer_catalog.get(item_id, {})
-	return "%s %s" % ["已合成" if str(offer.get("effect", "")) == "craft" else "已购买", _item_name(item_id)]
+	return "%s %s" % [Locale.tr_key("shop.fused.bd0d99") if str(offer.get("effect", "")) == "craft" else Locale.tr_key("shop.bought.efdcf0"), _item_name(item_id)]
 
 func pending_feedback_visible() -> bool:
 	return not _pending.is_empty() and is_visible_in_tree() and _owns_current_scope()
@@ -220,7 +220,7 @@ func failure(code: String) -> bool:
 	var item := _item_name(_pending)
 	_clear_pending()
 	if visible_here:
-		_show_feedback("交易未完成", "%s · %s" % [item, str(ERRORS[code])], DANGER)
+		_show_feedback(Locale.tr_key("shop.transaction.incomplete.13c1ce"), "%s · %s" % [item, str(ERRORS[code])], DANGER)
 	_sync_offer_actions()
 	return true
 
@@ -274,15 +274,15 @@ func set_interact_key(label: String) -> void:
 		_render_feedback()
 
 func _render_feedback() -> void:
-	var title := "选择商品"
-	var body := "%s / Esc 收起柜台" % _interact_key
+	var title := Locale.tr_key("shop.choose.commodity.f4d8d0")
+	var body := Locale.tr_key("shop.esc.collapse.counter.a10998") % _interact_key
 	var tone := MUTED
 	if not _pending.is_empty():
 		var own_view := _owns_current_scope()
-		title = "交易确认中" if own_view else "上一笔交易仍在确认"
-		body = "%s · 等待服务器回执" % _item_name(_pending) if own_view else "收到回执后可继续交易"
+		title = Locale.tr_key("shop.transaction.confirmation.in.progress.4d0b11") if own_view else Locale.tr_key("shop.the.previous.transaction.is.still.being.co.40b7ae")
+		body = Locale.tr_key("shop.waiting.for.server.acknowledgment.389fea") % _item_name(_pending) if own_view else Locale.tr_key("shop.you.can.continue.the.transaction.after.rec.20c519")
 		if _pending_slow:
-			body = "服务器尚未确认，收到回执后可继续"
+			body = Locale.tr_key("shop.the.server.has.not.yet.been.confirmed.you.d37bb1")
 		tone = GOLD
 	elif not _feedback_title.is_empty():
 		title = _feedback_title
@@ -304,7 +304,7 @@ func _rebuild() -> void:
 		if int(offer.get("merchant", -1)) == _near:
 			_add_offer(offer)
 	if _rows.is_empty():
-		_label(_offers, "此柜台暂无商品", 16, MUTED)
+		_label(_offers, Locale.tr_key("shop.there.are.currently.no.products.at.this.co.a508d8"), 16, MUTED)
 
 func _add_offer(offer: Dictionary) -> void:
 	var id := str(offer.id)
@@ -317,7 +317,7 @@ func _add_offer(offer: Dictionary) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 7)
 	card.add_child(row)
-	var mark := _label(row, "医", 17, MINT) if effect == "heal" else null
+	var mark := _label(row, Locale.tr_key("shop.medicine.674268"), 17, MINT) if effect == "heal" else null
 	if mark != null:
 		mark.custom_minimum_size.x = 36
 		mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -332,11 +332,11 @@ func _add_offer(offer: Dictionary) -> void:
 	_label(copy, _item_name(id), 16, PAPER).text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var detail := _label(copy, "", 13, MUTED)
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var price := _label(row, "%d 金" % int(offer.price), 16, GOLD)
+	var price := _label(row, Locale.tr_key("shop.gold.71acb8") % int(offer.price), 16, GOLD)
 	price.custom_minimum_size.x = 52
 	price.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	price.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var buy := _button(row, "合成" if effect == "craft" else "购买", true)
+	var buy := _button(row, Locale.tr_key("shop.compose.0bb9bb") if effect == "craft" else Locale.tr_key("shop.buy.7cf40b"), true)
 	buy.custom_minimum_size.x = 62
 	buy.size_flags_vertical = SIZE_SHRINK_CENTER
 	buy.pressed.connect(_request.bind(id))
@@ -355,47 +355,47 @@ func _sync_offer_actions() -> void:
 		action.disabled = not reason.is_empty() or not _pending.is_empty()
 		action.mouse_default_cursor_shape = CURSOR_ARROW if action.disabled else CURSOR_POINTING_HAND
 		if id == _pending and _owns_current_scope():
-			action.text = "提交中"
+			action.text = Locale.tr_key("shop.submitting.4cc708")
 		else:
-			action.text = "合成" if str(offer.effect) == "craft" else "购买"
+			action.text = Locale.tr_key("shop.compose.0bb9bb") if str(offer.effect) == "craft" else Locale.tr_key("shop.buy.7cf40b")
 	_render_feedback()
 
 func _unavailable_reason(offer: Dictionary) -> String:
 	if _market.is_empty():
-		return "等待柜台同步"
+		return Locale.tr_key("shop.waiting.for.counter.synchronization.1ae0cb")
 	if int(_market.gold) < int(offer.price):
-		return "金币不足"
+		return Locale.tr_key("shop.gold.tidak.cukup.768ce2")
 	var effect := str(offer.effect)
 	var item := str(offer.weapon)
 	if effect == "ammo" and _market.primary != null and _market.secondary != null and item not in [_market.primary, _market.secondary]:
-		return "需要对应武器"
+		return Locale.tr_key("shop.corresponding.weapon.required.7fb077")
 	if effect == "craft":
 		var recipe: Dictionary = RECIPES.get(item, {})
 		for ingredient in recipe:
 			if _market.get(ingredient) != null and int(_market[ingredient]) < int(recipe[ingredient]):
-				return "材料不足"
+				return Locale.tr_key("shop.insufficient.material.8efcd4")
 	return ""
 
 func _offer_detail(offer: Dictionary) -> String:
 	var item := str(offer.weapon)
 	match str(offer.effect):
 		"ammo":
-			return "增加 %d 发备弹" % int(offer.amount)
+			return Locale.tr_key("shop.add.rounds.of.ammunition.014a89") % int(offer.amount)
 		"weapon":
-			return "装备武器"
+			return Locale.tr_key("shop.equip.weapon.d8a43f")
 		"armor":
-			return "头部护甲" if item.begins_with("head_") else "身体护甲"
+			return Locale.tr_key("shop.head.armor.0a4120") if item.begins_with("head_") else Locale.tr_key("shop.body.armor.c12ec2")
 		"heal":
-			return "恢复 %d 生命" % int(offer.amount)
+			return Locale.tr_key("shop.restore.hp.563248") % int(offer.amount)
 		"heal_food":
-			return "恢复 %d 生命 · 获得口粮" % int(offer.amount)
+			return Locale.tr_key("shop.restore.hp.get.rations.7bfbfc") % int(offer.amount)
 		"craft":
 			var recipe: Dictionary = RECIPES.get(item, {})
 			var costs := PackedStringArray()
 			for ingredient in recipe:
 				costs.append("%s×%d" % [INGREDIENTS[ingredient], recipe[ingredient]])
-			return "  ".join(costs) if not costs.is_empty() else "配方商品"
-	return "柜台商品"
+			return "  ".join(costs) if not costs.is_empty() else Locale.tr_key("shop.recipe.items.a53db8")
+	return Locale.tr_key("shop.counter.items.ffbd8d")
 
 func _ingredient_count(id: String) -> String:
 	return str(_market[id]) if _market.get(id) != null else "—"
@@ -412,7 +412,7 @@ func _fit() -> void:
 
 func _item_name(id: String) -> String:
 	if id.begins_with("ammo_"):
-		return "%s弹药" % ITEM_NAMES.get(id.trim_prefix("ammo_"), id)
+		return Locale.tr_key("shop.ammunition.540d45") % ITEM_NAMES.get(id.trim_prefix("ammo_"), id)
 	return str(ITEM_NAMES.get(id.trim_prefix("buy_"), id))
 
 func _style(fill: Color, border: Color, padding: int) -> StyleBoxFlat:

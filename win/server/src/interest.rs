@@ -5,6 +5,7 @@
 //! decide what is serialized. Leaving the area sends an id and no new coordinate.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 use std::time::Instant;
 
 use serde::Serialize;
@@ -12,6 +13,7 @@ use serde::Serialize;
 use crate::vision::{
     blocks_sight_cell, can_see_point, query_buffer_cells, visible_cell_indices, vision_profile,
 };
+use crate::baked_world::BakedWorld;
 use crate::PROTOCOL_VERSION;
 
 #[derive(Clone, Debug)]
@@ -27,6 +29,8 @@ pub struct ActorPose {
     pub hp: i32,
     pub alive: bool,
     pub shop_id: Option<String>,
+    /// Character skin the player chose (client skin index), or -1.
+    pub skin: i8,
 }
 
 #[derive(Clone, Debug)]
@@ -56,6 +60,12 @@ struct ActorWire {
     climb: i8,
     running: bool,
     hp: i32,
+    #[serde(skip_serializing_if = "skin_unset")]
+    skin: i8,
+}
+
+fn skin_unset(skin: &i8) -> bool {
+    *skin < 0
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -157,6 +167,9 @@ pub struct Interest {
     drop_grid: BTreeMap<(i32, i32), BTreeSet<String>>,
     shot_grid: BTreeMap<(i32, i32), BTreeSet<String>>,
     blocked: BTreeSet<(i32, i32)>,
+    /// Baked worlds keep their relief here instead of in `blocked`: 10^8 tiles
+    /// cannot be mirrored into a set on every publish.
+    static_walls: Option<Arc<BakedWorld>>,
     links: BTreeMap<String, Link>,
 }
 
@@ -175,6 +188,7 @@ impl Interest {
             drop_grid: BTreeMap::new(),
             shot_grid: BTreeMap::new(),
             blocked: BTreeSet::new(),
+            static_walls: None,
             links: BTreeMap::new(),
         }
     }
@@ -202,6 +216,23 @@ impl Interest {
 
     pub fn set_tile(&mut self, x: i32, y: i32, tile_name: &str, shop_shell: bool) {
         self.set_blocked(x, y, blocks_sight_cell(tile_name, shop_shell));
+    }
+
+    pub fn set_static_walls(&mut self, world: Option<Arc<BakedWorld>>) {
+        self.static_walls = world;
+    }
+
+    /// Drops every dynamic sight blocker (baked worlds rebuild them per publish).
+    pub fn clear_blocked(&mut self) {
+        self.blocked.clear();
+    }
+
+    fn is_blocked(&self, x: i32, y: i32) -> bool {
+        self.blocked.contains(&(x, y))
+            || self
+                .static_walls
+                .as_ref()
+                .is_some_and(|world| world.blocks_sight(x, y))
     }
 
     pub fn set_blocked(&mut self, x: i32, y: i32, blocked: bool) {
@@ -332,7 +363,7 @@ impl Interest {
         let Some(target) = self.actors.get(target_id) else {
             return false;
         };
-        sees_actor(viewer, target, &self.blocked)
+        sees_actor(viewer, target, &|x, y| self.is_blocked(x, y))
     }
 
     pub fn publish(&mut self, tick: u64) -> PublishStats {
@@ -468,7 +499,7 @@ impl Interest {
             // No-fog removes occlusion, not the subscription radius.  Sending
             // all 500 actors to every ordinary player every tick would turn a
             // visual preference into an O(players²) transport cost.
-            if self.no_fog || sees_actor(viewer, target, &self.blocked) {
+            if self.no_fog || sees_actor(viewer, target, &|x, y| self.is_blocked(x, y)) {
                 out.insert(id, actor_wire(target));
             }
         }
@@ -523,7 +554,7 @@ impl Interest {
                 || self
                     .actors
                     .get(&shot.owner_id)
-                    .is_some_and(|owner| sees_actor(viewer, owner, &self.blocked));
+                    .is_some_and(|owner| sees_actor(viewer, owner, &|x, y| self.is_blocked(x, y)));
             out.insert(
                 id,
                 ShotWire {
@@ -550,7 +581,7 @@ impl Interest {
             return BTreeSet::new();
         }
         let profile = vision_profile(viewer.head_level);
-        let blocked = |x: i32, y: i32| self.blocked.contains(&(x, y));
+        let blocked = |x: i32, y: i32| self.is_blocked(x, y);
         visible_cell_indices(
             viewer.x, viewer.y, viewer.aim, profile, self.map_w, self.map_h, &blocked,
         )
@@ -583,7 +614,7 @@ impl Interest {
             return false;
         }
         let profile = vision_profile(viewer.head_level);
-        let blocked = |cx: i32, cy: i32| self.blocked.contains(&(cx, cy));
+        let blocked = |cx: i32, cy: i32| self.is_blocked(cx, cy);
         can_see_point(viewer.x, viewer.y, viewer.aim, profile, x, y, &blocked)
     }
 }
@@ -598,6 +629,7 @@ fn actor_wire(actor: &ActorPose) -> ActorWire {
         climb: actor.climb,
         running: actor.running,
         hp: actor.hp,
+        skin: actor.skin,
     }
 }
 
@@ -614,7 +646,11 @@ fn same_space(viewer: &ActorPose, target: &ActorPose) -> bool {
 }
 
 /// Same order as `Room::sees_player`: shop viewers return before the viewer's own hp check.
-fn sees_actor(viewer: &ActorPose, target: &ActorPose, blocked: &BTreeSet<(i32, i32)>) -> bool {
+fn sees_actor(
+    viewer: &ActorPose,
+    target: &ActorPose,
+    blocked: &dyn Fn(i32, i32) -> bool,
+) -> bool {
     if viewer.id == target.id {
         return true;
     }
@@ -631,7 +667,7 @@ fn sees_actor(viewer: &ActorPose, target: &ActorPose, blocked: &BTreeSet<(i32, i
         return false;
     }
     let profile = vision_profile(viewer.head_level);
-    let blocks = |x: i32, y: i32| blocked.contains(&(x, y));
+    let blocks = |x: i32, y: i32| blocked(x, y);
     can_see_point(
         viewer.x, viewer.y, viewer.aim, profile, target.x, target.y, &blocks,
     )
@@ -690,6 +726,7 @@ mod tests {
             climb: 0,
             running: false,
             head_level: 0,
+            skin: -1,
             hp: 100,
             alive: true,
             shop_id: None,
@@ -821,7 +858,7 @@ mod tests {
         area.upsert_actor(mate);
         area.upsert_actor(pose("world001", 10.0, 10.0));
         area.upsert_actor(pose("outside1", 12.0, 10.0));
-        area.set_tile(20, 10, "\u{5899}", false);
+        area.set_tile(20, 10, "wall", false);
         area.upsert_actor(pose("behind01", 24.0, 10.0));
         area.upsert_drop(DropPose {
             id: "drop_far".into(),
@@ -947,7 +984,7 @@ mod tests {
     fn no_fog_removes_occlusion_but_keeps_distance_subscription() {
         let mut area = open_world();
         area.upsert_actor(pose("viewer01", 10.0, 10.0));
-        area.set_tile(12, 10, "墙", false);
+        area.set_tile(12, 10, "wall", false);
         area.upsert_actor(pose("near_wall", 14.0, 10.0));
         area.upsert_actor(pose("far_body", 70.0, 10.0));
         area.set_no_fog(true);

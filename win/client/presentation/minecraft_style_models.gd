@@ -44,11 +44,11 @@ static func first_person_arm(role := 0) -> Node3D:
 	shoulder.rotation_degrees = Vector3(110.0, 0.0, -12.0)
 	root.add_child(shoulder)
 	var accent: Color = [Color("#29b6ff"), Color("#fa5150"), Color("#ffc653"), Color("#fc35a4"), Color("#b7bb47"), Color("#e6e0ed")][posmod(role, 6)]
-	_block(shoulder, "FirstPersonArm", Vector3(0.0, -0.15, 0.0), Vector3(0.16, 0.30, 0.17), Color("#25253d"))
-	_block(shoulder, "ForearmPlate", Vector3(0.026, -0.177, -0.087), Vector3(0.13, 0.19, 0.054), Color("#4f506b"))
-	_block(shoulder, "WristBand", Vector3(0.0, -0.254, 0.0), Vector3(0.18, 0.045, 0.19), accent)
-	_block(shoulder, "FirstPersonHand", Vector3(0.0, -0.34, 0.0), Vector3(0.15, 0.14, 0.16), Color("d9a67d"))
-	_block(shoulder, "Glove", Vector3(0.0, -0.330, -0.073), Vector3(0.16, 0.105, 0.044), Color("#2c3045"))
+	_block(shoulder, "FirstPersonArm", Vector3(0.012, -0.15, 0.012), Vector3(0.115, 0.30, 0.125), Color("#25253d"))
+	_block(shoulder, "ForearmPlate", Vector3(0.02, -0.177, -0.058), Vector3(0.095, 0.19, 0.04), Color("#4f506b"))
+	_block(shoulder, "WristBand", Vector3(0.008, -0.254, 0.008), Vector3(0.13, 0.04, 0.14), accent)
+	_block(shoulder, "FirstPersonHand", Vector3(0.0, -0.335, 0.0), Vector3(0.12, 0.12, 0.13), Color("d9a67d"))
+	_block(shoulder, "Glove", Vector3(0.0, -0.328, -0.06), Vector3(0.13, 0.09, 0.036), Color("#2c3045"))
 	var hand_socket := Node3D.new()
 	hand_socket.name = "FirstPersonWeaponSocket"
 	hand_socket.position = Vector3(0.0, -0.37, 0.04)

@@ -1,10 +1,10 @@
-extends RefCounted
+﻿extends RefCounted
 
-const NAMES := {"knife":"战术短刀", "rifle":"步枪", "pistol":"手枪", "smg":"冲锋枪", "sniper":"狙击枪", "shotgun":"霰弹枪", "slug_shotgun":"独头弹霰弹枪", "activity_engineer_laser":"工兵激光枪", "activity_engineer_hammer":"工程锤", "activity_medic_smg":"医疗兵冲锋枪", "activity_medic_heal_pistol":"治疗手枪", "activity_technician_grenade":"技术员榴弹枪", "activity_heavy_gatling":"重装加特林", "":"空槽"}
+const NAMES := {"rifle":"lobby.rifle.cd4fa5", "pistol":"lobby.pistol.174371", "smg":"lobby.smg.cab3f6", "sniper":"lobby.sniper.bfa20a", "shotgun":"lobby.shotgun.cfc081", "slug_shotgun":"items.single.shot.shotgun.6a14f9", "activity_engineer_laser":"items.engineer.laser.gun.1bafc8", "hammer":"items.hammer.melee", "activity_engineer_builder":"items.build.laser", "activity_medic_smg":"items.medic.s.submachine.gun.71b782", "activity_medic_heal_pistol":"items.healing.pistol.3077ef", "activity_technician_grenade":"items.technician.grenade.launcher.56c352", "activity_heavy_gatling":"items.heavy.gatling.gun.594755", "":"loot.empty.slot.469952"}
 const MATERIALS := ["wood","grass","brick","iron","food"]
 const FOODS := ["apple","pie","wine","bakedApple"]
-const TITLES := {"wood":"木材","grass":"草料","brick":"砖块","iron":"铁锭","food":"口粮","apple":"苹果","pie":"苹果派","wine":"果酒","bakedApple":"烤苹果"}
-const EFFECT := ["饱食 +5","饱食 +40","强化近战","生命 +20"]
+const TITLES := {"wood":"items.wood.b6da04","grass":"items.forage.c04cee","brick":"items.brick.block.d923bb","iron":"items.iron.ingot.495d86","food":"inventory.ration.dcb0a9","apple":"shop.apple.b38d96","pie":"shop.apple.pie.1093b9","wine":"shop.fruit.wine.c9ee84","bakedApple":"shop.baked.apples.3021c9"}
+const EFFECT := ["items.satiety.5.9a754e","items.satiety.40.b486c9","items.enhanced.melee.9022e2","items.2.set.bonus.920900"]
 const ARMOR := {
 	"head_1": ["....111111....","..1122222211..",".122222222231.",".122222222233.","11111111111111","33333333333333","..32......23..","..33......33.."],
 	"head_2": ["....111111....","..1122422211..",".122224222231.",".122224222233.",".311111111113.",".324444444423.",".323333333323.","..32......23..","..33......33.."],
@@ -39,7 +39,9 @@ static func slot(id: String) -> String:
 		return "head"
 	if id.begins_with("body_"):
 		return "body"
-	if id in ["pistol","activity_medic_heal_pistol","activity_engineer_hammer"]:
+	if id == "hammer":
+		return "melee"
+	if id in ["pistol","activity_medic_heal_pistol","activity_engineer_builder"]:
 		return "secondary"
 	if id in NAMES and id != "":
 		return "primary"
@@ -47,17 +49,18 @@ static func slot(id: String) -> String:
 
 static func title(id: String) -> String:
 	if id.begins_with("head_") or id.begins_with("body_"):
-		return "%s 级%s" % [id.right(1),"头盔" if id.begins_with("head") else "护甲"]
+		return Locale.tr_key("items.level.b1aaf4") % [id.right(1),Locale.tr_key("inventory.helmet.bb6712") if id.begins_with("head") else Locale.tr_key("shop.armor.b958ca")]
 	if id == "gold":
-		return "金币"
-	return str(TITLES.get("bakedApple" if id == "baked_apple" else id,NAMES.get(id,id)))
+		return Locale.tr_key("inventory.gold.61f608")
+	var key := str(TITLES.get("bakedApple" if id == "baked_apple" else id, NAMES.get(id, "")))
+	return Locale.tr_key(key) if not key.is_empty() else id
 
 static func entries(contents: Dictionary) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var guns: Array = contents.get("guns",[])
 	for i in guns.size():
 		var gun: Array = guns[i]
-		result.append({"id":str(gun[0]),"key":"#%d"%i,"detail":"%d / %d 发"%[gun[1],gun[2]]})
+		result.append({"id":str(gun[0]),"key":"#%d"%i,"detail":Locale.tr_key("items.times.e63869")%[gun[1],gun[2]]})
 	var items: Dictionary = contents.get("items",{})
 	for id in items:
 		if int(items[id]) > 0:
@@ -85,10 +88,11 @@ static func icon(id: String) -> Texture2D:
 		if id == "gold":
 			rows = ["..1111..",".122221.","12211223","12212223",".322223.","..3333.."]
 			palette = ["fff1a7","ecb94f","a87734"]
-		elif id == "activity_engineer_hammer":
+		elif id == "hammer":
 			rows = [".411114.",".422224.","...33..","...22..","...22..","...33.."]
-		elif id == "knife":
-			rows = ["........1","......11.","....112..","..1122...",".332.....","33......."]
+		elif id == "activity_engineer_builder":
+			palette = ["d8e6ee","6f879c","3a4a5e","5ff0c8"]
+			rows = ["......4444.","..11112442.","1122223333.","2233.22....","33...33....","....33....."]
 		elif slot(id) == "secondary" or id == "secondary":
 			rows = ["..11111111","..22222443","...233333.","...23..3..","..233.....","..333....."]
 		elif id == "activity_engineer_laser":

@@ -1,4 +1,4 @@
-extends CanvasLayer
+﻿extends CanvasLayer
 class_name PauseMenu
 
 signal leave_match_requested
@@ -16,12 +16,12 @@ const MOUSE_MIN := 25.0
 const MOUSE_MAX := 300.0
 const KEY_CAPTURE_MS := 5000
 const BINDING_DIALOGS := ["binding_capture", "binding_swap", "binding_reset"]
-const BINDING_HELP := {
-	&"jump": "守护者仍可按空格定位到角色。",
-	&"sprint": "Shift 仍可用于翻越及守护者追加指令。",
-	&"weapon_slot_1": "主键区数字优先处理已有守护者编组。小键盘 1 可切换武器。",
-	&"weapon_slot_2": "主键区数字优先处理已有守护者编组。小键盘 2 可切换武器。",
-	&"weapon_slot_3": "主键区数字优先处理已有守护者编组。小键盘 3 可切换武器。",
+var BINDING_HELP := {
+	&"jump": Locale.tr_key("settings.guardians.can.still.press.the.spacebar.to.59eff3"),
+	&"sprint": Locale.tr_key("settings.shift.can.still.be.used.for.vaulting.and.g.49ae70"),
+	&"weapon_slot_1": Locale.tr_key("settings.the.numbers.in.the.main.key.area.prioritiz.fd8116"),
+	&"weapon_slot_2": Locale.tr_key("settings.the.numbers.in.the.main.key.area.prioritiz.ecb33f"),
+	&"weapon_slot_3": Locale.tr_key("settings.the.numbers.in.the.main.key.area.prioritiz.e991eb"),
 }
 const PAPER := Color("#f2f7ff")
 const MUTED := Color("#b6c7d7")
@@ -56,6 +56,7 @@ var _channel_gains := {
 	TemporaryAudio.WEAPON_BUS: 1.0,
 	TemporaryAudio.IMPACT_BUS: 1.0,
 	TemporaryAudio.INTERFACE_BUS: 1.0,
+	NeonMusic.MUSIC_BUS: 0.8,
 }
 var _save_timer := Timer.new()
 var _panel: PanelContainer
@@ -83,6 +84,8 @@ var _leave: Button
 var _quit: Button
 var _settings: Button
 var _settings_back: Button
+var _language_caption: Label
+var _language_options: OptionButton
 var _cancel: Button
 var _confirm: Button
 var _volume_slider: HSlider
@@ -108,7 +111,7 @@ func build() -> void:
 	_display_available = DisplayServer.get_name() != "headless"
 	_display_trial = DisplayTrialScript.new(get_window())
 	_keyboard_layout = KeyBindingsScript.layout_index()
-	_font.font_names = PackedStringArray(["Microsoft YaHei UI", "Noto Sans SC", "Microsoft YaHei"])
+	_font.font_names = PackedStringArray(["Segoe UI", "Yu Gothic UI", "Meiryo UI", "Noto Sans CJK JP", "sans-serif"])
 	var dim := ColorRect.new()
 	dim.color = Color("#060d18bd")
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -131,32 +134,32 @@ func build() -> void:
 	_content = VBoxContainer.new()
 	_content.add_theme_constant_override("separation", 12)
 	_panel.add_child(_content)
-	_heading = _label(_content, "菜单", 26, PAPER)
+	_heading = _label(_content, Locale.tr_key("settings.text.708245"), 26, PAPER)
 	_detail = _label(_content, "", 15, MUTED)
 	_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 	_menu_rows = _rows(_content)
-	_resume = _button(_menu_rows, "继续游戏", true)
+	_resume = _button(_menu_rows, Locale.tr_key("settings.continue.0f3f4d"), true)
 	_resume.pressed.connect(close)
-	_settings = _button(_menu_rows, "设置")
+	_settings = _button(_menu_rows, Locale.tr_key("settings.settings.ini.7debf9"))
 	_settings.pressed.connect(_show_page.bind("settings"))
-	_leave = _button(_menu_rows, "返回大厅")
+	_leave = _button(_menu_rows, Locale.tr_key("settings.back.525f89"))
 	_leave.pressed.connect(_show_page.bind("leave"))
-	_quit = _button(_menu_rows, "退出游戏")
+	_quit = _button(_menu_rows, Locale.tr_key("settings.exit.game.2db86d"))
 	_quit.pressed.connect(_show_page.bind("quit"))
 
 	_settings_page = _rows(_content)
 	_settings_categories = HBoxContainer.new()
 	_settings_categories.add_theme_constant_override("separation", 8)
 	_settings_page.add_child(_settings_categories)
-	_display_entry = _button(_settings_categories, "显示")
+	_display_entry = _button(_settings_categories, Locale.tr_key("settings.display.71b677"))
 	_display_entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_display_entry.disabled = not _display_available
 	_display_entry.pressed.connect(_show_page.bind("display"))
-	_control_entry = _button(_settings_categories, "鼠标")
+	_control_entry = _button(_settings_categories, Locale.tr_key("settings.mouse.dec974"))
 	_control_entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_control_entry.pressed.connect(_show_page.bind("controls"))
-	_binding_entry = _button(_settings_categories, "按键")
+	_binding_entry = _button(_settings_categories, Locale.tr_key("settings.keystroke.02eafa"))
 	_binding_entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_binding_entry.pressed.connect(_show_page.bind("bindings"))
 	_settings_scroll = ScrollContainer.new()
@@ -165,16 +168,20 @@ func build() -> void:
 	_settings_page.add_child(_settings_scroll)
 	_settings_rows = _rows(_settings_scroll)
 	_settings_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Six audio rows plus language, shake and flashing must fit 540p unscrolled.
+	_settings_rows.add_theme_constant_override("separation", 3)
 	_read_settings()
-	_volume_slider = _setting(_settings_rows, "主音量", _master_gain, 1.0)
+	_build_language_setting()
+	_volume_slider = _setting(_settings_rows, Locale.tr_key("settings.master.volume.5b292b"), _master_gain, 1.0)
 	_volume_slider.value_changed.connect(_update_volume)
-	_add_channel_setting("武器音效", TemporaryAudio.WEAPON_BUS)
-	_add_channel_setting("命中与受伤", TemporaryAudio.IMPACT_BUS)
-	_add_channel_setting("界面与警报", TemporaryAudio.INTERFACE_BUS)
-	_shake_slider = _setting(_settings_rows, "镜头震动", _camera_shake, 5.0)
+	_add_channel_setting(Locale.tr_key("settings.weapon.sound.effects.aff564"), TemporaryAudio.WEAPON_BUS)
+	_add_channel_setting(Locale.tr_key("settings.hits.and.injuries.69cd86"), TemporaryAudio.IMPACT_BUS)
+	_add_channel_setting(Locale.tr_key("settings.interface.and.alerts.880fab"), TemporaryAudio.INTERFACE_BUS)
+	_add_channel_setting(Locale.tr_key("settings.music.4f1c2a"), NeonMusic.MUSIC_BUS)
+	_shake_slider = _setting(_settings_rows, Locale.tr_key("settings.camera.shake.334b3f"), _camera_shake, 5.0)
 	_shake_slider.value_changed.connect(_update_shake)
 	_reduce_flashing = CheckButton.new()
-	_reduce_flashing.text = "减弱受击与部署闪动"
+	_reduce_flashing.text = Locale.tr_key("settings.reduce.hit.and.deployment.effects.bc81ae")
 	_reduce_flashing.add_theme_font_override("font", _font)
 	_reduce_flashing.add_theme_font_size_override("font_size", 16)
 	_reduce_flashing.custom_minimum_size.y = 32.0
@@ -186,7 +193,7 @@ func build() -> void:
 		_settings_focus.append(_display_entry)
 	_settings_focus.append(_control_entry)
 	_settings_focus.append(_binding_entry)
-	_settings_back = _button(_settings_page, "返回菜单")
+	_settings_back = _button(_settings_page, Locale.tr_key("settings.back.to.menu.3c119f"))
 	_settings_back.pressed.connect(_show_page.bind("menu"))
 	_settings_focus.append(_settings_back)
 	_build_display_options()
@@ -194,9 +201,9 @@ func build() -> void:
 	_build_binding_options()
 
 	_confirmation_rows = _rows(_content)
-	_cancel = _button(_confirmation_rows, "取消", true)
+	_cancel = _button(_confirmation_rows, Locale.tr_key("settings.cancel.4d0b46"), true)
 	_cancel.pressed.connect(_cancel_confirmation)
-	_confirm = _button(_confirmation_rows, "确认")
+	_confirm = _button(_confirmation_rows, Locale.tr_key("settings.confirmation.b56d9a"))
 	_confirm.add_theme_color_override("font_color", DANGER)
 	_confirm.pressed.connect(_accept_confirmation)
 	_bind_focus_cycle(_settings_focus)
@@ -206,6 +213,7 @@ func build() -> void:
 	_save_timer.wait_time = 0.25
 	_save_timer.timeout.connect(_save_settings)
 	add_child(_save_timer)
+	Locale.locale_changed.connect(_refresh_language_setting)
 	_apply_volume(&"Master", _master_gain)
 	for bus in _channel_gains:
 		_apply_volume(bus, _channel_gains[bus])
@@ -220,7 +228,7 @@ func build() -> void:
 func set_lobby(enabled: bool) -> void:
 	_in_lobby = enabled
 	_leave.visible = not enabled
-	_resume.text = "返回大厅" if enabled else "继续游戏"
+	_resume.text = Locale.tr_key("settings.back.525f89") if enabled else Locale.tr_key("settings.continue.0f3f4d")
 	_bind_menu_focus()
 
 func open() -> void:
@@ -247,7 +255,7 @@ func handle_escape() -> void:
 	elif _page == "display_trial":
 		_finish_display_trial(false)
 	elif _page in BINDING_DIALOGS:
-		_return_to_bindings("已取消更改。")
+		_return_to_bindings(Locale.tr_key("settings.changes.have.been.canceled.60c60a"))
 	elif _page in ["display", "controls", "bindings"]:
 		_show_page("settings")
 	elif _page != "menu":
@@ -286,11 +294,11 @@ func consume_binding_input(event: InputEvent) -> bool:
 		or (event.meta_pressed and key != KEY_META))
 	_bindings.suppress_until_release(key)
 	if key == KEY_ESCAPE:
-		_return_to_bindings("已取消更改。")
+		_return_to_bindings(Locale.tr_key("settings.changes.have.been.canceled.60c60a"))
 	elif Time.get_ticks_msec() >= _binding_deadline:
-		_return_to_bindings("等待按键已到时。")
+		_return_to_bindings(Locale.tr_key("settings.waiting.for.the.button.to.time.out.7af170"))
 	elif additional_modifier:
-		_binding_issue = "请单独按一个键，无需搭配修饰键。"
+		_binding_issue = Locale.tr_key("settings.please.press.a.single.key.without.using.an.753fdf")
 		_refresh_binding_capture()
 	else:
 		_propose_key(event)
@@ -323,69 +331,69 @@ func _show_page(page: String) -> void:
 		_bind_focus_cycle([_cancel, _confirm])
 	else:
 		_bind_focus_cycle([_cancel])
-	_cancel.text = "恢复原模式" if page == "display_trial" else "取消"
+	_cancel.text = Locale.tr_key("settings.restore.original.mode.b79456") if page == "display_trial" else Locale.tr_key("settings.cancel.4d0b46")
 	_confirm.add_theme_color_override("font_color", DANGER if page in ["leave", "quit"] else PAPER)
 	match page:
 		"menu":
-			_heading.text = "菜单"
-			_detail.text = "对局仍在进行" if not _in_lobby else ""
+			_heading.text = Locale.tr_key("settings.text.708245")
+			_detail.text = Locale.tr_key("settings.the.game.is.still.in.progress.833a09") if not _in_lobby else ""
 			_bind_menu_focus()
 			var return_focus := {"settings": _settings, "leave": _leave, "quit": _quit}
 			_focus(return_focus.get(previous, _resume))
 		"settings":
-			_heading.text = "设置"
-			_detail.text = "音量与舒适选项即时生效"
+			_heading.text = Locale.tr_key("settings.settings.ini.7debf9")
+			_detail.text = Locale.tr_key("settings.volume.and.comfort.options.take.effect.imm.9477ae")
 			_settings_scroll.scroll_vertical = 0
 			var return_focus := {"display": _display_entry, "controls": _control_entry, "bindings": _binding_entry}
 			_focus(return_focus.get(previous, _volume_slider))
 		"display":
-			_heading.text = "显示"
+			_heading.text = Locale.tr_key("settings.display.71b677")
 			_detail.text = _display_feedback
 			_display_feedback = ""
 			_sync_display_options()
 			_focus(_display_modes)
 		"controls":
-			_heading.text = "鼠标"
-			_detail.text = "调整第一人称、自由观察和炮台的转向速度。"
+			_heading.text = Locale.tr_key("settings.mouse.dec974")
+			_detail.text = Locale.tr_key("settings.adjust.the.turning.speed.of.the.first.pers.a5c83c")
 			_focus(_mouse_slider)
 		"bindings":
-			_heading.text = "按键"
-			_detail.text = _binding_message if not _binding_message.is_empty() else "方向键可移动，小键盘 1–3 可切换武器。"
+			_heading.text = Locale.tr_key("settings.keystroke.02eafa")
+			_detail.text = _binding_message if not _binding_message.is_empty() else Locale.tr_key("settings.use.the.arrow.keys.to.move.and.the.number.c8b3a7")
 			_binding_message = ""
 			_sync_binding_rows()
 			_focus_binding_button(_binding_buttons.get(_binding_action, _binding_buttons[&"move_up"]))
 		"binding_capture":
-			_heading.text = "更改键位"
+			_heading.text = Locale.tr_key("settings.change.keybindings.4593a0")
 			_refresh_binding_capture()
 			_focus(_cancel)
 		"binding_swap":
-			_heading.text = "交换键位？"
-			_confirm.text = "交换键位"
+			_heading.text = Locale.tr_key("settings.swap.keys.5504fa")
+			_confirm.text = Locale.tr_key("settings.swap.keys.30f770")
 			var other := _bindings.conflict_for(_binding_action, _binding_conflict_key)
-			_detail.text = "%s将改用 %s。\n%s将改用 %s。" % [
-				KeyBindingsScript.TITLES[_binding_action], KeyBindingsScript.key_label(_binding_conflict_key),
-				KeyBindingsScript.TITLES[other], _bindings.label(_binding_action),
+			_detail.text = Locale.tr_key("settings.will.be.replaced.by.will.be.replaced.by.244505") % [
+				KeyBindingsScript.title(_binding_action), KeyBindingsScript.key_label(_binding_conflict_key),
+				KeyBindingsScript.title(other), _bindings.label(_binding_action),
 			]
 			_focus(_cancel)
 		"binding_reset":
-			_heading.text = "恢复默认按键？"
-			_detail.text = "%d 项按键将恢复默认。" % KeyBindingsScript.ACTIONS.size()
-			_confirm.text = "恢复默认"
+			_heading.text = Locale.tr_key("settings.restore.default.keys.34e810")
+			_detail.text = Locale.tr_key("settings.keys.will.be.restored.to.default.a0cf54") % KeyBindingsScript.ACTIONS.size()
+			_confirm.text = Locale.tr_key("settings.kembalikan.ke.default.a19193")
 			_focus(_cancel)
 		"display_trial":
-			_heading.text = "保留显示模式？"
-			_confirm.text = "保留显示模式"
+			_heading.text = Locale.tr_key("settings.keep.display.mode.363c7d")
+			_confirm.text = Locale.tr_key("settings.retain.display.mode.54ca8c")
 			_refresh_display_trial()
 			_focus(_cancel)
 		"leave":
-			_heading.text = "返回大厅"
-			_detail.text = "确定离开当前对局？"
-			_confirm.text = "离开对局"
+			_heading.text = Locale.tr_key("settings.back.525f89")
+			_detail.text = Locale.tr_key("settings.are.you.sure.you.want.to.leave.the.current.0cb464")
+			_confirm.text = Locale.tr_key("settings.leave.the.game.41b4ff")
 			_focus(_cancel)
 		"quit":
-			_heading.text = "退出游戏"
-			_detail.text = "确定关闭 PixDog？"
-			_confirm.text = "退出 PixDog"
+			_heading.text = Locale.tr_key("settings.exit.game.2db86d")
+			_detail.text = Locale.tr_key("settings.are.you.sure.you.want.to.close.pixdog.44c79b")
+			_confirm.text = Locale.tr_key("settings.exit.pixdog.d927b3")
 			_focus(_cancel)
 	_detail.visible = not _detail.text.is_empty()
 	_fit()
@@ -434,13 +442,13 @@ func _accept_confirmation() -> void:
 		return
 	if _page == "binding_swap":
 		if _bindings.bind(_binding_action, _binding_conflict_key, true):
-			_finish_binding_change("已交换键位。")
+			_finish_binding_change(Locale.tr_key("settings.keys.have.been.swapped.aaed06"))
 		else:
-			_return_to_bindings("键位已变化。请重新设置。")
+			_return_to_bindings(Locale.tr_key("settings.the.key.mapping.has.changed.please.reconfi.d6fb2a"))
 		return
 	if _page == "binding_reset":
 		_bindings.reset()
-		_finish_binding_change("已恢复默认按键。")
+		_finish_binding_change(Locale.tr_key("settings.default.keys.have.been.restored.b5d375"))
 		return
 	var leaving_match := _page == "leave"
 	close()
@@ -454,7 +462,7 @@ func _cancel_confirmation() -> void:
 	if _page == "display_trial":
 		_finish_display_trial(false)
 	elif _page in BINDING_DIALOGS:
-		_return_to_bindings("已取消更改。")
+		_return_to_bindings(Locale.tr_key("settings.changes.have.been.canceled.60c60a"))
 	else:
 		_show_page("menu")
 
@@ -463,28 +471,59 @@ func _build_display_options() -> void:
 	_display_current = _label(_display_rows, "", 16, MUTED)
 	_display_modes = OptionButton.new()
 	_display_modes.custom_minimum_size.y = 43.0
-	_display_modes.accessibility_name = "显示模式"
+	_display_modes.accessibility_name = Locale.tr_key("settings.display.mode.4a8bb8")
 	_display_modes.add_theme_font_override("font", _font)
 	_display_modes.add_theme_font_size_override("font_size", 17)
 	_display_modes.add_theme_stylebox_override("normal", _style(Color("#162437"), EDGE))
-	_display_modes.add_item("窗口", Window.MODE_WINDOWED)
-	_display_modes.add_item("全屏（无边框）", Window.MODE_FULLSCREEN)
+	_display_modes.add_item(Locale.tr_key("settings.window.a70a15"), Window.MODE_WINDOWED)
+	_display_modes.add_item(Locale.tr_key("settings.full.screen.borderless.96029b"), Window.MODE_FULLSCREEN)
 	_display_modes.item_selected.connect(func(_index: int) -> void: _refresh_display_apply())
 	_display_rows.add_child(_display_modes)
-	_preview_display = _button(_display_rows, "试用显示模式")
+	_preview_display = _button(_display_rows, Locale.tr_key("settings.trial.display.mode.2c339f"))
 	_preview_display.pressed.connect(func() -> void: _begin_display_trial(_display_modes.get_selected_id()))
-	_display_back = _button(_display_rows, "返回设置")
+	_display_back = _button(_display_rows, Locale.tr_key("settings.go.to.bricks.settings.f3b154"))
 	_display_back.pressed.connect(_show_page.bind("settings"))
 
 func _build_control_options() -> void:
 	_control_rows = _rows(_content)
-	_mouse_slider = _setting(_control_rows, "鼠标灵敏度", _mouse_sensitivity, 5.0, MOUSE_MIN, MOUSE_MAX, false)
+	_mouse_slider = _setting(_control_rows, Locale.tr_key("settings.mouse.sensitivity.dbc9d6"), _mouse_sensitivity, 5.0, MOUSE_MIN, MOUSE_MAX, false)
 	_mouse_slider.value_changed.connect(_update_mouse)
-	_reset_mouse = _button(_control_rows, "恢复默认 100%")
+	_reset_mouse = _button(_control_rows, Locale.tr_key("settings.restore.to.default.100.a7fa2e"))
 	_reset_mouse.pressed.connect(func() -> void: _mouse_slider.value = 100.0)
-	_control_back = _button(_control_rows, "返回设置")
+	_control_back = _button(_control_rows, Locale.tr_key("settings.go.to.bricks.settings.f3b154"))
 	_control_back.pressed.connect(_show_page.bind("settings"))
 	_bind_focus_cycle([_mouse_slider, _reset_mouse, _control_back])
+
+func _build_language_setting() -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	_settings_rows.add_child(row)
+	_language_caption = _label(row, "", 17, PAPER)
+	_language_caption.custom_minimum_size.x = 108
+	_language_options = OptionButton.new()
+	_language_options.custom_minimum_size.y = 36
+	_language_options.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_language_options.add_theme_font_override("font", _font)
+	_language_options.add_theme_font_size_override("font_size", 16)
+	row.add_child(_language_options)
+	_language_options.item_selected.connect(_select_language)
+	_settings_focus.append(_language_options)
+	_refresh_language_setting()
+
+func _select_language(index: int) -> void:
+	if index >= 0 and index < GameLocale.SUPPORTED.size():
+		Locale.set_locale(GameLocale.SUPPORTED[index])
+
+func _refresh_language_setting(_code := "") -> void:
+	if _language_options == null:
+		return
+	_language_caption.text = Locale.tr_key("settings.language")
+	_language_options.clear()
+	_language_options.add_item(Locale.tr_key("settings.language.enUS"))
+	_language_options.add_item(Locale.tr_key("settings.language.jaJP"))
+	var selected := GameLocale.SUPPORTED.find(Locale.current())
+	_language_options.select(maxi(0, selected))
+	_language_options.accessibility_name = _language_caption.text
 
 func _build_binding_options() -> void:
 	_binding_page = _rows(_content)
@@ -498,18 +537,18 @@ func _build_binding_options() -> void:
 	var focus: Array[Control] = []
 	for action in KeyBindingsScript.ACTIONS:
 		if action == &"move_up":
-			_label(_binding_rows, "移动", 13, MINT)
+			_label(_binding_rows, Locale.tr_key("settings.move.591f3a"), 13, MINT)
 		elif action == &"interact":
-			_label(_binding_rows, "交互与装备", 13, MINT)
+			_label(_binding_rows, Locale.tr_key("settings.interaction.and.equipment.af7929"), 13, MINT)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
 		_binding_rows.add_child(row)
-		var caption := _label(row, KeyBindingsScript.TITLES[action], 17, PAPER)
+		var caption := _label(row, KeyBindingsScript.title(action), 17, PAPER)
 		caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		var key := _button(row, "")
 		key.custom_minimum_size = Vector2(106, 38)
-		key.accessibility_name = KeyBindingsScript.TITLES[action]
+		key.accessibility_name = KeyBindingsScript.title(action)
 		key.tooltip_text = str(BINDING_HELP.get(action, ""))
 		key.pressed.connect(_begin_binding_capture.bind(action))
 		_binding_buttons[action] = key
@@ -517,10 +556,10 @@ func _build_binding_options() -> void:
 	_binding_footer = HBoxContainer.new()
 	_binding_footer.add_theme_constant_override("separation", 8)
 	_binding_page.add_child(_binding_footer)
-	_binding_reset = _button(_binding_footer, "恢复默认")
+	_binding_reset = _button(_binding_footer, Locale.tr_key("settings.kembalikan.ke.default.a19193"))
 	_binding_reset.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_binding_reset.pressed.connect(_show_page.bind("binding_reset"))
-	_binding_back = _button(_binding_footer, "返回设置")
+	_binding_back = _button(_binding_footer, Locale.tr_key("settings.go.to.bricks.settings.f3b154"))
 	_binding_back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_binding_back.pressed.connect(_show_page.bind("settings"))
 	focus.append_array([_binding_reset, _binding_back])
@@ -531,7 +570,7 @@ func _sync_binding_rows() -> void:
 	for action in KeyBindingsScript.ACTIONS:
 		var button: Button = _binding_buttons[action]
 		button.text = _bindings.label(action)
-		button.accessibility_description = "当前键位 %s" % button.text
+		button.accessibility_description = Locale.tr_key("settings.current.key.binding.274ccb") % button.text
 		if not button.tooltip_text.is_empty():
 			button.accessibility_description += "。" + button.tooltip_text
 
@@ -557,12 +596,12 @@ func _propose_key(event: InputEventKey) -> void:
 		_refresh_binding_capture()
 		return
 	if key == _bindings.key_for(_binding_action):
-		_return_to_bindings("已保留当前键位。")
+		_return_to_bindings(Locale.tr_key("settings.the.current.key.binding.has.been.reserved.35ea16"))
 		return
 	var other := _bindings.conflict_for(_binding_action, key)
 	if other != &"":
 		if not _bindings.blocked_reason(other, _bindings.key_for(_binding_action)).is_empty():
-			_binding_issue = "「%s」已用于%s。请先更改该动作的键位。" % [KeyBindingsScript.key_label(key), KeyBindingsScript.TITLES[other]]
+			_binding_issue = Locale.tr_key("settings.is.already.used.for.please.change.the.key.b6d96e") % [KeyBindingsScript.key_label(key), KeyBindingsScript.title(other)]
 			_refresh_binding_capture()
 			return
 		_binding_conflict_key = key
@@ -570,12 +609,12 @@ func _propose_key(event: InputEventKey) -> void:
 		_show_page("binding_swap")
 		return
 	if _bindings.bind(_binding_action, key):
-		_finish_binding_change("%s已改用 %s。" % [KeyBindingsScript.TITLES[_binding_action], _bindings.label(_binding_action)])
+		_finish_binding_change(Locale.tr_key("settings.has.been.changed.to.dbd786") % [KeyBindingsScript.title(_binding_action), _bindings.label(_binding_action)])
 
 func _refresh_binding_capture() -> void:
 	var seconds := ceili(maxi(0, _binding_deadline - Time.get_ticks_msec()) / 1000.0)
-	var instruction := _binding_issue if not _binding_issue.is_empty() else "按下新键，Esc 取消。"
-	var caption := "%s · 当前 %s\n%s  %d 秒" % [KeyBindingsScript.TITLES[_binding_action], _bindings.label(_binding_action), instruction, seconds]
+	var instruction := _binding_issue if not _binding_issue.is_empty() else Locale.tr_key("settings.press.the.new.key.esc.to.cancel.f9a58b")
+	var caption := Locale.tr_key("settings.current.seconds.9ef82c") % [KeyBindingsScript.title(_binding_action), _bindings.label(_binding_action), instruction, seconds]
 	if _detail.text != caption:
 		_detail.text = caption
 
@@ -583,7 +622,7 @@ func _finish_binding_change(message: String) -> void:
 	_save_timer.stop()
 	var saved := _save_settings() == OK
 	bindings_changed.emit()
-	_return_to_bindings(message if saved else "%s 本次已应用，保存失败。" % message)
+	_return_to_bindings(message if saved else Locale.tr_key("settings.applied.this.time.saving.failed.745d2d") % message)
 
 func _return_to_bindings(message: String) -> void:
 	set_process(false)
@@ -595,7 +634,7 @@ func _return_to_bindings(message: String) -> void:
 
 func _on_binding_focus_lost() -> void:
 	if visible and _page in BINDING_DIALOGS:
-		_return_to_bindings("窗口失焦，已取消更改。")
+		_return_to_bindings(Locale.tr_key("settings.window.lost.focus.changes.canceled.a4b713"))
 
 func _refresh_keyboard_layout() -> void:
 	var layout := KeyBindingsScript.layout_index()
@@ -606,7 +645,7 @@ func _refresh_keyboard_layout() -> void:
 
 func _sync_display_options() -> void:
 	var mode := _display_trial.current_mode()
-	_display_current.text = "当前模式 · %s" % ("窗口" if mode == Window.MODE_WINDOWED else "全屏（无边框）")
+	_display_current.text = Locale.tr_key("settings.current.mode.27ef09") % (Locale.tr_key("settings.window.a70a15") if mode == Window.MODE_WINDOWED else Locale.tr_key("settings.full.screen.borderless.96029b"))
 	_display_modes.select(_display_modes.get_item_index(mode))
 	_refresh_display_apply()
 
@@ -629,7 +668,7 @@ func _begin_display_trial(mode: Window.Mode) -> bool:
 func _process(_delta: float) -> void:
 	if _page == "binding_capture":
 		if Time.get_ticks_msec() >= _binding_deadline:
-			_return_to_bindings("等待按键已到时。")
+			_return_to_bindings(Locale.tr_key("settings.waiting.for.the.button.to.time.out.7af170"))
 		else:
 			_refresh_binding_capture()
 	elif _display_trial.remaining_ms(Time.get_ticks_msec()) == 0:
@@ -639,7 +678,7 @@ func _process(_delta: float) -> void:
 
 func _refresh_display_trial() -> void:
 	var seconds := ceili(_display_trial.remaining_ms(Time.get_ticks_msec()) / 1000.0)
-	var caption := "%d 秒后自动恢复原显示模式。" % seconds
+	var caption := Locale.tr_key("settings.the.original.display.mode.will.be.automati.c42de3") % seconds
 	if _detail.text != caption:
 		_detail.text = caption
 
@@ -652,12 +691,12 @@ func _finish_display_trial(keep: bool, timed_out := false) -> void:
 		_saved_window_bounds = _display_trial.windowed_bounds()
 		_save_timer.stop()
 		if _save_settings() == OK:
-			_display_feedback = "已保留显示模式。"
+			_display_feedback = Locale.tr_key("settings.display.mode.retained.56d305")
 		else:
-			_display_feedback = "本次显示模式已保留，无法保存到下次启动。"
+			_display_feedback = Locale.tr_key("settings.this.display.mode.has.been.reserved.and.ca.f180ac")
 	else:
 		_display_trial.cancel()
-		_display_feedback = "试用已到时。已恢复原显示模式。" if timed_out else "已恢复原显示模式。"
+		_display_feedback = Locale.tr_key("settings.the.trial.period.has.ended.the.original.di.0a1eb4") if timed_out else Locale.tr_key("settings.the.original.display.mode.has.been.restore.0a9975")
 	var return_page := _trial_return_page
 	_trial_return_page = ""
 	if return_page.is_empty():

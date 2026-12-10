@@ -77,8 +77,8 @@ func advance(delta: float) -> bool:
 
 func _pose_for(weapon: String) -> Array:
 	match weapon:
-		"knife", "pistol", "activity_medic_heal_pistol": return SIDEARM
-		"activity_engineer_hammer": return HAMMER
+		"pistol", "activity_medic_heal_pistol", "activity_engineer_builder": return SIDEARM
+		"hammer": return HAMMER
 	return LONG_GUN
 
 

@@ -1,5 +1,6 @@
 # Windows project build and local runtime output
 /win/server/target/
+/win/server/target-gnu/
 /win/tools/godot/
 /win/client/.godot/
 /win/client/build/
@@ -13,3 +14,11 @@
 *.log
 .DS_Store
 
+
+# Leader 03 rebuild: raw AI generations and high-poly bake sources (100+ MB each).
+/win/records/leader03/phase2/*.glb
+/source/leader03/highpoly/
+win/run/neon-street-block/sketch_roads.blend 
+win/run/neon-street-block/sketch_roads.blend1 
+win/run/forest-scene/forest_scene.blend 
+win/run/forest-scene/forest_scene.blend1 

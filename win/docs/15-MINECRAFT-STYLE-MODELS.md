@@ -1,44 +1,44 @@
-# 方块风格角色与活动怪物表现层改造
+# The rectangular role of squares and the behavior of live monsters.
 
-日期：2026-11-23。
+Date: 2026-11-23.
 
-## 已确认边界
+## Boundary confirmed
 
-- 只替换玩家和活动怪物的视觉模型与表现动画。
-- 不改地图、商店、建筑、武器、移动碰撞、移动数值、服务端活动逻辑或协议。
-- 不打包 Mojang/Minecraft 的原版模型、纹理或其他资产；本项目采用原创方块风格模型。
+- Only visual models and performance animations of players and live monsters are replaced.
+- No changes to maps, shops, buildings, weapons, mobile collisions, moving values, service-end logic or protocols.
+- The original Mojang/Minecraft model, texture or other assets are not packaged; the original block style model is used for this project.
 
-## 映射
+## Map
 
-| 现有活动类型 | 新的表现模型 |
+|Type of existing activity|New expression model|
 | --- | --- |
-| 玩家 | 原创方块人物（蓝、红、黄服饰变体） |
-| `flying` | 黑紫色方块飞龙风格怪物 |
-| `heavy` | 红眼方块蜘蛛风格怪物 |
-| `dog` | 方块羊风格怪物 |
+|Player|Original square characters (blue, red, yellow)|
+| `flying` |Black and purple square flying dragon monster.|
+| `heavy` |A spider-like monster with red eyes.|
+| `dog` |Frozen sheep-style monster.|
 
-实现位于 `client/presentation/minecraft_style_models.gd`。该工厂返回的模型动画名称保持为 `idle`、`run`、`climb`，因此复用现有 `TemporaryView` 的动画调度；第一人称会隐藏本地 `VoxelHead`，避免模型遮挡相机。
+`client/presentation/minecraft_style_models.gd`. The model animation name returned from the plant was maintained as`idle`, ZXXQPH2QXZ, ZXXQPH3QXZ, thus reverting to the animation schedule of the existing ZXXQPH4QXZ; the first person stated that the local ZXXQPH5QXZ would be hidden to avoid the model mask camera.
 
-## 验证
+## Authentication
 
-- `tests/check_minecraft_style_models.gd`：角色部件、三套动画、第一人称头部隐藏及三类怪物动画。
-- `tests/check_first_person_head.gd`：原骨骼模型和新的方块模型两种第一人称路径。
-- Godot Windows Desktop 导出：`build/pixelgame-client-minecraft-style-check.exe`。
+- `tests/check_minecraft_style_models.gd`: Role parts, three sets of animations, first person's head hidden and three types of monster animation.
+- `tests/check_first_person_head.gd`: Two first-person paths of the original bone model and the new square model.
+- Godot Windows Desktop Export:`build/pixelgame-client-minecraft-style-check.exe`.
 
-## 本地开发人机
+## Local development machine
 
-- `PixelGameServer.exe` 启动的固定开发会话传入四个等级 3 的人机名额。
-- 一名真人进入时，既有名额规则自动保留三名人机；真人增加时自动减少，最后一名真人离开时自动清空人机。
-- 人机使用中性默认方块人物；本地玩家仍使用在大厅选择的方块人物皮肤。
+- `PixelGameServer.exe`started a fixed development session into a four-grade 3 human slot.
+- When a real person enters, the established quota rule automatically retains the three machines; when a real person increases, it automatically decreases, and when the last real person leaves, the automatic empty machine.
+- The machine uses neutral default square characters; local players still use the skin of the square characters selected in the lobby.
 
-## 第一与第三人称
+## First and Third
 
-- 对局中捕获鼠标后，通过 F5 在第一人称与第三人称肩后镜头之间切换。
-- 第一人称使用随渲染镜头移动的独立方块手臂。第三人称使用角色模型的右手挂点，模型朝视线方向平滑转动，后退时保持面向视线。
-- 镜头切换沿用现有瞄准摄像机。第三人称把同一瞄准目标投影到屏幕准星上，并在接近地形或障碍物时缩短跟随距离。
-- 参考 OpenFPS 的摄像机空间持物、GDQuest 第三人称控制器的平滑模型转向。使用本项目的角色、武器及动画资源。
-- `tests/check_player_presentation.gd` 检查手部入镜、挂点切换、瞄准摄像机姿态、平滑转向、倒退和待机复位。
+- After the mouse is captured in the match, switch by F5 between the first name and the rear lens of the third person.
+- The first person is said to use separate arms of squares that move with the rendering lens. The third person states that the right hand hanger using the role model, the model moves smoothly in the direction of the sight, and backslides remain oriented.
+- The camera switches to the existing target camera. The third person claimed to project the same target on the screen to the star and to reduce the following distance when approaching the terrain or barrier.
+- Reference is made to OpenFPS' camera space holdings, GDQuest's third person's smooth model shift. Using the role, weapons and animation resources of the project.
+- `tests/check_player_presentation.gd`examines hand entry, tie point switching, targeting camera postures, smooth rotation, regression and standby.
 
-## 免费资源调研
+## Free resource research
 
-没有把第三方模型文件并入仓库。后续如需由美术替换为外部资产，应优先选 CC0，并在导入前保存原始许可证：Kenney Blocky Characters（CC0、带动画）和 Quaternius Farm Animal Pack（CC0、带羊及动画）均可作为参考或制作基础。
+No third-party model files were incorporated into the warehouse. Follow-up actions that require the replacement of fine arts with external assets should be preferred to CC0 and the original licences should be kept prior to import: Kenny Blocky Characters (CC0, drive) and Quaternius Farm Animal Pack (CC0, sheep and animation) may serve as reference or basis for production.

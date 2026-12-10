@@ -1,0 +1,485 @@
+{
+  "arena": {
+    "size": 300,
+    "x": 4850,
+    "y": 4850
+  },
+  "block_m": 2,
+  "bridges": [
+    {
+      "dx": -0.891786,
+      "dy": 0.452457,
+      "length": 32.77,
+      "river": "A",
+      "width": 6.0,
+      "x": 3305.28,
+      "y": 3852.88
+    },
+    {
+      "dx": -0.999233,
+      "dy": -0.039153,
+      "length": 39.64,
+      "river": "A",
+      "width": 6.0,
+      "x": 3481.33,
+      "y": 4432.7
+    },
+    {
+      "dx": -0.999372,
+      "dy": 0.035448,
+      "length": 46.51,
+      "river": "A",
+      "width": 6.0,
+      "x": 3471.52,
+      "y": 5033.59
+    },
+    {
+      "dx": -0.957376,
+      "dy": 0.288846,
+      "length": 32.81,
+      "river": "B",
+      "width": 6.0,
+      "x": 7306.49,
+      "y": 6232.62
+    },
+    {
+      "dx": -0.893132,
+      "dy": 0.449795,
+      "length": 41.62,
+      "river": "B",
+      "width": 6.0,
+      "x": 7506.03,
+      "y": 6994.65
+    },
+    {
+      "dx": -0.365022,
+      "dy": -0.930999,
+      "length": 33.87,
+      "river": "C",
+      "width": 6.0,
+      "x": 3763.4,
+      "y": 8257.86
+    },
+    {
+      "dx": -0.573845,
+      "dy": -0.818964,
+      "length": 42.29,
+      "river": "C",
+      "width": 6.0,
+      "x": 3199.75,
+      "y": 8505.6
+    },
+    {
+      "dx": -0.974008,
+      "dy": 0.226513,
+      "length": 104.29,
+      "sea": true,
+      "width": 8.0,
+      "x": 5842.0,
+      "y": 4873.0
+    },
+    {
+      "dx": 0.95107,
+      "dy": 0.308977,
+      "length": 430.27,
+      "sea": true,
+      "width": 8.0,
+      "x": 4040.0,
+      "y": 4863.0
+    },
+    {
+      "dx": 0.982267,
+      "dy": -0.187487,
+      "length": 506.7,
+      "sea": true,
+      "width": 8.0,
+      "x": 2350.0,
+      "y": 6091.0
+    }
+  ],
+  "building_count": 1146,
+  "cities": [
+    {
+      "base": 120.0,
+      "buildings": 34,
+      "id": "sky",
+      "name": "Skyreach",
+      "r": 110.0,
+      "style": "sky",
+      "x": 5000,
+      "y": 6450
+    },
+    {
+      "base": 42.0,
+      "buildings": 34,
+      "id": "terrace",
+      "name": "Red Lantern Terraces",
+      "r": 95,
+      "style": "terrace",
+      "x": 2380,
+      "y": 2340
+    },
+    {
+      "base": 72.0,
+      "buildings": 12,
+      "id": "observatory",
+      "name": "Starwatch",
+      "r": 60,
+      "style": "observatory",
+      "x": 7340,
+      "y": 4272
+    },
+    {
+      "base": 0.0,
+      "buildings": 224,
+      "id": "core",
+      "name": "Neon Core",
+      "r": 300,
+      "style": "neon_core",
+      "x": 3660,
+      "y": 7716
+    },
+    {
+      "base": 0.0,
+      "buildings": 167,
+      "id": "harbor",
+      "name": "Saltwind Harbor",
+      "r": 230,
+      "style": "harbor",
+      "x": 1596,
+      "y": 4516
+    },
+    {
+      "base": 0.0,
+      "buildings": 190,
+      "id": "river",
+      "name": "Lantern Quay",
+      "r": 210,
+      "style": "riverside",
+      "x": 7148,
+      "y": 7012
+    },
+    {
+      "base": 0.0,
+      "buildings": 111,
+      "id": "works",
+      "name": "Ironworks",
+      "r": 250,
+      "style": "industrial",
+      "x": 5348,
+      "y": 1612
+    },
+    {
+      "base": 0.0,
+      "buildings": 112,
+      "id": "oldtown",
+      "name": "Old Ferrow",
+      "r": 200,
+      "style": "old_town",
+      "x": 5092,
+      "y": 8708
+    },
+    {
+      "base": 0.0,
+      "buildings": 69,
+      "id": "ruins",
+      "name": "Ashfall Ruins",
+      "r": 160,
+      "style": "ruins",
+      "x": 1492,
+      "y": 6292
+    },
+    {
+      "base": 0.0,
+      "buildings": 17,
+      "id": "hamlet_a",
+      "name": "Millbrook",
+      "r": 90,
+      "style": "village",
+      "x": 4396,
+      "y": 4908
+    },
+    {
+      "base": 0.0,
+      "buildings": 13,
+      "id": "hamlet_b",
+      "name": "Reedhollow",
+      "r": 80,
+      "style": "village",
+      "x": 8188,
+      "y": 5220
+    },
+    {
+      "base": 0.0,
+      "buildings": 13,
+      "id": "hamlet_c",
+      "name": "Pinecross",
+      "r": 80,
+      "style": "village",
+      "x": 2436,
+      "y": 1620
+    },
+    {
+      "base": 0.0,
+      "buildings": 36,
+      "id": "gate",
+      "name": "Neon Gate",
+      "r": 240,
+      "style": "outpost",
+      "x": 5000,
+      "y": 5000
+    }
+  ],
+  "codes": {
+    "brick": 3,
+    "crate": 7,
+    "grass": 4,
+    "ground": 0,
+    "iron": 6,
+    "tree": 5,
+    "wall": 1,
+    "water": 2
+  },
+  "decor_count": 3985,
+  "files": {
+    "cities.json": {
+      "bytes": 125131,
+      "sha256": "251b0384248c95108221f0e54c3f2f9a2256dfab59479ac2791164a09b0e201d"
+    },
+    "decor.bin": {
+      "bytes": 79712,
+      "sha256": "88b292289ee67c23d96e2678842c811a7f4d60ece0489cd7715ccc5960ef0f29"
+    },
+    "forest.bin": {
+      "bytes": 12,
+      "sha256": "752d48054053cd58109f1e185692ff682373ba29c5099b691a6441d98527c500"
+    },
+    "ground.bin": {
+      "bytes": 12510014,
+      "sha256": "faafb5eeb21ceee06077912848e666eb47f17e51bdffd5efd96465e27ab5da9f"
+    },
+    "heights.bin": {
+      "bytes": 12510014,
+      "sha256": "5ab017380f2cf947fc0f124fd14f5959580e2af619894363895222851006a4b7"
+    },
+    "roads.png": {
+      "bytes": 93585,
+      "sha256": "87e9aaef0864ee3936425da23343f74889ac7a1d7bc27a6c7d3ee4ee43c89cdf"
+    },
+    "surface.png": {
+      "bytes": 251172,
+      "sha256": "bdf387000b7b2e8de2d45ad762fa666bf02a029383c2c7143fbdcd4c9fd945f3"
+    },
+    "tiles.png": {
+      "bytes": 386731,
+      "sha256": "84744e0ea10fb2dd5fbe1aec4dbb5715c0515aed779939479cce28af963c63a8"
+    }
+  },
+  "flat_share": 0.0258,
+  "forests": {
+    "cells": 2614853,
+    "share_of_land": 0.3,
+    "share_of_map": 0.1046
+  },
+  "format": 1,
+  "ground_max_m": 97.0,
+  "ground_quantum_m": 0.01,
+  "height": 10000,
+  "height_grid_m": 4,
+  "height_points": 2501,
+  "height_quantum_m": 0.1,
+  "id": "world_flat10k",
+  "lift": {
+    "bottom": [
+      5000.0,
+      6325.0
+    ],
+    "height": 120.0,
+    "top": [
+      5000.0,
+      6342.5
+    ]
+  },
+  "outcrop_count": 1100,
+  "problems": [],
+  "reachable_fraction": 0.999,
+  "resource_counts": {
+    "brick": 1777,
+    "crate": 1093,
+    "grass": 2805,
+    "iron": 1110,
+    "tree": 5547
+  },
+  "shops": [
+    {
+      "size": 22,
+      "x": 4930,
+      "y": 4938
+    },
+    {
+      "size": 22,
+      "x": 5046,
+      "y": 4934
+    }
+  ],
+  "spawn": [
+    5000,
+    5000
+  ],
+  "spawn_resources": [
+    {
+      "distance_m": 14.5,
+      "tiles": [
+        [
+          5000,
+          5014
+        ],
+        [
+          5001,
+          5014
+        ],
+        [
+          5002,
+          5014
+        ],
+        [
+          5000,
+          5015
+        ],
+        [
+          5001,
+          5015
+        ],
+        [
+          5002,
+          5015
+        ]
+      ],
+      "type": "brick"
+    },
+    {
+      "distance_m": 12.8,
+      "tiles": [
+        [
+          4987,
+          5004
+        ],
+        [
+          4988,
+          5004
+        ],
+        [
+          4989,
+          5004
+        ],
+        [
+          4987,
+          5005
+        ],
+        [
+          4988,
+          5005
+        ],
+        [
+          4989,
+          5005
+        ]
+      ],
+      "type": "grass"
+    },
+    {
+      "distance_m": 12.6,
+      "tiles": [
+        [
+          4992,
+          4989
+        ],
+        [
+          4993,
+          4989
+        ],
+        [
+          4994,
+          4989
+        ],
+        [
+          4992,
+          4990
+        ],
+        [
+          4993,
+          4990
+        ],
+        [
+          4994,
+          4990
+        ]
+      ],
+      "type": "tree"
+    },
+    {
+      "distance_m": 13.8,
+      "tiles": [
+        [
+          5008,
+          4989
+        ],
+        [
+          5009,
+          4989
+        ],
+        [
+          5010,
+          4989
+        ],
+        [
+          5008,
+          4990
+        ],
+        [
+          5009,
+          4990
+        ],
+        [
+          5010,
+          4990
+        ]
+      ],
+      "type": "iron"
+    },
+    {
+      "distance_m": 14.7,
+      "tiles": [
+        [
+          5013,
+          5004
+        ],
+        [
+          5014,
+          5004
+        ],
+        [
+          5015,
+          5004
+        ],
+        [
+          5013,
+          5005
+        ],
+        [
+          5014,
+          5005
+        ],
+        [
+          5015,
+          5005
+        ]
+      ],
+      "type": "crate"
+    }
+  ],
+  "tile_m": 1.0,
+  "water_level_m": -0.6,
+  "width": 10000,
+  "world_hash": "fc199316d6d4c7b03d5d36127f7fbe47f71acb022a07ce9614918c864ea2ee19"
+}

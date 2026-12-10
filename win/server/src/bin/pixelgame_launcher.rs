@@ -12,7 +12,7 @@ const WORLD_ID: &str = "map_20260731_121503";
 fn main() {
     let check_only = env::args().skip(1).any(|arg| arg == "--check");
     if let Err(error) = launch_client(check_only) {
-        show_error(&format!("无法启动游戏客户端。\n\n{error}"));
+        show_error(&format!("Could not start the game client.\n\n{error}"));
         std::process::exit(1);
     }
 }
@@ -24,13 +24,18 @@ fn launch_client(check_only: bool) -> Result<(), String> {
     let root = install_root()?;
     let client = root.join("client/build/pixelgame-client-current-player.exe");
     if !client.is_file() {
-        return Err("缺少客户端文件 client/build/pixelgame-client-current-player.exe。".into());
+        return Err(
+            "Missing client file: client/build/pixelgame-client-current-player.exe.".into(),
+        );
     }
     if check_only {
         return Ok(());
     }
     if !port_is_open() {
-        return Err("本地服务未运行。请先启动 PixelGameServer.exe，再启动本程序。".into());
+        return Err(
+            "The local server is not running. Start PixelGameServer.exe before this launcher."
+                .into(),
+        );
     }
     Command::new(&client)
         .current_dir(&root)
@@ -39,15 +44,16 @@ fn launch_client(check_only: bool) -> Result<(), String> {
         .env("PIXELGAME_DEV_KEY", "slice-alpha")
         .env("PIXELGAME_WORLD", WORLD_ID)
         .spawn()
-        .map_err(|error| format!("无法打开游戏客户端：{error}"))?;
+        .map_err(|error| format!("Could not open the game client: {error}"))?;
     Ok(())
 }
 
 fn install_root() -> Result<PathBuf, String> {
-    let exe = env::current_exe().map_err(|error| format!("无法定位启动器：{error}"))?;
+    let exe =
+        env::current_exe().map_err(|error| format!("Could not locate the launcher: {error}"))?;
     exe.parent()
         .map(|path| path.to_path_buf())
-        .ok_or("启动器没有父目录".into())
+        .ok_or("The launcher does not have a parent directory.".into())
 }
 
 fn port_is_open() -> bool {

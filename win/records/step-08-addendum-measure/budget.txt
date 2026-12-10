@@ -1,10 +1,10 @@
-步骤 08 追加测量预算
-写下时间：测量开始之前。
-构建：win/server/target/release 的 dev-server.exe 与 load-client.exe。debug 数字不能充当这次的结果。
-地图：assets/maps/map_20260731_121503.png，边长 100。worldId 与文件名相同。不传 --roster，Bot 关闭。
-落后线：某一拍的 tick 或带发布的循环超过 16666666 纳秒记一次落后。这是 60Hz 的一步。
-速率线：完成 tick 数小于墙钟秒数乘 50，这一档标失败。没有把 60 写成已经达到。
-计划时长：空房 5 秒；移动 100、200、500 各 20 秒；100 人攻击 20 秒；20 人重连 8 秒；10 个慢读客户端 10 秒；20 人移动 120 秒。
-内存：每 2 秒读一次进程 WorkingSet64，记录最小和最大。单次读数不算峰值。
-120 秒那次的日志预算：replay.log 小于 33554432 字节。超过则这一项失败。
-120 秒不能证明长期稳定。连接数、入场人数、存活人数分开写。
+Step 08 addendum measurement budget
+Written before measurement started.
+Build: dev-server.exe and load-client.exe from win/server/target/release. Debug numbers cannot stand in for this run.
+Map: assets/maps/map_20260731_121503.png, side length 100. worldId matches the file name. --roster is not passed. Bots are off.
+Behind line: one behind count when a tick, or a loop that includes publish, exceeds 16666666 nanoseconds. That is one 60 Hz step.
+Rate line: a tier fails when completed ticks are fewer than wall-clock seconds times 50. 60 was not written down as already achieved.
+Planned durations: empty room 5 seconds; movement at 100, 200, and 500 for 20 seconds each; 100-player attack for 20 seconds; 20-player reconnect for 8 seconds; 10 slow-read clients for 10 seconds; 20-player movement for 120 seconds.
+Memory: read the process WorkingSet64 every 2 seconds and record the minimum and maximum. A single reading is not a peak.
+Log budget for the 120-second run: replay.log smaller than 33554432 bytes. Exceeding that fails this item.
+120 seconds cannot prove long-term stability. Connection count, players who entered, and players still alive are written separately.

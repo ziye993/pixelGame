@@ -33,9 +33,9 @@ func _run() -> void:
 		var body_height := menu._settings_rows.get_combined_minimum_size().y
 		_check(safe.encloses(card) and card.encloses(return_button), "Settings or Return clipped at %s." % bounds)
 		_check((menu._settings_scroll.size.y < body_height) == (bounds.y == 320), "Settings scroll budget incorrect at %s." % bounds)
-		_check(menu._settings_back.find_next_valid_focus() == menu._volume_slider
-			and menu._volume_slider.find_prev_valid_focus() == menu._settings_back
-			and menu._volume_slider.find_valid_focus_neighbor(SIDE_TOP) == menu._settings_back,
+		_check(menu._settings_back.find_next_valid_focus() == menu._settings_focus[0]
+			and menu._settings_focus[0].find_prev_valid_focus() == menu._settings_back
+			and menu._settings_focus[0].find_valid_focus_neighbor(SIDE_TOP) == menu._settings_back,
 			"Keyboard traversal left Settings at %s." % bounds)
 
 	var pinned_button := menu._settings_back.global_position

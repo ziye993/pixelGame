@@ -1,6 +1,6 @@
-步骤 05：Godot 客户端基础
+Step 05: Godot Client Foundation
 
-开发：在 win/client 建立 Godot 4 工程并导出 Windows x64；拆分连接、协议、输入、预测、插值、3D、音效、UI 和配置模块。
-实现俯视镜头及二维到三维坐标映射；临时素材明确标记，不擅自决定最终风格。
-约束：不嵌入浏览器；客户端预测服从服务端校正，不裁决伤害、掉落、经济；本步不接 Steam。
-验收：Windows 程序启动 3D 场景，连接开发服务器并显示权威坐标。
+Development: Create a Godot 4 project under win/client and export it for Windows x64. Separate connection, protocol, input, prediction, interpolation, 3D, audio, UI, and configuration modules.
+Implement a top-down camera and two-dimensional-to-three-dimensional coordinate mapping. Clearly label temporary assets and do not choose the final visual style without authorization.
+Constraints: Do not embed a browser. Client prediction is subject to server correction and does not adjudicate damage, drops, or the economy. Do not integrate Steam in this step.
+Acceptance: The Windows application starts a 3D scene, connects to the development server, and displays authoritative coordinates.

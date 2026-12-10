@@ -1,16 +1,16 @@
-# PixDog 第五批战场 HUD 验收
+# PixDog 5th Series HUD Receiving and Inspection
 
-2026-12-01 · Windows 开发构建 · 地图 `map_20260731_121503`
+2026-12-01 Windows Development Build`map_20260731_121503`
 
-## 本批改动
+## Change in instalment
 
-- **准星与交互（PD-HUD-010、PD-HUD-015）。** 枪械、近战、炮台与交互使用容易区分的轮廓，医疗瞄准用独立配色。空弹匣、换弹和真实操作受限分别有标记。准星使用原瞄准投影及普通／重击标记，菜单、背包、建造轮盘和自由观察期间收起准星。打开装备箱、拆补给、施工和炮台提示使用对应按键标记，遇到占用或缺少补给显示原因。 [交互准星](pixdog-quality/evidence/wave-5/fixture-interact-reticle.png) · [换弹准星](pixdog-quality/evidence/wave-5/fixture-reload-reticle.png) · [按键提示](pixdog-quality/evidence/wave-5/fixture-world-action.png)
-- **实体血条（PD-HUD-009）。** 活动受伤实体按实际准星位置、当前选择和距离排序，单帧最多绘制 7 条，最多对 18 个候选检查遮挡。躯干或条的锚点被墙体等现有场景遮挡时剔除，近邻条留出间距，伤害数字避让同一套投影矩形。伤后尾条停留约 75 ms，再用 240 ms 收缩。常规跟随镜头以左下角生命 HUD 显示本机血量。 [血条专项](../client/tests/check_health_bar_layout.gd) · [960×540 样本](pixdog-quality/evidence/wave-5/fixture-health-bars-960.png) · [1440×810 样本](pixdog-quality/evidence/wave-5/fixture-health-bars-1440.png)
-- **罗盘与导航（PD-HUD-011）。** 减少罗盘数字密度，跨 359°／0° 平滑过渡。活动飞船有可用锚点且在屏外时显示方位与距离，距飞船 3 格内收起。移除开发演示飞行怪的大字号标记。 [屏外飞船样本](pixdog-quality/evidence/wave-5/fixture-ship-direction.png) · [后方飞船样本](pixdog-quality/evidence/wave-5/fixture-ship-behind.png)
+- **Superstar and interactivity (PD-HUD-010, PD-HUD-015). ** Guns, close combat, cannons and cross-use easily distinguishable contour, medical targeting with independent colours. The blank magazines, the switch and the real operations are marked respectively. The protostars use the original target projection and the normal/retribution mark, the menu, the backpack, the construction of the roulette and the collection of the protostar during the free observation. The opening of equipment boxes, the dismantling of supplies, construction and cannons suggests the use of key-based markings for reasons of occupation or lack of supply. [Pixdog-quality/vidence/wave-5/fixture-interact-reticle.png] [Pixdog-quality/vidence/wave-5/fixture-reload-retial.png] [keytips]
+- **Strategic blood stripes (PD-HUD-009). ** The active injured entity is sorted according to actual acoustic position, current selection and distance, with a single frame of up to 7 bars and a maximum of 18 candidate checks. The anchors of the torso or strips are removed from the existing scenes, such as the walls, leaving space close to the neighbour, and the number of injuries avoids the same projection rectangles. Post-injury tail stays about 75 ms, with 240 ms constricted. Regular follow-up to the camera shows the blood of the machine in the lower left corner of life HUD. [Specific blood strip] (../client/tests/check_health_bar_layout.gd) [960 x 540 samples] (pixdog-qualitity/vidence/wave-5/fixture-health-bars-960.png) [1440 x 810 samples] (pixdog-quality/vidence/wave-5/fixture-health-bars-1440.png)
+- **Roster and Navigation (PD-HUD-011). ** Reduced compass digital density, smooth transitions of 359°/0°. The active spacecraft has available anchors and displays a position and distance outside the screen and is collected within 3 g of the spacecraft. Removes the development of large font tags showing flying freaks. [Pixdog-quality/vidence/wave-5/fixture-ship-direction.png] [Pixdog-quality/evidence/wave-5/fixture-ship-beend.png)
 
-## 验证
+## Authentication
 
-- Godot 31 项、Rust 138 项和 Python 基础契约通过。500 条模拟候选的两档单机样本中，集中排列绘制 6 条，分散排列绘制 7 条。模拟投影耗时均值 0.96–0.98 ms，真实场景遮挡检测分项均值 0.78–0.80 ms。高并发实战帧率待测。 [HUD 接线测试](../client/tests/check_battle_hud_state.gd) · [罗盘回归](../client/tests/check_direction_hud.gd)
-- DevTools 实机验证肩后、第一人称、枪械切近战、装弹与暂停。最终构建有一次会话中断，从大厅选服重入后完成验证。屏外飞船标记与密集血条使用隔离 OpenGL 样本核对。 [枪械](pixdog-quality/evidence/wave-5/live-firearm.jpg) · [近战](pixdog-quality/evidence/wave-5/live-melee.jpg) · [换弹](pixdog-quality/evidence/wave-5/live-reload.jpg) · [最终版第一人称](pixdog-quality/evidence/wave-5/live-final-first-person.jpg) · [暂停](pixdog-quality/evidence/wave-5/live-pause.jpg)
+- Godot 31, Rust 138 and Python Basic Contracts were adopted. In the sample of 500 simulated candidates for two sets of single machines, six pieces were drawn centrally and seven articles were drawn in scattered order. Simulates the average projection time of 0.96 - 0.98 ms and the average of 0.78 - 0.80 ms for the actual scene mask detection subdivisions. A high and active framework is yet to be measured. [HUD connection testing] (../client/tests/check_battle_hud_state.gd) . [Royal regression] (../client/tests/check_direction_hud.gd)
+- DevTools confirmed shoulder, first person ' s name, close-to-gun, loaded and suspended. The final construction was interrupted once and validation was completed after the re-entry of selected uniforms from the lobby. Extra-screen markings are checked against the use of isolated OpenGL samples of blood bars. [Pixdog-quality/violence/wave-5/live-firearm.jpg] [Pixdog-quality/vidence/wave-5/live-melee.jpg] [Run-off] [pixdog-quality/violence/wave-5/live-reload.jpg)] [first person in the final version] [Pixdog-quality/vidence/wave-live-first-person.jpg] [Pixdeg-quality/evidence/live-final-first-person.jpg] [Pixdog-quality/evidence/wave-5/live-usepa.jpg]
 
-DevTools 固定客户端已更新，SHA-256 `5F6284C3E74128D8C6F3C36F0CAF0930CA3B0F1DF1387F0CD7980227FA3BBC29`。
+DevTools fixed client updated, SHA-256`5F6284C3E74128D8C6F3C36F0CAF0930CA3B0F1DF1387F0CD7980227FA3BBC29`.

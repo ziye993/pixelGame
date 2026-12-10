@@ -16,7 +16,7 @@ const FEEDBACK_PRIORITY := {
 	"hit": 1, "heavy_hit": 2, "blade_actor": 1, "blade_wood": 1, "blade_stone": 1, "blade_metal": 1,
 	"hammer_contact": 2, "construction_ready": 2, "recover": 3, "hurt": 4, "downed": 5,
 }
-const WEAPON_PRIORITY := {"dry": 2, "reload_start": 2, "reload_ready": 2}
+const WEAPON_PRIORITY := {"dry": 2, "reload_start": 2, "reload_ready": 2, "mag_out": 2, "mag_in": 2, "shell_insert": 2, "rack": 2}
 const INTERFACE_PRIORITY := {"menu_open": 1, "menu_confirm": 1, "resource_gain": 1, "switch_ready": 1, "ui_denied": 2, "transaction_ok": 2, "deploy_ready": 2, "activity_warning": 3, "activity_result": 3}
 # Duration, transient decay, body start/end frequency, noise gain, body gain.
 const SHAPES := {
@@ -25,8 +25,15 @@ const SHAPES := {
 	"laser_fire": [0.144, 58.0, 1080.0, 255.0, 0.35, 0.42],
 	"reload_start": [0.088, 72.0, 590.0, 280.0, 0.42, 0.16],
 	"reload_ready": [0.101, 76.0, 980.0, 430.0, 0.48, 0.23],
+	# Reload beats: a dull release clack, a hard seat with a ring, a short
+	# brass click per shell, and a two-tone metallic rack.
+	"mag_out": [0.085, 64.0, 420.0, 210.0, 0.50, 0.20],
+	"mag_in": [0.11, 90.0, 760.0, 320.0, 0.62, 0.30],
+	"shell_insert": [0.06, 110.0, 1350.0, 900.0, 0.40, 0.22],
+	"rack": [0.14, 58.0, 1150.0, 380.0, 0.55, 0.28],
 	"swing": [0.13, 26.0, 225.0, 105.0, 0.53, 0.19],
-	"knife_air": [0.103, 23.0, 940.0, 375.0, 0.57, 0.07],
+	# The build tool: a short rising electric chirp per supply pulse.
+	"build_pulse": [0.15, 30.0, 1400.0, 2100.0, 0.16, 0.30],
 	"hammer_air": [0.169, 15.0, 208.0, 81.0, 0.46, 0.21],
 	"blade_actor": [0.097, 47.0, 398.0, 122.0, 0.31, 0.31],
 	"blade_wood": [0.115, 83.0, 670.0, 302.0, 0.48, 0.25],
@@ -49,6 +56,9 @@ const SHAPES := {
 	"deploy_ready": [0.155, 46.0, 450.0, 760.0, 0.08, 0.34],
 	"activity_warning": [0.24, 22.0, 270.0, 520.0, 0.12, 0.5],
 	"activity_result": [0.29, 20.0, 360.0, 920.0, 0.09, 0.48],
+	"step": [0.075, 70.0, 140.0, 70.0, 0.55, 0.30],
+	"step_alt": [0.07, 76.0, 168.0, 82.0, 0.50, 0.28],
+	"land": [0.16, 30.0, 112.0, 44.0, 0.62, 0.55],
 }
 
 var _player: AudioStreamPlayer
@@ -56,6 +66,9 @@ var _weapon_voices: Array[AudioStreamPlayer] = []
 var _feedback_voices: Array[AudioStreamPlayer] = []
 var _interface_voices: Array[AudioStreamPlayer] = []
 var _world_voices: Array[AudioStreamPlayer3D] = []
+var _foot_voices: Array[AudioStreamPlayer] = []
+var _foot_side := false
+var _footstep_plays := 0
 var _combat_sounds: Dictionary = {}
 var _firearms: Dictionary = {}
 var _next_firearm_variant: Dictionary = {}
@@ -74,6 +87,9 @@ func build() -> void:
 	_weapon_voices = _build_voices(WEAPON_BUS, 6, WEAPON_GAIN)
 	_feedback_voices = _build_voices(IMPACT_BUS, 2, -8.0)
 	_interface_voices = _build_voices(INTERFACE_BUS, 2, -12.0)
+	_foot_voices = _build_voices(IMPACT_BUS, 2, -19.0)
+	for voice in _foot_voices:
+		voice.name = "Footstep" + voice.name
 	_player = _interface_voices[0]
 	for index in 4:
 		var voice := AudioStreamPlayer3D.new()
@@ -131,21 +147,23 @@ func play_combat(cue: String) -> void:
 	_combat_plays += 1
 
 func play_melee_motion(weapon_id: String) -> void:
-	if weapon_id not in ["knife", "activity_engineer_hammer"]:
+	if weapon_id != "hammer":
 		return
-	var cue := "hammer_air" if weapon_id == "activity_engineer_hammer" else "knife_air"
+	var cue := "hammer_air"
 	var now := _clock_ms()
 	if _can_play(cue, now, 90) and _play_cue(_weapon_voices, cue, 1, null, false):
 		_last_cue_time[cue] = now
 		_melee_motion_plays += 1
 
-func play_melee_contact(weapon_id: String, material: String) -> void:
-	if weapon_id not in ["knife", "activity_engineer_hammer"]:
+func play_melee_contact(weapon_id: String, _material: String) -> void:
+	if weapon_id != "hammer":
 		return
-	var cue := "hammer_contact" if weapon_id == "activity_engineer_hammer" else str({
-		"actor": "blade_actor", "wood": "blade_wood", "metal": "blade_metal",
-	}.get(material, "blade_stone"))
-	play_combat(cue)
+	play_combat("hammer_contact")
+
+func play_build_pulse() -> void:
+	var now := _clock_ms()
+	if _can_play("build_pulse", now, 200) and _play_cue(_weapon_voices, "build_pulse", 1, null, false):
+		_last_cue_time["build_pulse"] = now
 
 func play_firearm(weapon_id: String) -> void:
 	var now := _clock_ms()
@@ -218,7 +236,7 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 func stop_all() -> void:
-	for voice in _weapon_voices + _feedback_voices + _interface_voices:
+	for voice in _weapon_voices + _feedback_voices + _interface_voices + _foot_voices:
 		voice.stop()
 	for voice in _world_voices:
 		voice.stop()
@@ -302,7 +320,7 @@ func _make_combat_sound(cue: String) -> AudioStreamWAV:
 		var transient := low_noise * float(shape[4]) * exp(-float(shape[1]) * t)
 		var body := sin(phase) * float(shape[5]) * exp(-t * 5.5 / duration)
 		var edge := minf(1.0, minf(t * 800.0, (duration - t) * 150.0))
-		if cue in ["knife_air", "hammer_air"]:
+		if cue in ["hammer_air", "build_pulse"]:
 			edge *= sin(PI * t / duration)
 		data.encode_s16(index * 2, roundi(clampf((transient + body) * edge, -1.0, 1.0) * 32767.0))
 	stream.data = data
@@ -322,3 +340,28 @@ func beep(freq: float) -> void:
 	stream.data = data
 	_player.stream = stream
 	_player.play()
+
+## Local footsteps alternate between two soft scuffs; running plays them a
+## little louder and brighter.  They use their own small voice pool so they
+## never steal a hit or injury cue.
+func play_footstep(running: bool) -> void:
+	_foot_side = not _foot_side
+	var cue := "step_alt" if _foot_side else "step"
+	var voice := _foot_voices[0] if not _foot_voices[0].playing else _foot_voices[1]
+	voice.stop()
+	voice.stream = _combat_sound(cue)
+	voice.volume_db = -16.5 if running else -19.0
+	voice.pitch_scale = (1.06 if running else 0.98) + (0.03 if _foot_side else -0.02)
+	voice.play()
+	_footstep_plays += 1
+
+func play_land() -> void:
+	var voice := _foot_voices[1] if _foot_voices[0].playing else _foot_voices[0]
+	voice.stop()
+	voice.stream = _combat_sound("land")
+	voice.volume_db = -14.0
+	voice.pitch_scale = 1.0
+	voice.play()
+
+func footstep_plays() -> int:
+	return _footstep_plays

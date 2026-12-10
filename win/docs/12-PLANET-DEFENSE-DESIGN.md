@@ -1,365 +1,417 @@
-# 星球防御活动玩法规格 · 第二版
+# Star defense game. 2nd edition.
 
-更新：2026-11-13。用途：星球防御活动的玩法规格与可运行实施记录；以本文当前规则和下方确认记录作为验收依据。2026-11-13 确认工兵与工程兵为同一职业，废止此前的五职业拆分。
+Update: 2026-11-13. Purpose: Codex and operational implementation records for planetary defence activities; based on current rules and confirmation records below. 2026-11-13 confirms that engineers and engineers are in the same occupation and abolishes the former five occupational splits.
 
-## 0. 来源、边界与阅读约定
+## Source, boundary and reading agreement
 
-- **确认**：用户原始描述及本轮 Q01–Q18 答复。较新的明确答复替代旧描述；冲突未明确消除时，登记为待确认。
-- **预测值**：用户已授权代定战斗、经济、设施等数值。本文给出可调的首轮配置，不代表经过平衡测试；不覆盖用户指定数值。
-- **建议功能**：用户授权提出新工事，不等于已确认引入。与数值分开列出。
-- **待确认**：玩法逻辑缺口，不允许开发 AI 静默猜测或以数值授权代替规则授权。
-- 本轮答复原文完整保存于 [来源文件](sources/planet-defense-answers-2026-11-12.txt)，其中指令来自用户。来源是历史记录，开发以本文当前规则和后续确认记录为准。
-- **2026-11-13 确认**：工兵就是工程兵，二者是同一职业。Q02、Q07 里把放蓝图的工兵和操控火力、用击杀解锁蓝图的工程师拆开的写法废止。侵略者职业为工兵、医疗兵、装甲兵、技术员四个。协议标识仍为 `engineer`，并兼容旧客户端的 `builder`；这两个标识都指工兵。
-- 参考图为 `/home/wangke/Downloads/Voxel Fantasy Faction Lineup.png`。`mold/hero.glb` 为 07，`hero2.glb` 为 03，`hero3.glb` 为残次品；三者是守护者玩家形态，不是传送阵生产的怪物。
-- 只设计本次活动，不补写故事。平时玩法仍为自由混战。旧架构文档的「无胜利、无结算」不适用于这项新增活动，不能因此删除本活动胜负与奖励。
-- 保留可信客户端和前端体验优先原则；共享事件的排序与同步不是新增反作弊要求。
+- ** Confirmation**: Original user description and current round of Q01-Q18 responses. Newer explicit responses replace old descriptions; registration is pending confirmation where conflict has not been definitively eliminated.
+- ** Forecast**: Users have been authorized to substitute combat, economic, facility, etc. This paper gives an adjustable first-round configuration, which does not represent a balanced test; it does not overwrite the values specified by the user.
+- ** Suggested function**: User authorization to initiate new work does not amount to confirmed introduction. is shown separately from the value.
+- ** To be confirmed**: play logic gap does not allow the development of AI silent speculation or the replacement of rule authorization with numerical authorization.
+- The full text of the responses in this round is in the [source file] (source/planet-defense-answers-2026-11-12.txt), where the instructions are received from users. The source is the historical record and the development is based on the current rules of this paper and subsequent confirmation records.
+- **2026-11-13 Confirmed **: Engineers are engineers, both in the same occupation. Q02, Q07 removes the writings of engineers with blueprints and engineers who manipulate the fire and kill lock blueprints. The aggressors were employed as engineers, medical personnel, armoured personnel and technicians. The protocol logo remains`engineer`, which is compatible with the old client ZXXQPH1QXZ; both refer to engineers.
+- The reference figure is`/home/wangke/Downloads/Voxel Fantasy Faction Lineup.png`.`mold/hero.glb`is 07, ZXXQPH2QXZ is 03, ZXXQPH3QXZ is defective; the three are guardian players, not monsters produced by transmission arrays.
+- Only this event is designed, and there are no stories. It is still a free war. The "no win, no settlement" of the old architecture document does not apply to this new activity, which cannot be used to remove the winners and rewards of this activity.
+- Precise the principles of a credible client and front-end experience; the sequencing and synchronization of shared events is not a new anti-fraud requirement.
 
-## 1. 活动概览与时间轴
+## 1. Overview of activities and timeline
 
-每房独立运行，使用中国标准时间 `Asia/Shanghai`（UTC+8）。三名守护者与其怪物为一方，普通玩家为侵略者。普通玩家并非全图免友伤：免伤以飞船区域为边界。
+Each room operates independently, using Chinese standard time`Asia/Shanghai`(UTC+8). The three Guardians were on one side with their monsters and the ordinary player was the aggressor. Ordinary players are not intended to be friends: they are bound by spaceship areas.
 
-| 时间／条件 | 确认行为 | 仍未闭合 |
+|Time/condition|Confirmed behaviour|Still closed.|
 | --- | --- | --- |
-| 08:59:00 | 全局停止所有伤害，允许观战者复活，准备入场 | 冻结是否包含已有持续伤害，应按“所有伤害”覆盖 |
-| 08:59:50 | 已选守护者 HUD 显示身份及 10 秒传送倒计时 | 抽签必须在此时或之前完成，替代旧版 09:00 才抽签的描述 |
-| 09:00:00 | 飞船降落；守护者过场／模型动画后进入分配基地；职业选择框弹出、建造开放、首只怪物生成；普通观战入场关闭 | 已确认 |
-| 09:00–09:20 | 守护者本人可离开基地；怪物仍受传送阵周边 20 格（双人基地 25 格）限制 | 商店可照常被攻击 |
-| 09:20 | 开始抽取，解除怪物范围限制；建造、续建、维修、拆除继续开放 | 已确认 |
-| 10:00:00 | 活动结束分界线：停止产怪并进入胜负判定；不再继续抽取或延长活动 | 飞船规模／区域可在此前 10 秒或此时按活跃人数锁定，见第 5.1 节 |
-| 10:01:00 | 若未提前击毁，守护者回传；飞船 HP>0 时侵略者胜利 | 起飞阶段可继续受击且持续掉血，两者不冲突：地核已抽走、怪物失去产生能量 |
-| 任意提前击毁 | 立刻进入胜负判定并提示；守护者胜利，怪物停止产生且解除指挥；随后恢复自由混战 | 已确认 |
+| 08:59:00 |Stop all injuries and allow the watchers to come back to life and prepare to enter.|Whether the freeze contains ongoing harm should be covered by “all injuries”|
+| 08:59:50 |Selected Guardian HUD display identity and 10 seconds transport countdown Time|The drawing of lots must be completed at this time or before, replacing the description of the drawing of lots at 0900 hours.|
+| 09:00:00 |Spaceship landing; Guardian passes/model animation and enters the distribution base; career selection frames pop up, construction open, first monster generation; general view field entrance closed|Confirmed|
+| 09:00–09:20 |Guardians themselves can leave the base; the monster is still restricted by 20 grids around the transmission line.|Shops can be attacked as usual.|
+| 09:20 |Start extraction, de-limitation of the scope of the monster; construction, continuation, maintenance, demolition continue to open|Confirmed|
+| 10:00:00 |End-of-activation demarcation line: stop producing the blame and enter the winning or losing judgement; no further extraction or extension of the activity|Spaceship size/area can be locked to active population in the preceding 10 seconds or at this time, see Section 5.1|
+| 10:01:00 |If not destroyed in advance, the Guardian returns; the aggressor wins at HP>0|The take-off phase can continue to be hit and bleeding, and the two are not in conflict: the core has been removed and the monster has lost its energy.|
+|Any advance destruction.|Immediately enters the winning verdict and hints; the Guardian wins, the monster ceases to be created and de-commands; then the freedom fight resumes.|Confirmed|
 
-地核是抽象资源，无实体地核战斗目标。飞船最大 HP **10,000**，可被怪物与守护者摧毁；守护者本体也可死亡。
+The Earth's core is an abstract resource and an unarmed nuclear target. The largest ship, HP **10,000**, can be destroyed by monsters and guardians; the guardian's body can also die.
 
-用户不要求活动导致停服。旧 Q01 的掉线指意外进程中断，并非定时重启；异常恢复仅作为未确定的工程容错，不擅定跳过／补办规则，不阻塞常规玩法讨论。
+The user did not require the activity to lead to the suspension. The fallout from the old Q01 refers to the interruption of the unexpected process and not to a scheduled resumption; the abnormal recovery is merely an unidentified error in the scope of the project, does not dictate the skipping/remedial rule, and does not block the discussion of the normal play method.
 
-## 2. 阵营、区域和伤害关系
+## 2. Camps, areas and harm relations
 
-### 2.1 区域分别定义
+### 2.1 Definition of regions
 
-- **飞船实体**：长×宽×高 **2×2×5 格**，选择平地降落；大房间主要扩大作用范围。旧版 14×10 至 30×20 飞船占地表废止。
-- **建造区**：以飞船实体外缘为基准的方形区域；用于建造、维修和职业装备效果。具体边长随人数档位变化，见第 5.1 节。
-- **免伤区**：与建造区同心的方形区域，向外扩 **14 格**，覆盖建造区最边缘的最远射程武器。侵略者子弹首次接触免伤区即消失且无效；若在接触免伤区前已在区外命中目标，则照常结算伤害。共享命中按弹道上首次接触事件排序，杜绝边界两端得到不同结果。
-- **服务交互区**：飞船附近 **1 格**，补弹、职业、打印等服务。无需进入飞船，没有门和内部可通行空间；类似用户所指 FOB 的外部交互。
-- **守护者基地**：普通玩家不能进入。人类 07、03 共用一极基地，机器人在另一极；地图左上／右下随机分配。单守护者例外见第 6.1 节。
+- **Staff entity**: long x wide x high ** 2 x 2 x 5 **, opting for flat landing; large room mainly expanded. The old version of 14x10 to 30x20 ships are off the surface.
+- ** Construction area**: square area based on the physical exterior of the ship; for construction, maintenance and occupational equipment effects. See section 5.1 for details of the length of the margin with the number of slots.
+- ** Wound-free area**: square area in common with construction area, extended outward **14 g**, covering the most distant range weapons on the edge of the construction area. The first contact of the aggressor ' s bullet with the area free of wounds disappears and is null and void; if the target has been shot outside the area prior to contact with the area free of injuries, the injury is settled as usual. The sharing of hits is sequenced by the first contact on the ballistics, so as to avoid different results on both sides of the border.
+- ** Service interactive area**: near spacecraft ** 1 g**, bomb patch, occupation, printing, etc. There is no need to enter the ship, there is no door or internal accessible space; external interaction similar to what the user refers to as FOB.
+- ** Guardian base**: no ordinary player can enter. Humans 07, 03 share one pole base, robotics are at the other; maps are distributed randomly at top left/down right. Except for Guardians, see Section 6.1.
 
-### 2.2 确认的伤害规则
+### 2.2 Rules for confirmed injury
 
-| 来源与目标 | 规则 |
+|Sources and targets|Rule|
 | --- | --- |
-| 普通玩家 → 普通玩家 | 免伤区内免伤；双方都在区外，沿用日常战斗 |
-| 普通玩家 → 活动防御／攻击工事 | 无伤害；工兵主动拆除属于施工操作，不是武器伤害 |
-| 怪物／守护者 → 工事、飞船、普通玩家 | 可造成伤害，区域保护不抵挡原住民攻击 |
-| 守护者 ↔ 守护者、怪物 ↔ 已选守护者 | 相互免伤且不互相攻击 |
-| 全体 → 全体，08:59–09:00 | 禁止伤害 |
+|Normal Player|Non-injury-free areas; both sides outside the zone continue to fight daily|
+|Normal player → Activity defense/attack work|No injuries; active dismantling by engineers is a construction operation and not a weapon|
+|Monsters/guardians. Works, ships, ordinary players.|It can cause harm. Area protection isn't against Aboriginal attacks.|
+|The Guardian, the Guardian, the Monster, has chosen the Guardian.|We don't get hurt or attack.|
+|Plenary, 08:59–09:00|No harm.|
 
-医生不可治疗建造区外的玩家；超出建造区时治疗枪不可用，避免通过区外战斗刷治疗金币。
+Doctors are not able to treat players outside the construction area; the guns are not available when beyond the construction area, avoiding the use of outside combat brushes to treat gold coins.
 
-## 3. 参与资格、重连和职业装备
+## 3. Eligibility, reconnectivity and occupational equipment
 
-- 无操作观战者不计入规模。09:00 后观战者通常不得复活参加；活动参与者断线后 **3 分钟内**可重连继续。
-- 超过 3 分钟，原玩家仅能观战，不再恢复本场资格。出现空位时，原本无资格的在线玩家可取得一个补位；具体采用随机分配还是先到先得可按实现选定，但必须原子地占用名额。
-- 08:59–10:00 前的全图停伤窗口内，死亡玩家可以复活；10:00:00 时所有仍存活、正在游戏中的玩家都计入本场人数，不以此前的职业资格排除。
-- 活动装备绑定职业，不掉落、不转交。进入活动区自动切换职业枪，个人枪械存入背包、不可在区内使用；离区禁用职业枪，切回个人枪械。
-- 区内死亡：枪械、背包不掉落。区外死亡：沿用现有规则。活动结束回收职业武器，恢复个人装备。
-- 09:00:00 弹出职业选择框，玩家可暂不选择或立即选择。首次选择后有 **25 分钟**冷却；冷却按每次选择行为独立计算。活动在 10:00 结束，因此本场不再出现下一次职业选择，目的是避免全员同时转工兵破坏平衡。
-- 除装甲兵普通备弹外，各职业需要回飞船补弹；特殊弹药仍有限，见第 9 节。
-- 区域效果按共享命中事件的首次接触位置结算，不按发射位置或客户端本地推测决定。
+- No operational observers are not counted in size. Post-war observers are normally not allowed to return to life; after the break-up of the participants ** 3 minutes** can continue again.
+- More than three minutes later, the original player could only watch the war and no longer resume his qualifications. When there is an empty slot, the previously ineligible online player can obtain a replacement; whether to make a random allocation or a first-come, first-served choice, but atom space must be occupied.
+- At 08:59-10, in the full-charted cut-off window, the dead player can be resurrected; at 10:00, all the players who are still alive and in the game are included in the number of the players and are not excluded from their previous professional qualifications.
+- Operating equipment is tied to a career and does not fall or be transferred. (b) Automatically switch professional guns into the area of operation, with personal firearms placed in a backpack and not allowed to be used in the area; occupational guns are prohibited from being used outside the area and personal firearms are removed.
+- Death in the area: guns, backpacks. Deaths outside the zone: the existing rules are followed. The activities ended with the recovery of occupational weapons and the restoration of personal equipment.
+- 09:00 Pops up the career selection box and the player can either opt out or immediately select. After the first selection there is **25 minutes** cooling; cooling is calculated independently for each selection. The event ended at 10:00, so that the next career choice was not present on the site, with the aim of avoiding a disruption of the balance by the transfer of full-time engineers.
+- With the exception of armoured personnel ammunition, which is normally prepared, occupations require reloading; special munitions remain limited, see section 9.
+- The regional effects are settled on the basis of the first contact position of the shared hit event and are not determined on the basis of launch location or local client speculation.
 
-## 4. 第一开发模块：飞船、建造、职业与反制设备
+## 4. First development module: spaceships, construction, occupational and countervailing equipment
 
-### 4.1 补给与建造
+### 4.1 Resupply and construction
 
-飞船共享补给库上限 **20,000**。周边定期送补给包，工兵或普通玩家可拆包；仅当库中余量低于该补给包容量时允许拆包，包消失后直接增加飞船补给，无需搬运进内部。补给包可被怪物摧毁，HP 为 **1,000**，己方不能破坏。
+Ship share reservoir ceiling **20,000**. There is a regular supply package to the perimeter, which can be dismantled by engineers or ordinary players; only when the surplus in the warehouse is less than the amount of the supply tolerance is allowed to be unpacked, and when the package disappears, the ship ' s supply is increased directly without having to be moved inside. The package can be destroyed by a monster, HP ** 1,000**, not by his side.
 
-- 前 20 分钟：每分钟 **1,600** 点。
-- 09:20–10:00：每 2 分钟 **3,600** 点。
-- 只有工兵放新蓝图；所有职业可施工、维修，速度不同。09:20 后继续开放这些操作。
-- 围墙一格总补给 **200**，其中蓝图阶段的 20 计入总额；工兵施工每秒消耗 **20**。
-- 工兵持续按右键拆除，每秒减少 **20 点工事补给值**；不返还补给，可拆除其他玩家的工事。
-- 未完工蓝图固定为 **200 HP**；受击时 HP 与当前补给值同步下降。完成时切换为该工事的正常最大 HP；完成后的损坏和维修沿用本文 HP／补给比例规则。
-- 工兵激光枪维修每次可补 **15% 最大补给值及 HP**；维修与施工采用独立操作节奏。飞船不可维修。
-- 建造奖励按**累计有效建造量每 10 点**计，不按点击次数计；不同职业少量施工可累计。
-- 不把补给值和 HP 当作同一单位。实现中独立记录施工进度、HP 与当前补给值，避免重复扣减；未完工蓝图固定 200 HP，完成后再切换为工事常规 HP／补给规则。
+- First 20 minutes: ** 1,600** points per minute.
+- 09:20-10: Every 2 minutes ** 3,600** points.
+- Only engineers put in new blueprints; all occupations can be built, repaired and maintained at different speeds. Open after 09:20.
+- Total supply of the wall ** 200**, of which 20 of the blueprint phase is included in the total; engineering work is consumed ** 20**.
+- Engineers continue to dismantle by right-clicking, reducing the value of the supply per second **20 points of work**; other players can be dismantled without returning the supply.
+- The uncompleted blueprint is fixed at **200 HP**; HP declines simultaneously with current replenishment values when hit. Switch to the normal maximum HP for the work to be completed; after completion, damage and maintenance follows the HP/supply ratio rule in this document.
+- Engineer laser gun maintenance ** 15 per cent maximum replenishment value and HP**; maintenance and construction at a stand-alone operational rhythm. The ship cannot be repaired.
+- The construction incentive is based on the cumulative effective construction volume of ** per 10 points** and is not based on the number of hits; a small amount of work in different occupations can be accumulated.
+- Do not treat the supply value and HP as the same unit. Achieving independent recording of construction progress, HP values and current replenishment values, avoiding double deductions; uncompleted blueprints fixed at 200 HP and then switched to standard HP/resupply rules.
 
-### 4.2 职业与已确认能力
+### 4.2 Profession and recognized competence
 
-| 职业 | 装备与能力 |
+|Occupation|Equipment and capabilities|
 | --- | --- |
-| 工兵（即工程兵） | 普通伤害激光枪；放蓝图、较快施工、维修、右键拆除；操作防御工事。全体工兵击杀怪物的总数共同解锁近防炮、穿甲固定炮、防空固定炮蓝图 |
-| 医疗兵／医生 | 治疗手枪；左键友方治疗、敌方伤害；近距右键持续治疗；唯一可操作打印机职业；**起搏器取消** |
-| 装甲兵 | 双倍基础 HP，高伤加特林；普通备弹无限，但弹匣减少且需要换弹 |
-| 技术员 | 范围伤害榴弹；固定武器第一人称精准控制；无散布；全部武器每弹 **5%** 概率 **150%** 暴击 |
+|Engineers (i.e. engineers)|Ordinary injury laser guns; blueprints, faster construction, maintenance, right-key dismantling; operational defensive works. Together, the total number of engineers who killed the monster unlocked the anti-aircraft, armour-piercing, anti-aircraft gun blueprints.|
+|Medics/doctors|Pistol treatment; left-key friend treatment; enemy injury; close-right-key continuous treatment; sole working printer profession;** pacemaker cancelled**|
+|Armoured personnel|Double base HP, high-injury garterin; general open-ended, but fewer cartridges and need to be replaced|
+|Technician|Range injury grenades; first-person precision control of fixed weapons; non-dispersion; all weapons ** 5% probability** 150% probability**|
 
-工兵、医疗兵、装甲兵、技术员是四个独立职业。不再单列工程师，也不再给该职位配冲锋枪。技术员负责精准控制和榴弹，不承担工兵的防御工事操作、放蓝图或击杀解锁。
+Engineers, medical personnel, armoured personnel and technicians are four independent professions. No more separate engineers and no more submachine guns for the position. The technicians are responsible for precision control of grenades and are not responsible for the field defence operations of the engineers, the placement of blueprints or the removal of locks.
 
-### 4.3 医疗
+### 4.3 Medical
 
-- 治疗枪命中友方：立即 **10 HP**，后续每秒 **5 HP**，持续 **10 秒**。后续命中刷新持续时间，多医生不叠加持续效果。
-- 每次重复命中均立刻恢复 10 HP；不同医生刷新持续效果时，以最后刷新者记录后续持续治疗贡献。
-- 对敌造成持续微量伤害，预测值见数值表。
-- 近距友方 **1 格**内，鼠标指向目标、右键每满 **3 秒**恢复 **50 HP**，消耗 **3 发**弹药；持续保持则重复治疗。
-- 治疗不能超过上限，金币只计算有效恢复量是经济建议，尚需接受其计奖口径。
+- Treatment of hit friends: immediate **10 HP**, follow-up ** 5 HP**, lasting ** 10 seconds**. The duration of the subsequent attack was updated, and many doctors did not add effects.
+- 10 HPs are restored immediately in each repeated hit; when the continuous effects are updated by different doctors, the subsequent continuing treatment contribution is recorded by the last updateer.
+- Continual trace injury to the enemy, projected in numerical table.
+- Within **1 g**, mouse point to target, right key ** full ** 3 seconds ** recovery ** 50 HP**, consumption ** 3 rounds ** ammunition; maintenance repeated treatment.
+- Treatment could not exceed the ceiling, and gold coins were only economic recommendations for calculating effective recovery and had yet to be accepted for their credit.
 
-### 4.4 打印机
+### 4.4 Printers
 
-- 每飞船 **1 台**，仅医生启动。飞船附近按 **F** 打开 HUD，选择打印死亡玩家。
-- 启动后医生可离开，自动进行。旧版“持续留守操作 15 秒”废止。
-- 保留未被修改的原参数：每批 **15 秒**、最多 **15 人**、按死亡时间先后、冷却 **3 秒**。
-- 只有本场已参与且仍符合资格的死亡玩家入队，完成后在飞船旁系统分配位置，保留职业；**无出生保护**。
-- 飞船附近的打印和服务操作统一使用 **F** 打开 HUD；原“table／Tab”表述已更正。
-- 启动时锁定批次名单；冷却从完成时起算。飞船被毁即活动结束，不再继续或补办未完成的打印批次；复活者满弹药。打印交互固定为飞船附近按 **F** 打开 HUD。
-- 若采用完成后冷却、持续满载：每 18 秒 15 人，约 **50 人／分钟**；497 名死亡者 34 批，第 609 秒完成。这是条件推算，不是容量已达标。
+- Each ship **1 **, only doctors start. Press **F** near the ship to open HUD, choose to print dead player.
+- The doctor can leave after the start and do so automatically. The old version of "Continue to stay for 15 seconds" is abolished.
+- Retain unmodified original parameters: ** 15 seconds per batch**, up to ** 15 people**, in time of death, cooled ** 3 seconds**.
+- Only death players who have participated in the site and who are still eligible will join the team and, upon completion, will be assigned to a system by which a career will be maintained;** No protection at birth**.
+- The printing and service operations in the vicinity of the ship are used uniformly **F** Open HUD; the former "table/Tab" expression has been corrected.
+- Locks the batch list on startup; cooling starts at completion. The destruction of the ship is the end of the operation and no longer complete or completed print runs; the resurrection is full of ammunition. Print interactive fixed near the ship press **F** to open HUD.
+- Refrigeration and continuous full load if completed: approximately **50 people/minutes per 18 seconds; 497 deceased 34 batch, 609 seconds completed. This is a conditional calculation, not a capacity that has been achieved.
 
-### 4.5 商店
+### 4.5 Shops
 
-商店不再于 09:20 自动全毁。守护者可以主动攻击商店，实际摧毁后关闭并杀死内部玩家；进店过程强制中断，后续禁止进入。未毁商店可以继续进入。死亡玩家入复活队列，但必须与本场资格规则共同处理。活动结束商店自动恢复。
+The store is no longer destroyed at 09:20. Guardians can attack shops on their own initiative, close and kill in-house players after the actual destruction; the process of entering the shop is interrupted and access is subsequently banned. The undamaged shop was allowed to continue. Death players are on the rehabilitation list, but must be dealt with in conjunction with the rules of eligibility. Auto-rehabilitation of shops after activity.
 
-商店死亡收益按参与守护者人数均分并**向上取整**；由向上取整产生的额外金币是允许的（例如总收益 10、三名守护者时各得 4）。08:59 起的全图停伤窗口允许死亡者复活；10:00:00 前仍存活的游戏内玩家均可参与人数计算。飞船建造区按人数扩大，具体档位由第 5.1 节实现时锁定。
+The proceeds of the store ' s death are divided evenly by the number of participants in the custodians** up**; the additional coins generated by the upward revision are permissible (e.g. total proceeds 10 and three custodians). The full cut-off window at 08:59 allows the dead to be resurrected; the number of players in games that survive before 10:00 is calculated. The ship's construction area is expanded in number and the specific slots are locked when Section 5.1 is achieved.
 
-### 4.6 新工事
+### 4.6 New jobs
 
-保留原指定：围墙、近防炮、固定机枪、铁丝网。另建议供用户选择：
+Retain the original designation: wall, close defence gun, fixed machine gun, barbed wire. It is also suggested that users should choose:
 
-- **穿甲固定炮**：补足对重装攻城怪的反制，较慢射速，人工操作。
-- **防空固定炮**：覆盖飞行高度 5 格的怪物，避免所有火力集中打地面。
-- **维修补给点标记**：只显示现有飞船服务范围及共享补给量，不增加独立产资源机制。
+- ** Armour-piercing fixed gun**: fills the resistance to heavy attack, slow-shooting speed, manual.
+- ** Air defence stationary gun**: Covers a monster at flight altitude of 5 and avoids a concentration of all fire on the ground.
+- ** Maintenance of supply point tags**: show only existing spaceship service coverage and shared supply, without increasing independent production resources mechanisms.
 
-首轮不加入地雷、自动复活塔、自动维修塔。近防炮可由技术员设为自动或人工操作：自动模式锁定最近敌人，转向较慢且准星／散布显著大于玩家手动操作；仅技术员可切换自动模式和管理该设置。
+First round does not include mines, automatic recovery towers, and automatic maintenance towers. Near defensive guns can be set up by technicians as automatic or manual operations: automatic mode locks on the nearest enemy, moving to a slower and quasi-star/dispersion significantly larger than the player does manually; only technicians can switch to automatic mode and manage the settings.
 
-## 5. 首轮预测配置：全部可调，未做平衡验证
+## 5. First round projection configuration: all adjustable, not balanced
 
-以下数值由用户授权提出。玩法未决项不能靠这张表绕过。用户指定的数值仍优先。
+The following values are provided with the authorization of the user. The unsolved playbook cannot be bypassed by this table. User-specified values remain preferred.
 
-### 5.1 规模与补给
+### 5.1 Size and replenishment
 
-飞船始终暂按 2×2×5 格；以 10:00:00 时仍存活、正在游戏中的总人数 N 计算飞船建造区档位，不以先前职业资格或所处区域排除。
+(b) The total number of persons in the game who were still alive at 10:00 is calculated as the spacecraft's building slot, without exclusion by prior professional qualifications or area of location.
 
-| N | 作用区半径预测值 |
+| N |Impact zone radius projection|
 | --- | --- |
-| 1–50 | 10 格 |
-| 51–150 | 14 格 |
-| 151–300 | 18 格 |
-| 301–500 | 22 格 |
+| 1–50 |10|
+| 51–150 |Fourteen.|
+| 151–300 |Eighteen.|
+| 301–500 |22 Grids|
 
-距离基准为飞船实体外缘的方形边界；免伤区始终在建造区外扩 14 格。飞船 1 格服务区不随作用区扩张。500 人聚集同一服务区存在拥堵，不能单靠扩建造区解决。
+The distance benchmark is the square boundary of the physical outer edge of the ship; the area of protection is always expanded beyond the construction area by 14 grids. Spaceship 1 service area does not expand with area of operation. There is congestion in the same service area, which cannot be solved by expanding the construction area alone.
 
-### 5.2 武器与职业
+### 5.2 Arms and Occupations
 
-以现有普通角色最大 HP 为 H，装甲兵 **2H**；不重写全游戏基础 HP。表中伤害均为活动武器预测值；护甲系数见第 9 节，避免再乘一个“装甲兵高伤”系数重复增伤。
+H, armoured personnel **2H**; not rewrite the entire game base. The injuries are projected for active weapons in the table; the armour protection factor is shown in section 9 to avoid a double increase by a “high armoured personnel injury” factor.
 
-| 参数 | 预测值／解释 |
+|Parameters|Projected value/interpretation|
 | --- | --- |
-| 工兵激光枪 | 基础伤害 80／发，2 发／秒，弹匣 30，换弹 2 秒，射程 8 格 |
-| 医疗枪对敌 | 命中 2，持续每秒 2×3 秒；同枪效果刷新不叠加；2 发／秒，弹匣 20，换弹 2 秒，射程 8 格 |
-| 装甲加特林 | 普通弹无甲基准 200／发，4 发／秒，弹匣 80，换弹 4 秒，射程 10 格；先用偏慢射速测试，不能假设视觉射速就是伤害频率 |
-| 技术员榴弹 | 中心 250，距爆点 1 格内 125（两档不重复），1 发／秒，弹匣 6，换弹 3 秒，射程 12 格；溅射暴击口径待确认 |
-| 普通职业散布 | 半锥角 2°，普通准星显示对应散布区域；技术员 0° |
-| 固定武器转向速度 | 普通 90°／秒，技术员 180°／秒；不人为增加输入延迟 |
-| 工兵解锁阈值 | 全体工兵累计 50 杀解锁近防炮；150 杀穿甲固定炮；300 杀防空固定炮 |
-| 施工效率 | 工兵 20 补给／秒，其他职业 5 补给／秒 |
-| 维修操作间隔 | 工兵 1 秒，其他职业 3 秒；每次上限 15% 最大值，消耗等量实际补给；与建造限速独立 |
-| 补弹支出 | 每补一发：激光／治疗 1 补给，榴弹 5，特殊加特林弹 1；普通加特林备弹免费无限 |
+|Engineer laser gun|Base damage 80, 2 rounds/s, cartridge 30, reload 2 seconds, range 8|
+|Medical fire.|2 hits, 2 x 3 seconds per second; no additions to the effects of the gun; 2 rounds/sec, 20 rounds, 2 rounds, range 8|
+|Armoured Gatling|Normal anti-armour baseline 200/shot, 4 rounds/seconds, cartridge 80, swap, 4 seconds, range 10 g; slow-shot test first, no assumption that visual speed is the frequency of injury|
+|Technician howitzer|Centre 250, distance point 1 g 125 (two sets of non-repeat), 1 round/sec, cartridge 6, reload 3 seconds, range 12 grids; Splash bursts to be confirmed|
+|General career spread|Semi-cone angle 2°, normal quasi-Star displays the area of dispersion; technician 0°|
+|Fixed weapons turning speed|Normal 90°/s, technician 180°/s; no artificial input delay|
+|Engineers unlock thresholds|Accumulation of the total number of engineers 50 Dismantling the locks; 150 Killing the armour-piercing fixed guns; 300 Killing the anti-aircraft fixed guns|
+|Construction efficiency|Engineer 20 Replenishment/sec, other occupations 5 Replenishment/sec|
+|Maintenance operation interval|Engineers 1 second, other occupations 3 seconds; ceiling 15 per cent maximum, consumption of equivalent actual replenishment; independent of construction speed limit|
+|Recovery expenditure|Each round: laser/treatment 1 resupply, grenade 5, special Gatling 1; regular Gatling free of charge unlimited|
 
-工兵武器是激光枪。转换职业时的 HP／弹匣刷新规则沿用现有换装逻辑，不能通过反复出入区域重复刷新。
+Engineer weapons are laser guns. The HP/Backbox refreshing rule for the conversion of a profession follows the current reloading logic and cannot be refreshed through repeated access.
 
-### 5.3 工事基础参数预测
+### 5.3 Projection of work basis parameters
 
-| 工事 | 最大 HP | 总施工补给 | 尺寸 | 战斗参数预测 |
+|Work|Max. HP|Total construction supply|Dimensions|Combat Parameter Forecast|
 | --- | --- | --- | --- | --- |
-| 围墙 | 2,000 | 200（用户示例） | 1×1，高 1 格 | 遮挡路线，具体攀爬沿现有机制与活动规则确认 |
-| 铁丝网 | 500 | 100 | 1×1 | 通过速度 50%，对机器狗同样生效；不附加伤害 |
-| 固定机枪 | 1,500 | 600 | 1×1 | 基础伤害 100，4 发／秒，射程 10 格，弹匣 100，换弹 4 秒 |
-| 近防炮 | 2,000 | 1,000 | 2×2 | 基础伤害 150，4 发／秒，射程 12 格，弹匣 120，换弹 5 秒 |
-| 穿甲固定炮（建议） | 2,000 | 1,200 | 2×2 | 重甲 800／发，无甲 250，轻甲 600；4 秒／发，射程 14 格 |
-| 防空固定炮（建议） | 1,500 | 800 | 1×1 | 飞行目标 250／发，2 发／秒，射程 14 格，弹匣 40，换弹 4 秒 |
+|Wall| 2,000 |200 (for example)|1 x 1, high 1|Blocking routes, specifically climbing along existing mechanisms and operating rules|
+|Steel wire.| 500 | 100 | 1×1 |50% speed, same for machine dogs; no collateral damage|
+|Fixed machine guns| 1,500 | 600 | 1×1 |Basic injuries 100, 4 rounds per second, range 10 g, cartridge 100, reload 4 seconds|
+|Close defense.| 2,000 | 1,000 | 2×2 |Basic injuries 150,4 rounds per second, range 12 g, cartridge 120, reload 5 seconds|
+|Armour-piercing fixed guns (recommendation)| 2,000 | 1,200 | 2×2 |800/shooter, 250 x 600; 4 seconds/launch, range 14|
+|Air defence fixed guns (recommendations)| 1,500 | 800 | 1×1 |Flight target 250, 2 rounds, range 14, magazines 40, reload 4 seconds|
 
-普通固定武器补满 100 发建议消耗 100 补给，固定炮每发 10；装甲兵无限备弹是否影响固定工事尚未授权，不默认继承。
+100 rounds of general fixed weapons are recommended to consume 100 resupply, with fixed artillery at 10 per round; and whether the indefinite arming of armoured personnel does not affect the authorization of fixed works and does not imply succession.
 
-### 5.4 金币预测与计奖建议
+### 5.4 Recommendations for gold coin forecasting and accounting
 
-| 贡献 | 首轮预测金币 |
+|Contribution|First round of forecast gold coins|
 | --- | --- |
-| 有效治疗 | 累计恢复 10 HP → 1 金币 |
-| 有效施工 | 累计投入 10 补给 → 1 金币 |
-| 有效维修 | 累计修复消耗 20 补给 → 1 金币 |
-| 击杀飞行怪／重装怪／机器狗 | 20／60／20 金币 |
-| 侵略者胜利 | 每名符合结算资格者基础 100 金币 |
-| 守护者击毁飞船 | 每位相同胜利奖励 500 金币 |
-| 守护者飞船伤害贡献 | 每有效造成 10 HP 伤害 → 1 金币；名下怪物计入本人 |
-| 侵略者职业贡献结算 | 本场治疗、施工、维修、击杀金币之和的 20% 作为额外奖励，末尾取整 |
+|Effective treatment|Cumulative recovery of 10 HP →1 gold coins|
+|Effective construction|Cumulative input 10 Replenishment 1 gold coin|
+|Effective maintenance|Accumulated repair consumption|
+|Kill flying freaks/heavy freaks/machine dogs|20/60/20 Gold|
+|Victory of the aggressor|Base 100 gold coins per eligible person|
+|Guards destroy the ship.|500 gold coins.|
+|The guardian ship's contribution to harm.|Each effective cause 10 HP injury → 1 gold coin; monster by name is included in himself|
+|Settlement of professional contributions of the aggressor|20% of the sum of the field's treatment, construction, maintenance, killing gold coins, as an additional incentive, at the end.|
 
-防刷建议：只奖励有效恢复／投入，拆除不发金币，不奖励满血治疗；同一建筑拆除重建是否再次奖励、区外互伤后回区治疗是否计奖、怪物击杀是否尾刀独占，均需确认。上述不是反作弊设计，而是正常操作也会触发的经济循环。
+It is recommended that only effective recovery/input be rewarded, no gold coins removed and no blood-filled treatment rewarded; whether the same building is again rewarded for the reconstruction of the same building, whether there is an award for the rehabilitation of the exterior mutual injury back to the region, and whether a monster attack is monopolized with a tail knife. These are not anti-fraud designs, but economic cycles that can be triggered by normal operations.
 
-守护者贡献奖励分母采用有效扣除飞船 HP，避免过量伤害记奖；怪物移交后归属按伤害发生时所有者计算为建议。若飞船可维修，累计伤害会超过 10,000，收益也会上升，需先确认飞船可否维修。
+The guardian's contribution reward denominator uses effective deductions from the ship HP to avoid over-injury; the attribution of the monster to the owner at the time of the injury is recommended. If the ship can be repaired, the cumulative damage will exceed 10,000 and the proceeds will rise, with confirmation that the ship can be repaired.
 
-## 6. 第二开发模块：守护者、怪物和指挥
+## 6. Second development module: Guardian, Monster and Command
 
-### 6.1 抽选、缺员、归属与基地
+### 6.1 Selected, unstaffed, belonging and base
 
-- 候选是使用 07 的玩家；三角色为 07、03、残次品。守护者人数指系统本场实际选出的候选数。
-- 尽量避免连续多日选同一人。授权范围内建议：有足够其他候选时优先排除昨日守护者，再随机抽选；不足时补入昨日人选。
-- 中途弃赛／掉线达到既有弃赛判定后，名下怪物控制权转交给任一仍在线的守护者；具体接收者随机选择，而非限定 07 身份。
-- 整场从 09:00 至飞船毁坏／飞走，未上线时间占 **50%**，发生 **2 次**后永久失去守护者抽选资格；等于 50% 是否计入、是否必须已入选、记录跨房间作用域待确认。
-- 无人控制的怪物由简单 AI 接管并自动攻击；接管规则后续可迭代。
-- 仅一名守护者时，该玩家操控全部三类怪物；两名守护者时，将第三阵营的操控权随机转移给其中一人。中途弃赛同样适用控制权转交；无在线守护者时由人机接管，本版不展开零人后续规则。
-- 两个人类阵为黑色，残次品阵为白色；阵生成点拥堵时邻近怪物向旁边挪。
-- 守护者死亡 **60 秒**后复活。结束时无论生死均回传原位置，堵塞则最近安全点；恢复原形态与装备，金币保留实时余额再加活动结算。
-- 守护者可自行离开基地；09:00–09:20 怪物不可离开其限制范围，09:20 后解除。守护者被选中时，角色被传到自己阵营怪物传送阵东侧一格，HP 设为 **1,000**。一人兼多阵时，落在最先分配的那座传送阵旁边。
+- The candidate is a player using 07; the three characters are 07, 03, residual. The number of custodians is the number of candidates actually selected on the site.
+- Every effort is made to avoid multiple daily elections for the same person. It is proposed in the context of the mandate that, when there are sufficient other candidates, preference be given to the exclusion of yesterday ' s guardian and the selection be made at random; and that the candidates for yesterday ' s appointment be filled in due course.
+- Once the suspension/default has reached the established abandonment decision, the control of the known monster is transferred to any guardian who remains on the line; the specific recipient chooses at random, rather than qualify as 07.
+- From 0900 hours to 0900 hours to the ship's destruction/flying, the unlined time is **50%**, and after **2 times** permanently losing the guardian's selection eligibility; equal to 50% if counted, must have been selected and recorded to be confirmed.
+- Uncontrolled monsters are taken over by simple AI and attacked automatically; the rules of takeover can be followed by an iterative pattern.
+- When there was only one guardian, the player controlled all three types of monster; when there were two guardians, the third camp was transferred randomly to one of them. The same applies to the transfer of control; when there is no online guardian, the drone takes over and the zero-person follow-up rule is not extended.
+- Two humans are black and the remains white; the adjacent monsters move side by side when the formation points are congested.
+- The Guardian is dead ** 60 seconds ** and is resurrected. At the end of the period, both life and death will return to the original location, while congestion will occur at the nearest security point; the original form and equipment will be restored and the gold will be retained in real time and the activity settlement added.
+- Guardians are free to leave the base; monsters are not allowed to leave their limits and are released after 09:20. When the Guardian was chosen, the role was passed on to the east side of his camp, HP **1,000**. One person for multiple periods falls next to the first distribution.
 
-### 6.2 产怪与待机
+### 6.2 Fault and Stand-by
 
-| 归属 | 单位 | HP | 间隔 | 特征 |
+|Attribution|Units| HP |Interval|Features|
 | --- | --- | --- | --- | --- |
-| 07 | 紫色飞行怪 | 3,000 | 每 10 秒 | 无甲，飞行、喷火 |
-| 03 | 绿色重装怪 | 10,000 | 每 10 秒 | 重甲，缓慢，攻城 |
-| 残次品 | 机器狗／狼 | 3,000 | 每 5 秒 | 轻甲，快速，攀任何墙 |
+| 07 |Purple Flyer.| 3,000 |Every 10 seconds|No armor, flight, fire.|
+| 03 |Green heavyweight.| 10,000 |Every 10 seconds|Heavy Ace, slow, attack the city.|
+|Residual.|Machine dog/wolf| 3,000 |Every 5 seconds|Light armor, fast, climb any wall.|
 
-无指令时在基地附近徘徊，附近有敌人自动攻击。09:00 生成首只怪物；09:00–09:20 受 20／25 格限制，09:20 后解除。传送阵不可摧毁，怪物存活数不设玩法上限。怪物按服务端 60 Hz 节拍实时移动，平地每秒 1 格、铁丝网上每秒 0.5 格；位置随每一拍发给客户端，画面每帧沿当前速度连续滑动。进入射程的同一拍就可以攻击，伤害间隔仍是 1 秒。
+In the absence of instructions, he hovered near the base, where the enemy attacked automatically. 09:00 to 09:20 to create the first monster; released after 20/25. Conveyment cannot be destroyed, and there is no limit to the number of monsters alive. The monster moves in real time by service 60 Hz beat, squared 1 g per second, wire network 0.5 grids per second; the position goes with each shot to the client and the frame slides continuously along the current speed. The same shot into the range can be attacked, and the interval between injuries remains one second.
 
-稳定产量 **24 只／分钟**。连续 60 分钟为 **1,440 只**，40 分钟为 **960 只**，未扣死亡、未算首只立即生成。不能以视野剔除等同消除这些单位的寻路和同步成本；本文不擅自加会改变玩法的存活上限。
+Stable production **24 per minute**. 60 consecutive minutes ** 1,440 only **, 40 minutes ** 960 only ** undecided, uncounted only immediately generated. The elimination of the routing and synchronization costs of these units cannot be equated with the elimination of the vision; without the permission of this paper, the survival limit will be changed.
 
-### 6.3 指挥镜头与输入
+### 6.3 Command lenses and inputs
 
-无迷雾，可实时看任意地图位置。右下小地图类似用户描述的 LOL 交互，但此处仅记录指定功能，不宣称复刻外部游戏实现。
+No fog, real time view of any map location. A small right bottom map is a user-described LOL interactive, but only specified functions are recorded here, and no external games are claimed to be repeated.
 
-| 输入 | 功能 |
+|Input|Functions|
 | --- | --- |
-| 小地图左键拖动视野框 | 改变主视野位置 |
-| 小地图右键点位置 | 直接定位主视野 |
-| 鼠标靠屏幕边缘 0–100 px | 连续平移视野，方向与画面一致：靠左向左、靠右向右、靠上向上、靠下向下；越贴近边缘越快 |
-| 主视野左键点／拖框 | 选择单只／一组己方怪物。点在空地上时，职业主武器仍会开火 |
-| Shift+左键点 | 追加或取消一只己方怪物 |
-| Shift+左键拖框 | 把框内己方怪物追加进当前选择 |
-| 双击一只己方怪物 | 选中当前画面内全部同类型己方怪物 |
-| 右键点地面 | 移动 |
-| 右键点敌人 | 命令选中怪物攻击该玩家 |
-| 右键点建筑 | 指定攻击建筑 |
-| 右键点飞船 | 命令攻击飞船 |
-| 右键拖框 | 设置攻击区域，攻击其中原有和后续进入的敌人与建筑，按各单位最近距离索敌 |
-| Shift+右键连续点 | 添加路线途径点，可闭合或不闭合 |
-| A，再左键 | 攻击前进。左键点敌人则直接攻击该敌人；再按 A 或 Esc 取消 |
-| S | 停下。取消当前命令；锁定距离内的敌人会被追击 |
-| H | 原地坚守，只攻击贴身敌人，不追击 |
-| Ctrl+1 至 Ctrl+9 | 把当前选择存为编组 |
-| 1 至 9 | 召回对应编组；短时间再按一次把镜头移到该组。1、2、3 在该编组尚未保存时仍切换武器 |
-| 左键选途径点 | 移动、编辑停留时间 |
-| Del | 删除所选途径点；没有选中途径点时清除命令并让怪物回到攻击飞船 |
-| 空格 | 守护者把镜头定位到自己的角色。其他玩家仍用空格跳跃 |
-| V | 镜头回到跟随角色 |
+|Small Map Left Drag Field of View|Change main view position|
+|Right-click position of small map|Directly locate the main view.|
+|Mouse to Screen Edge 0–100 px|Straighten the horizon in the same direction as the picture: left to left, right to right, up to the top, down to the bottom; closer to the edge, faster|
+|Main FOV left point/traw box|Select a single/group of your own monsters. When it's on the open ground, the main weapon will still fire.|
+|Shift+Left|Add or cancel one of our own monsters.|
+|Shift+left dragbox|Add your own monster to the current selection|
+|Double-click one of our own monsters.|Select all of our own monsters in the current image|
+|Right button point ground|Move|
+|Right-click enemy|Command the selected monster to attack the player|
+|Right-click point construction|Designated attacks on buildings|
+|Right button.|Command to attack the ship.|
+|Right-click drag box|Set up attack zones, attack the enemy and buildings inside and following them, and call for the enemy at the nearest distance from each unit|
+|Shift+right-key continuum point|Add route route points, closed or closed - Yeah.|
+|A, left.|Attack forward. Left point enemy attacks the enemy directly; press A or Esc to cancel|
+| S |Stop. Cancel current command; enemy within locked range will be pursued|
+| H |Stay where you are. Only close to the enemy.|
+|Ctrl+1 to Ctrl+9|Save the current selection as a group|
+|1 to 9|Recall the corresponding group; move the camera to the group again at short notice. One, two, three, while the group is still unsaved.|
+|Left selected path point|Move, Edit Stop Time|
+| Del |Delete the selected path points; clear commands when no path points are selected and return the monster to attack flight Boat|
+|Space|The Guardians position the camera to their role. Other players still jump in space|
+| V |The camera goes back to the following character.|
 
-头顶血条只在未满血时出现。守护者看自己是亮绿，自己阵营的怪物是普通绿；另外两个阵营的怪物按飞行、重装、机器狗的固定顺序分别是蓝和橙黄，控制权移交也不改色，对应守护者角色用更亮的蓝和橙黄。侵略者看自己是绿，其他侵略者是蓝，飞船是黄，守护者与怪物是红。守护者看飞船是红。
+Blood bars on top of the head appear only when the blood is not available. The guardian sees himself as bright green, the monster of his own camp as ordinary green; the other two are blue and orange in the same order of flight, reassembly, machine dogs and dogs, with no change in the transfer of control and a brighter blue and orange yellow role for the guardian. The aggressor sees himself as green, the other aggressors as blue, the ship yellow and the guardian and the monster red. Guardians see the ship is red.
 
-怪物指挥不经过 F。F 只打开飞船附近的职业、建造、治疗，以及守护者技能。屏幕边缘平移从守护者当前视野直接开始，不必先点小地图。未选中怪物时，上述命令作用于自己全部存活怪物。A 和 S 同时是角色移动键，点按会下达怪物命令。攻击、停下、坚守和攻击前进对敌人造成的伤害与怪物攻击飞船相同：飞行怪每秒 2，重装怪每秒 200，机器狗每秒 25。自动索敌距离使用飞行怪锁定距离 8 格，不含己方守护者。
+Monster command does not pass F. F Only occupations, construction, treatment and guardian skills in the vicinity of the ship are opened. The edges of the screen shift directly from the current view of the guardian without the need for a small map. When monsters are not selected, the above orders work for all of them. A and S are also role-move keys, and dots give monster orders. Attacking, stopping, holding and advancing the attack have caused the same harm to the enemy as a monster attack spacecraft: flight freaks 2 per second, heavy freaks 200 per second, machine dogs 25 per second. Automatically claim enemy distance using flight eccentric lock distance of 8 grids without their own guardian.
 
-到路线点停下攻击，可设置停留时间。路线到达终点后沿原路线反向循环返回起点；遭遇敌人时，被攻击的单位留下反击，其余单位按既定路线继续移动。
+Stop the attack at the route point and set a stop time. When the route reaches its end point, it returns to its starting point in reverse along the original route; when an enemy is encountered, the units attacked remain behind and the rest continue to move along the established route.
 
-怪物通用碰撞近似：以重心投影为圆心，半径 **0.5 格**、高 **1 格**柱体；飞行单位是否避开地面单位、绿色大模型是否也用该尺寸待明确。
+The general impact of a monster approximates: a centre of gravity projector with a radius **0.5 + **, high ** ** ** ** column; whether the flight unit avoids ground units, and whether the large green model also uses that size.
 
-怪物在飞船攻击范围内优先攻击飞船。每个守护者阵营最多保留 **10 个**正在攻击飞船的怪物；数量不足 10 时全部保留，守护者指令不得将它们调离。
+Monsters attack the ship first and foremost within the spaceship. Each guardian camp retains a maximum of **10 ** monsters that are attacking the ship; all of them are kept for less than 10 hours and the guardian's orders are not to be removed.
 
-### 6.4 紫色飞行怪
+### 6.3a RTS mode for the Guardian (` key, added 2026-12-06)
 
-- 飞行高度 **5 格**，锁定距离 **8 格**，有障碍自动绕过。
-- 普攻连续喷火最多 **5 秒**，蓄力 **1 秒**，可再次持续 5 秒；原描述普攻 **2 HP／秒** 未被明确改写，保留，待确认与新火焰数值是否同类伤害。
-- 技能冷却 **15 秒**，就绪自动释放；地上留下三团固定火，三团中心构成等边三角形，每团之间等距；每团占 **1.5 格**、持续 **10 秒**。
-- 踩火每秒 **20 HP**；离开后持续 **2 秒**、每秒 **10 HP**；不可叠伤害。替代旧版火地每秒 5 点。
-- “吐火一格般”更正为 **1.5 格**。三团火采用等边三角形顶点排列；自动技能与普攻可并行。
-- 预测移速 **2 格／秒**。5 格高度是否绝对地面高度还是相对地形高度待确认。
+An extra, opt-in control mode. Nothing above changes, and no other camera mode changes.
 
-### 6.5 绿色重装怪
+- **Entering:** switch to the top-down camera with F5/F6 as before, then press ` (the backquote key) to release the mouse cursor and enter RTS mode. Press ` again to return to normal mouse-locked control.
+- **Who can use it:** ` works only in the top-down camera, for a living Guardian who is not mounted on a gun or inside the shop. Leaving top-down, dying, mounting or entering the shop ends RTS mode on its own.
+- **While RTS mode is on:**
+  - The character stands still.
+  - The aim reticle and the shop prompt are hidden.
+  - The cursor is confined to the window.
+  - The camera has its own focus.
+  - F5/F6 still need the locked cursor, so press ` first to switch camera.
 
-- 重甲、10,000 HP，无主动技能。
-- 最新动作：抬双脚准备 **3 秒**，再 **0.2 秒**双脚跺下产生伤害，取代旧版双手砸地动作。后摇预测 **0.8 秒**，一个完整周期约 4 秒。
-- 用圆形距离，从碰撞体底部圆心计量；建议明确为 r≤1 格伤害 **200**，1<r≤2 格 **100**，r>2 无伤害。同一目标不得重复吃两档，目标按中心还是碰撞表面距离仍待确认。
-- 预测移速 **0.5 格／秒**。重甲弹药关系见第 9 节，不默认套用现实装甲物理。
-
-### 6.6 机器狗
-
-- 轻甲、3,000 HP；可爬任何墙，选择抵达目的地的最短可行路径。
-- 首只命中的机器狗将一名敌方**非装甲兵**扑倒并压制在身下；扑倒本身不造成伤害。被压制玩家仍存活，但不能移动、开枪或使用技能。压制持续至该玩家死亡或实施压制的机器狗被击杀，不设固定时长。
-- 压制期间由机器狗持续撕咬，每秒 **20** 起逐步增加，最多 **25**。预测每秒增加 1：20、21、22、23、24、25，之后保持 25。
-- 后续机器狗攻击同一已压制目标时，只造成撕咬伤害并与首只狗的撕咬伤害并行累计：不得再次扑倒、刷新压制或播放扑倒动画；只播放撕咬动画。首轮可使用简化动画，后续可替换为 AI 生成资产。
-- 操作固定载具的角色和装甲兵均免于扑倒控制，但仍可被撕咬。
-- 预测地面移速 **3 格／秒**、攀墙 **2 格／秒**，咬击距离 **0.75 格**。
-- 控制没有最大时长：首只实施压制的机器狗死亡才解除；目标死亡也自然结束。后续机器狗不取得控制权，只叠加撕咬伤害，因此不会刷新或延长控制，也不会重复播放扑倒动画。
-
-## 7. 结算与清场
-
-| 项目 | 确认规则／冲突 |
+|Input (RTS mode)|Function|
 | --- | --- |
-| 飞船击毁 | 立即进入胜负判定，守护者胜；怪物解除指挥，不再产生；随后恢复自由混战 |
-| 飞船成功起飞 | 10:00:00 后不再产怪，10:01:00 守护者回传；飞船 HP>0 时侵略者胜 |
-| 职业装备 | 活动结束全部消失／恢复个人装备 |
-| 工事 | 结束后不再可用，使用中的玩家弹出；仍保持碰撞与阻挡，**30 秒**后自动摧毁 |
-| 商店 | 活动结束恢复 |
-| 守护者 | 恢复原形态装备，回原位置或最近安全点，包括死亡者 |
-| 怪物 | 飞船起飞后，因地核能量耗尽而持续掉血；提前击毁时不沿用该流程 |
+|Left click own monster / left drag box|Select it / select own monsters inside the box (screen space)|
+|Shift+left click / Shift+drag|Toggle one / add the box to the selection|
+|Ctrl+left click, or double-click|Select every own monster of that kind on screen (Shift adds)|
+|Left click empty ground|Clear the selection|
+|F2|Select the whole army|
+|Right click ground|Move there, then stop and idle (Stop stance: engages enemies within reach)|
+|Right click enemy player / structure / ship|Attack that player / structure / the ship|
+|Shift+right click ground|Queue a move: points are visited once, in order, then the units idle|
+|A, then left click|Attack the enemy or structure clicked, otherwise attack-move to the point|
+|M, then left click|Move (Shift+click queues)|
+|P, then left click|Patrol between the current spot and the point|
+|Shift while giving A/M/P clicks|Keep the command armed for more clicks|
+|Right click or Esc with a command armed|Cancel the armed command (Esc with nothing armed opens the pause menu)|
+|S / H|Stop / hold position|
+|Ctrl+1..9 / 1..9 / 1..9 twice|Save group / select group / select and centre the camera|
+|Shift+1..9 / Alt+1..9|Add the selection to a group / move it into the group, removing it from the others|
+|Screen edge (6 px), arrow keys, middle-drag, minimap click|Pan the camera|
+|Space or Backspace|Centre the camera on the Guardian body|
 
-清理预测：飞船成功离场后，怪物每秒扣最大 HP 的 **5%**，20 秒内清完；工事结束即禁用、**30 秒**后摧毁。该数值不适用于提前击毁后的自由混战。
+- **No fallback:** orders act only on the selection. With nothing selected, an order does nothing; there is no "all monsters" fallback in this mode.
+- **Feedback:** order markers flash on the ground (green move, red attack, yellow patrol), and a banner at the top shows the mode and any armed command.
+- **Server orders** (`activityMonsterCommand`, applied as reported, consistent with the client-trusted model):
+  - `"idle": true` on a move ends in Stop stance on arrival.
+  - `queueMove` appends a one-way waypoint.
+  - `patrol` sets a two-point route that bounces.
+  - All of these run inside the existing monster AI step; there is no new server validation.
+- **BuildUp phase rules still apply:**
+  - Each kind only walks within 20 tiles of its own pad, so dogs and heavies cannot leave their pad areas.
+  - Monsters cannot enter the base perimeter.
+  - An RTS destination past that limit counts as reached at the limit.
+  - An RTS move or queue that cannot get any closer (wall or perimeter) ends in Stop instead of hanging in Move.
+  - Waypoint routes past the limit now also turn at the limit instead of stalling.
+- **Known differences from a classic RTS:**
+  - Patrol walks in Move stance and does not stop to fight.
+  - Shift-queue covers moves only; queued attacks are not supported.
+  - Waypoints count as reached on entering their tile (the existing route rule).
 
-## 8. 开发拆分、共享状态与验收
+### 6.4 Purple Flying Monsters
 
-### 模块一：建造与反制支援
+- Flight altitude ** 5 g**, locked distance ** 8 g**, barrier automatically bypassed.
+- The maximum of **5 seconds, **1 seconds, ** 5 seconds, ** again, **; the original description of **2 HP/s** is not explicitly rewritten, retained, pending confirmation as to whether the value of the new flame is similar to the damage.
+- Skills cooling ** 15 seconds**, ready for automatic release; three fixed fires left on the ground, with a equivalent triangle at the centre, with a equidistance per group; **1.5 g**, lasting ** 10 seconds**.
+- Stepping on fire per second** 20 HP**; duration after departure** 2 seconds**, ** 10 HP**; non-duplicable injury. Replaces 5 points per second for the old version of fireland.
+- Replace the word “smooth” with **1.5 cell**. The three fires are organized at the vertebrae of the quadratic triangle; automatic skills can go hand in hand with generalization.
+- Projected speed ** 2 g/ s**. 5 Whether the altitude is absolute or relative to the topography is to be determined.
 
-顺序：活动时间与参与资格 → 飞船区域／补给／服务 HUD → 职业装备 → 蓝图与施工维修拆除 → 固定工事 → 医疗与打印 → 商店状态 → 结算回收。
+### 6.5 Green heavy loader
 
-至少验收：08:59 全局停伤；区域双方任一在内免普通玩家伤害；补给并发不重复领取；仅工兵放蓝图；施工量奖励累计；HP／补给比例；进出区域换装不丢个人枪；打印资格、FIFO、无出生保护、医生离场继续；商店毁坏中断进店；工事销毁弹出操作员。
+- Heavy A, 10,000 HP, no active skills.
+- Recent action: Raise your feet ** 3 seconds**, and ** 0.2 seconds** under your feet to cause injury, instead of hand-to-hand moves. Post-shaking prediction ** 0.8 seconds**, a full cycle of about 4 seconds.
+- Measured from a circular distance at the bottom of the collision body; recommended explicitly r≤1 injury ** 200**, 1 < r≤2 ** 100**, r>2 no harm. The same target should not be repeated, and the target remains to be identified by centre or collision surface distance.
+- Projected rate of shift **0.5 g/s**. See section 9 for the relationship between heavy AXO and the non-default application of realistic armoured physics.
 
-### 模块二：原住民进攻
+### 6.6 Machine dogs
 
-顺序：抽选／身份与基地 → 传送阵 → 指挥镜头与输入 → 三类怪物 → 职业弹药／护甲相克 → 工兵击杀解锁 → 飞船攻击优先 → 守护者死亡及移交 → 双结局与回传。
+- Light armor, 3,000 HP; can climb any wall and choose the shortest feasible path to the destination.
+- The first machine dog killed one of the enemy ** non-armoured personnel** was thrown down and held under his body; the fall itself did not cause harm. Repressed players are still alive but unable to move, shoot or use their skills. The machine dog, which suppresses until the player dies or is repressed, is killed without fixed duration.
+- Continuous torn by machine dogs during suppression, increasing from **20** to **25**. It is projected to increase by 1:20, 21, 22, 23, 24, 25 per second, followed by 25.
+- When a follow-on machine dog attacks the same suppressed target, it causes only torn bite injuries and accumulates along with the torn bite injury of the first dog: it is not allowed to fall down again, to refresh or to play the castdown animation; it is only played the torn bite animation. The first round can use a simplified animation, followed by an AI-generated asset.
+- The role of the stationary vehicle and the armoured personnel were exempted from plow control, but could still be torn apart.
+- Projected ground migration ** 3 G/s**, wall climbing ** 2 G/s**, bite distance ** 0.75 G**.
+- Control does not last for the longest: the death of the first machine dog to suppress is lifted; the death of the target ends naturally. The follow-on machine does not have control, but only the bite injury, so it does not refresh or extend the control and does not repeat the slide animation.
 
-至少验收：单人及缺员（规则确认后）；怪物范围限制；框选／区域攻击／路线删除；飞船攻击保留数量；火焰不叠加且离火尾伤正确；圆形两档砸地边界；机器狗攀墙、控制免疫；怪物归属移交不重复生成；死亡守护者结束回传；10:00:30 边界与奖励不重复。
+## 7. Settlement and liquidation
 
-### 工程交接建议
+|Item|Rule/conflict identification|
+| --- | --- |
+|Destroy the ship.|Right away into the win and the win, the Guardian; the monster is de-commanded and no longer produced; then freedom is restored.|
+|The ship has taken off.|10:00 and then no more freaks, 10:01, Guardian returns; the invader at HP>0 Win!|
+|Occupational equipment|Disappear all activities/rehabilitate personal equipment|
+|Work|No longer available, player in use pops up; collisions and barriers are maintained, **30 seconds after self-destruct**|
+|Shop|End of activity resumes|
+|Guardian|Rehabilitate, return to position or nearest safety point, including death|
+|Monster.|When the ship took off, it continued to bleed because of the depletion of ground nuclear power; the process was not followed when it was destroyed earlier|
 
-共享记录至少包含：场次 ID、房间、中国时区日期、阶段和时间；参与资格／掉线时间；守护者及身份／阵／单位归属；飞船 HP／补给；蓝图施工／设施 HP／占用；职业装备／冷却；死亡记录／打印批次；指挥命令；奖励明细与结算标记。
+Clean-up prediction: once the ship has successfully left, the monster will be cleared within ** 5% of the maximum HP per second**, 20 seconds; it will be disabled after work, ** 30 seconds** destroyed. This value does not apply to freedom struggles after early destruction.
 
-前端继续负责即时移动、碰撞、命中反馈；共享时序、补给消费、打印名额、所有权、阶段结束需要一致有序地同步，避免多个可信客户端各自生成一批怪物或重复扣补给。具体模拟归属后续实现时决定，不预设全套服务器战斗鉴权，也不能删除所有共享状态协调。
+## 8. Development of split, shared status and acceptance
 
-当前二维格子逻辑还需明确高度、飞行、攀墙和射线遮挡如何表示；“3D 只表现”不能直接覆盖新增飞行玩法。只记录实现约束，不擅自更改主架构。
+### Module I: Construction and countervailing support
 
-性能目标：**同房 500 人同屏作战，用户操作到屏幕出现响应的端到端延迟最晚不超过 150 ms**。普通玩家和守护者均只渲染视野及外侧一圈，但这不等于可停止远处模拟。可建议按视野订阅同步、LOD 和批处理；不得偷偷删远处怪物或降低伤害频率来声称达标。玩法完成后进行真实负载验证。
+Order: Activity time and participation in spacecraft area/supply/service HUD occupational equipment blueprint and construction maintenance demolition stationary work medical and printing shop status settlement recovery.
 
-## 9. 弹药与护甲：确认示例与授权预测分离
+At least: 08:59 General stopover; exemption of ordinary players from harm on either side of the area; supply and non-repeal collection; engineering blueprints only; cumulative construction incentive; HP/resupply ratio; reloading of personal guns in and out of the area; printing qualification, FIFO, no protection at birth, continued on the doctor ' s release; shop damage interrupted; work done to destroy ejection operators.
 
-用户给出的装甲兵单发示例保留如下；其“例如”属性表示数值可后续调优，并非可忽略相克方向。普通弹轻甲伤害未给出，预测为 150。
+### Module II: Aboriginal attacks
 
-| 加特林弹种 | 无甲飞行怪 | 重甲绿色怪 | 轻甲机器狗 | 备弹 |
+Order: Excerpt/identity and base transmission line, command lens and input of three types of monster, occupational ammunition/protector, engineer to break lock, ship to strike first, death of guardian and transfer, double ending and return.
+
+At least acceptance: single person and missing person (rule confirmed); scope limits for monsters; box/regional attack/routing removed; number of spacecraft strikes retained; fire is not folded and wound correctly from the end of the fire; circle two layers of the ground boundary; robots and dogs climb walls and control immunizations; transfer of the monster is not duplicated; death keeper ends back; 10:00:30 boundary does not duplicate reward.
+
+### Project handover proposal
+
+The shared records contain at least the following: field ID, room, date, stage and time of the Chinese time zone; eligibility/disconnection time; guardian and identity/form/unit affiliation; ship HP/supply; blueprint construction/facility HP/occupation; occupational equipment/cooling; death records/printing batches; command orders; reward details and clearance marks.
+
+The front end continues to be responsible for immediate movement, collisions, hit feedback; sharing of time series, replenishment consumption, printing slots, ownership, end-of-stage need to be synchronized in a consistent and orderly manner, avoiding multiple credible clients producing their own groups of monsters or retorts. It was decided at the time of the subsequent realization of the specific simulation that there would be no pre-set of server combat rights and that no coordination of all shared status would be removed.
+
+The current two-dimensional grid logic also needs to be clear as to how altitude, flight, wall climbing and ray shielding are to be expressed; “3D performance” cannot directly cover the additional flight play. Only the achievement of constraints is recorded and no unauthorized changes to the main structure are made.
+
+Performance target: ** Room with 500 people fighting against screens, with end-to-end delays of up to 150 ms** as far as screen response is concerned. Both ordinary players and custodians only paint the vision and the outer circle, but this does not mean that remote simulations can be stopped. It may be suggested to subscribe to synchronisation, LOD and batch processing on a visual basis; no remote monster may be omitted or the frequency of injury reduced to claim compliance. Performs real load verification when the game is finished.
+
+## 9. Ammunition and armour: confirmation example separated from authorization projection
+
+An example given by the user of a single Armoured Personnel Release is retained as follows; its "e.g." attributes represent a subsequent correction of the value and are not negligible in the sygmatic direction. The normal bullet light-alarm injury was not given and is projected at 150.
+
+|Gatling.|Aeroplanes.|Green Mantle.|Light-armour machine dog.|Ready!|
 | --- | --- | --- | --- | --- |
-| 普通弹 | 200 | 100 | 150（预测） | 无限，弹匣有限 |
-| 穿甲弹 | 100 | 300 | 400 | 每次最多领取 500 发；是否持有总上限 500 待确认 |
-| 肉伤弹 | 300 | 50 | 100 | 有限，领取量预测 500 发 |
+|Normal| 200 | 100 |150 (projection)|Infinity. Box is limited.|
+|Armour-piercing.| 100 | 300 | 400 |A maximum of 500 rounds each; holding a total ceiling of 500 to be confirmed|
+|Meat bullet.| 300 | 50 | 100 |Limited, estimated 500|
 
-长按 R 切换弹种，必须执行换弹动作和时间。长按阈值预测 0.4 秒；三种弹的轮换顺序或选择界面未确认。非加特林武器对无甲／重甲／轻甲预测倍率为 1／0.5／0.75，特定固定穿甲炮使用自己的表，不重复叠乘。技术员每弹暴击系数 1.5，榴弹多个受害目标是共享一次暴击还是分别判定待确认。
+Long press R to change the type of shell, and must perform the change action and time. A long projection of 0.4 seconds by threshold; the order of rotation or selection of three bullets is not confirmed. Non-Gatrin weapons predict a multiplier of 1/0/5/0.75 for insulated/heavy/light armour, with a specific fixed armour-piercing gun using its own watch and without overlapping. Technicians have a bulge factor of 1.5, and multiple targets for grenades are shared or separately determined for confirmation.
 
-量级检查：普通加特林按 200×4=800 原始 DPS，穿甲对重甲 1,200 DPS；在不计散布、换弹和目标移动时，一名装甲兵击杀重装怪约需 8.33 秒。飞船只有 10,000 HP，重装怪内圈每次 200，50 次有效重击即可击毁。500 人环境里这两个数值不会自动取得平衡；需实测接敌数量、路线、炮火覆盖、补给与复活队列后调参，不能保证当前预测值已经平衡。
+Quantification: Normal Gatlin uses 200 x 4 = 800 original DPS, armour-piercing versus heavy armour 1,200 DPS; an armoured soldier kills heavy load freaks for approximately 8.33 seconds, regardless of dispersal, reloading and target movement. Only 10,000 HPs can be destroyed by a 200, 50 effective blow at each time of the reloading inner circle. There is no automatic balance between these two values in the human environment; the number of enemies to be met, routes, artillery coverage, resupply and rearrangement do not guarantee that current projections are balanced.
 
-## 10. D 问题处理状态
+## 10. D. Status of issues
 
-本轮已确认并写入正文：**D01–D14**。其中 D13 的层数／吸附规则如下：工事可吸附或取消吸附；从地基面起最多 **5 层**。多格工事仅在其所依赖的全部底部格子均被摧毁时才摧毁；底部工事被摧毁后，失去全部支撑的上层工事自动摧毁。首轮采用既有围墙、铁丝网、固定机枪、近防炮，并纳入穿甲固定炮与防空固定炮；解锁阈值沿用第 5.2 节工兵击杀总数。
+This round has been confirmed and written in the main text:**D01-D14**. Of these, the D13 layer/sorption rules are as follows: work can adsorption or desorption; up to **5 floors** from the ground surface. Dogs were destroyed only when all the bottom cells on which they relied were destroyed; when the bottom jobs were destroyed, the top-level jobs that had lost all their support were automatically destroyed. The first round consisted of fences, barbed wires, fixed machine guns, near-defence guns and included armour-piercing fixed guns and anti-aircraft guns; the de-locking threshold followed the total number of stabbings carried out by the military.
 
-所有 D01–D16 已得到玩法结论。仍可在开发中迭代的仅是数值平衡、动画资产和工程实现细节，不再作为规则缺口阻塞实现。
+All D01-D16s have come to a conclusion. Details of only numerical balance, animation assets and works can still be developed in an iterative manner and are no longer blocked as a rule gap.
 
-## 11. 本次交接记录
+## 11. Record of this handover
 
-### 实施记录（2026-11-12）
+### Implementation record (2026-11-12)
 
-已实现并接入 `Slice` 快照、开发协议及 Godot 客户端：开发工具的「启动未知进攻（10 秒）」会向全图广播中文提示，倒计时结束后进入建造阶段。活动进行中，「活动下阶段开始」再倒计时 10 秒，只提前进入下一个时钟阶段：建造、进攻（09:20）、结算（10:00）、自由混战（10:01）。活动覆盖全局停伤、09:00 首怪与建造、09:20 抽取、10:00 核心起飞／停产怪、10:01 守护者回传及飞船提前击毁的守护者胜利。开发工具还可设置玩家摄像机的高度、仰角、水平偏移和前后偏移，只影响画面。
+`Slice`snapshots, development protocols and Godot client: The "starting of unknown offensive (10 seconds)" of the tool will be broadcast to the full picture in Chinese and will enter the construction phase after the countdown. The event is being carried out with a countdown of 10 seconds from the beginning of the next phase of the activity, only to the next clock phase: construction, attack (09:20), settlement (10): freedom to fight (10:01). The event covered a global stoppage, 09:00, the first monster and construction, 09:20 extraction, 10 kernel take-off/cut-off, 10:01 Guardian returns, and the early destruction of the ship wins. The development tool also sets up the height, angle, horizontal and back- and back-off of the player camera, affecting only the image.
 
-活动保持既有**可信客户端**模式：Godot 负责移动、瞄准、弹道碰撞和即时画面反馈；服务端只协调共享时钟、补给、阶段、名额、所有权、HP 与结算，不增加反作弊往返阻塞。无迷雾表示地图没有黑雾、近距离实体不受墙体遮挡；普通玩家的实体同步仍按可视距离订阅，避免把全房实体每帧广播给每名玩家。守护者的小地图与活动快照保持全图怪物指挥信息。
+Activity maintains ** a credible client** model: Godot is responsible for movement, targeting, ballistic collisions and instant image feedback; the service coordinates only shared clocks, supplies, phases, quotas, ownership, HPs and settlements, without increasing anti-facilitation back and forth. The absence of fog indicates that the map is free of black fog and that close-range entities are not shielded from walls; entities of ordinary players are synchronised at visual distance and avoid broadcasting each frame of the home-wide entity to each player. The Guardian's small maps and activity snapshots maintain a full picture of monster command messages.
 
-共享视觉状态以 10Hz 广播；玩家输入会立即得到仅面向自己的权威视图确认，避免一次移动操作触发对整房重复序列化。可信客户端本地预测仍负责操作当帧的画面反馈。
+Shared visual status broadcast at 10Hz; player input is immediately confirmed by an authoritative view directed only to itself, avoiding a single move that triggers a repetition sequence of the entire room. Credible client local forecasts remain responsible for providing feedback on the screen.
 
-已接入的可验收功能包括：飞船、建造／免伤区域、物理补给包、五职业、五层工事、自动及手动炮台、医疗与打印、商店摧毁、中文活动 HUD、守护者分配／断线移交／复活、三类怪物、机器狗首只压制、飞行三角火、重装踩踏、攻击飞船与贡献奖励。机器狗压制状态会同步到受害客户端，立即锁定其移动、攻击与技能输入，直至实施压制的首只机器狗死亡。守护者可在主视野左键单选或拖框选中己方怪物；右键移动，Ctrl+右键追加循环路线点，右键拖动创建攻击区域，Del 清除选中组命令；未选中时命令全部己方怪物。路线点与攻击区域会显示在地图中：左键路线点选中，拖动移动，PageUp／PageDown 以一秒调整停留，Del 删除该路线点。守护者拥有无迷雾小地图：左键拖动定位自由镜头，屏幕边缘连续平移，按 V 返回跟随角色。
+The receiving and inspection capabilities that have been accessed include spacecraft, construction/injury-free areas, physical supply packages, five occupations, five layers of work, automatic and manual artillery, medical care and printing, shop destruction, Chinese-language activities HUD, guardian distribution/wire transfer/restoration, three types of monsters, machine-dog head suppression, flight triangle fire, reloading, attack spacecraft and reward for contribution. Machine dog repression will be synchronized to the aggrieved client, immediately locking in the movement, assault and skill input until the first robot dog who has been repressed dies. Guardians can select their own monsters by single-clicking or drag-boxing from the main field of view; right-click moves, Ctrl+right adds a circular route point, right-click drags to create an attack area, Del clears the selected group command; if not selected, commands all your own monsters. Route points and attack areas will be shown on the map: Left-key route points selected, drag and move, PageUp/ PageDown adjust to stop in one second, Del delete the route point. Protector has a mist-free little map: Left-click drags to position the free lens, smooths the edge of the screen, press V back to the role.
 
-活动单元测试当前为 **39 项通过**；`cargo check`、Godot 无头检查与 Windows 客户端导出通过。技术员职业榴弹与手动固定武器已按每 100 发 5 次的确定性活动序列结算 150% 暴击，避免客户端时序导致不同玩家看到不同的共享 HP。完整 `cargo test` 仍有 6 项既有切片测试失败，涉及地图／商店／再生，不属于活动模块。
+Activity module tests are currently **39 passed**;`cargo check`, Godot headless check and Windows client export pass. The technicians ' professional grenades and hand-held fixed weapons have been settled according to a five-shot definitive activity sequence of 150%, avoiding client time series leading different players to see different shared HPs. The complete`cargo test`still has six pre-slice tests that failed, involving maps/shops/regeneration and are not part of the active module.
 
-### 确认记录（2026-11-13）
+### Confirmation records (2026-11-13)
 
-用户确认工兵与工程兵合并，工兵就是工程兵。上文第 4.2 节改为四个侵略者职业。原工程师的防御工事操作，以及全体击杀解锁近防炮、穿甲固定炮、防空固定炮，都并入工兵。工兵继续使用普通伤害激光枪。2026-11-12 实施记录里的「五职业」只说明当时接入状态，职业划分以本次确认为准。
+Users confirmed that engineers were merged with engineers, who were engineers. Section 4.2 above was changed to four occupations of aggressors. The ex-engineer ' s field defence operations, as well as all the firings to remove the locks, the armour-piercing fixed and the anti-aircraft fixed, were incorporated into the engineers. Engineers continue to use common assault laser guns. The `Five Occupations' in the implementation records indicate only the state of access at that time, and the occupational division is based on this confirmation.
 
-### 确认记录（2026-11-15）
+### Confirmation records (2026-11-15)
 
-用户确认守护者指挥改为直接操作，不再用 F 面板下移动、路线、攻击区域和清除命令。第 6.3 节的 Ctrl+右键改为 Shift+右键，并加入 Shift 选择、双击同类型、数字编组、A 攻击前进、右键攻击光标下的敌人、S 停下、H 原地坚守。F 仍保留职业、建造、治疗和守护者技能。2026-11-12 实施记录里的 Ctrl+右键只说明当时接入状态。
+The user confirms that the Guardian command is changed to a direct operation and no longer moves under the F panel, routes, attack areas and clearance orders. The Ctrl+right key in Section 6.3 is replaced by the Shift+right key and adds Shift Selection, Double-clicking Same Type, Numerical Group, A Forward Attack, Right Key Attacking the Enemy Under the Cursor, S Stop, H Stand Up. F Vocational, construction, treatment and guardian skills are retained. The Ctrl+right key in the execution record indicates only the state of access at that time.

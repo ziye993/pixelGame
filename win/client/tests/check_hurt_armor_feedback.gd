@@ -1,4 +1,4 @@
-extends SceneTree
+﻿extends SceneTree
 
 const PlayerHud := preload("res://ui/player_hud.gd")
 const HitFeel := preload("res://presentation/hit_feel.gd")
@@ -17,6 +17,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	Locale.set_locale("en-US")
 	_check_vitals()
 	_check_hurt_edges()
 	if _failures == 0:
@@ -62,25 +63,25 @@ func _check_vitals() -> void:
 	_check(not covered_center and PlayerHud.low_health_rects(view_size)[0].has_point(Vector2(960, 4)), "The static warning covered the aiming area or missed the screen edge.")
 	_check(PlayerHud.LOW_HEALTH_EDGE_ALPHA <= 0.18, "The static warning exceeded its opacity budget.")
 
-	_check(hud.armor_caption(0) == "2级" and hud.armor_caption(1) == "1级", "Equipped armor did not show its real level.")
+	_check(hud.armor_caption(0) == "Lv 2" and hud.armor_caption(1) == "Lv 1", "Equipped armor did not show its real level.")
 	_check(not hud.armor_outline_dashed(0) and not hud.armor_outline_dashed(1), "Equipped armor used the empty outline.")
 	var cue_before: int = hud._armor_cue_until[0]
 	hud.show_vitals(10, 100, "head_2", "body_1", 1)
 	_check(hud._armor_cue_until[0] == cue_before, "An unchanged armor snapshot repeated its cue.")
 	hud.show_vitals(10, 100, "body_3", "durability", 1)
-	_check(hud.armor_caption(0) == "2级" and hud.armor_caption(1) == "1级", "An invalid armor value replaced a confirmed piece.")
+	_check(hud.armor_caption(0) == "Lv 2" and hud.armor_caption(1) == "Lv 1", "An invalid armor value replaced a confirmed piece.")
 	hud._armor_cue_until[0] = 1
 	hud._armor_cue_until[1] = 1
 	hud.show_vitals(10, 100, "", "", 1)
-	_check(hud.armor_caption(0) == "空" and hud.armor_caption(1) == "空", "Removing armor kept a level or invented durability.")
+	_check(hud.armor_caption(0) == "Empty" and hud.armor_caption(1) == "Empty", "Removing armor kept a level or invented durability.")
 	_check(hud.armor_outline_dashed(0) and hud.armor_outline_dashed(1), "Empty confirmed slots stayed solid.")
 	_check(hud._armor_cue_until[0] > 1 and hud._armor_cue_until[1] > 1, "Removing armor produced no confirmation.")
 	for index in 2:
 		var caption: String = hud.armor_caption(index)
-		_check(caption in ["…", "空", "1级", "2级", "3级"], "Armor text invented a state: %s" % caption)
+		_check(caption in ["…", "Empty", "Lv 1", "Lv 2", "Lv 3"], "Armor text invented a state: %s" % caption)
 	hud.show_vitals(0, 100, "head_3", "body_3", 1)
 	hud.show_vitals(100, 100, "head_3", "body_2", 1)
-	_check(not hud._critical and hud.armor_caption(0) == "3级" and hud.armor_caption(1) == "2级" and hud._armor_cue_until[0] == 0, "Respawn replayed an armor change or kept the death warning.")
+	_check(not hud._critical and hud.armor_caption(0) == "Lv 3" and hud.armor_caption(1) == "Lv 2" and hud._armor_cue_until[0] == 0, "Respawn replayed an armor change or kept the death warning.")
 	hud.queue_free()
 
 

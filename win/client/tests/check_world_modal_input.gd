@@ -1,4 +1,4 @@
-extends SceneTree
+﻿extends SceneTree
 
 const POINT := Vector2(790, 355)
 
@@ -67,7 +67,7 @@ func run() -> void:
 	_viewport.queue_free()
 	await process_frame
 	if _failures == 0:
-		print("WORLD_MODAL_INPUT_OK cases=30")
+		print("WORLD_MODAL_INPUT_OK cases=31")
 	quit(0 if _failures == 0 else 1)
 
 func _start_case() -> void:
@@ -82,7 +82,7 @@ func _start_case() -> void:
 	# Seed pending gestures so the boundary is exercised before an extra process tick.
 	_game._held_fire_weapon = "rifle"
 	_game._package_target = 41
-	_game._hammer_target = 42
+	_game._build_target = 42
 	_game._turret_trigger = true
 	_game._medic_trigger = true
 	_game._guardian_order_start = POINT
@@ -152,14 +152,30 @@ func _check_activity_diagnostics() -> void:
 
 func _build_wheel_sequence() -> void:
 	_start_case()
-	_game._weapon = "activity_engineer_hammer"
+	_game._weapon = "activity_engineer_builder"
 	_game._hud.show_build_wheel(_viewport.size * 0.5)
 	_key(KEY_F)
 	_key(KEY_R)
-	_key(KEY_3)
 	_click_twice()
 	_key(KEY_ESCAPE)
 	_expect(not _game._hud.build_wheel.visible and not _game._menu.visible and _gestures_clear() and _link.commands.is_empty(), "The build wheel must block gameplay keys/clicks and consume its own Escape.")
+	# A weapon slot key under the wheel switches weapons and closes the wheel.
+	_start_case()
+	var fixture_inventory: Dictionary = _game._inventory
+	_game._hud.bag.observe_weapon_slots({"slot": 2, "primary": "rifle", "secondary": "activity_engineer_builder"})
+	_game._weapon = "activity_engineer_builder"
+	_game._hud.show_build_wheel(_viewport.size * 0.5)
+	_key(KEY_1)
+	_expect(not _game._hud.build_wheel.visible and not _game._menu.visible and _link.commands.size() == 1 and _link.commands[0].type == "selectWeaponSlot" and int(_link.commands[0].slot) == 1, "A weapon slot key with the build wheel open must request that slot and close the wheel.")
+	_game._hud.bag._clear_pending_slot()
+	_game._hud.bag.observe_weapon_slots(fixture_inventory)
+	# With only the wheel open the player keeps walking (the main loop's walk_under_wheel).
+	_game._hud.show_build_wheel(_viewport.size * 0.5)
+	_expect(_game._build_wheel_only_open(), "The build wheel alone must leave movement to the world.")
+	_game._menu.open()
+	_expect(not _game._build_wheel_only_open(), "Another panel over the wheel must still stop movement.")
+	_game._menu.close()
+	_game._hud.hide_build_wheel()
 
 func _focus_sequence() -> void:
 	_start_case()
@@ -178,7 +194,7 @@ func _focus_sequence() -> void:
 
 func _gestures_clear() -> bool:
 	var triggers_clear := _game._held_fire_weapon.is_empty() and not _game._turret_trigger and not _game._medic_trigger
-	var interactions_clear := _game._package_target < 0 and _game._hammer_target < 0
+	var interactions_clear := _game._package_target < 0 and _game._build_target < 0
 	var drags_clear := _game._guardian_order_start.x < 0 and _game._guardian_selection_start.x < 0
 	return triggers_clear and interactions_clear and drags_clear and _game._world_input_epoch > _initial_epoch
 
@@ -197,7 +213,8 @@ func _check_shop_counter() -> void:
 
 func _check_interrupted_melee() -> void:
 	_start_case()
-	_game._weapon = "knife"
+	_game._weapon = "hammer"
+	_game._view.set_local_weapon("hammer")
 	_game._next_melee_ms = 0
 	_game._start_melee()
 	var swing := _game._view._weapon_action
@@ -233,7 +250,7 @@ func _check_rebound_actions() -> void:
 	_expect(not _game._loot_panel.visible, "The rebound interaction key must also close an opened loot window.")
 	_game._hud.show_shop(false, true, {"nearDoor": true}, 0)
 	_game._hud.show_equipment("rifle", 0, 15)
-	_expect(_game._hud.shop_prompt.text.begins_with("按 J") and _game._hud._player_status._equipment_status() == "K 换弹"
+	_expect(_game._hud.shop_prompt.text.begins_with("Press J") and _game._hud._player_status._equipment_status() == "K Reload"
 		and _game._first_match_guide._binding_labels[&"inventory"] == "I", "Rebound hints must match the live action routes.")
 	var move := InputEventKey.new()
 	move.physical_keycode = KEY_U
@@ -297,16 +314,29 @@ func _check_rebound_jump_and_weapon_slots() -> void:
 	_game._hud._activity_state = {"guardians": [{"playerId": _game._player_id}], "monsters": []}
 	_game._control_groups[2] = []
 	_game._guardian_camera_focus = Vector2(10.0, 10.0)
+	_game._group_tap_index = -1
+	# Mouse locked: the guardian plays as an ordinary character. Space has no
+	# guardian meaning, the rebound J jumps and the main-row 2 is no control group.
 	_key(KEY_SPACE)
-	_key(KEY_J)
 	_key(KEY_2)
-	_expect(_game._guardian_camera_focus.x < 0.0 and _game._jump_elapsed < 0.0 and _game._group_tap_index == 2
+	_key(KEY_J)
+	_expect(is_equal_approx(_game._guardian_camera_focus.x, 10.0) and _game._jump_elapsed == 0.0 and _game._group_tap_index != 2
 		and _link.commands.all(func(command: Dictionary) -> bool: return command.type != "selectWeaponSlot"),
-		"Guardian Space and an existing main-row control group must keep priority over player actions.")
+		"With the mouse locked a guardian must jump like any player and never take guardian commands.")
+	_game._reset_climb()
 	_link.commands.clear()
 	_key(KEY_KP_2)
 	_expect(_link.commands.size() == 1 and _link.commands[0].type == "selectWeaponSlot" and _link.commands[0].slot == 2,
 		"The numpad weapon fallback must not be consumed by a guardian control group.")
+	# Cursor released: guardian Space and an existing main-row control group take over.
+	_game.synthetic_capture = false
+	_link.commands.clear()
+	_key(KEY_SPACE)
+	_key(KEY_2)
+	_expect(_game._guardian_camera_focus.x < 0.0 and _game._group_tap_index == 2
+		and _link.commands.all(func(command: Dictionary) -> bool: return command.type != "selectWeaponSlot"),
+		"With the cursor released, guardian Space and a main-row control group must take priority.")
+	_game.synthetic_capture = true
 	_game._hud._activity_state = {}
 	keys.reset()
 	_game._refresh_binding_labels()

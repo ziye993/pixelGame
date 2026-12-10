@@ -1,4 +1,4 @@
-extends SceneTree
+﻿extends SceneTree
 
 const Queue = preload("res://ui/action_notice_queue.gd")
 const INFO := Queue.Priority.INFO
@@ -7,6 +7,7 @@ const ACTION_REQUIRED := Queue.Priority.ACTION_REQUIRED
 var _failures := 0
 
 func _init() -> void:
+	Locale.set_locale("en-US")
 	_check_storm()
 	_check_capacity()
 	_check_replacement()
@@ -17,24 +18,24 @@ func _init() -> void:
 
 func _check_storm() -> void:
 	var queue := Queue.new()
-	queue.push("  弹药耗尽  ", &"weapon", ACTION_REQUIRED, false, 0)
+	queue.push("Out of ammo", &"weapon", ACTION_REQUIRED, false, 0)
 	for index in range(1, 20):
 		var now := index * 250
 		if index == 1:
-			queue.push("装备箱已关闭", &"loot", ACTION_REQUIRED, false, now)
-			queue.push("购买完成", &"shop", INFO, false, now)
-		queue.push("弹药耗尽", &"weapon", ACTION_REQUIRED, false, now)
+			queue.push("Equipment box closed", &"loot", ACTION_REQUIRED, false, now)
+			queue.push("Purchase complete", &"shop", INFO, false, now)
+		queue.push("Out of ammo", &"weapon", ACTION_REQUIRED, false, now)
 		var visible := _texts(queue, now)
 		if now < 2500:
-			_expect(visible == ["弹药耗尽", "装备箱已关闭"], "Duplicate errors or success must not displace actionable errors at %dms." % now)
+			_expect(visible == ["Out of ammo", "Equipment box closed"], "Duplicate errors or success must not displace actionable errors at %dms." % now)
 		elif now < 2750:
-			_expect(visible == ["装备箱已关闭", "购买完成"], "A queued notice should surface when the first error times out.")
+			_expect(visible == ["Equipment box closed", "Purchase complete"], "A queued notice should surface when the first error times out.")
 		elif now < 3700:
-			_expect(visible == ["购买完成"], "The pending success gets its full 1200ms on screen.")
+			_expect(visible == ["Purchase complete"], "The pending success gets its full 1200ms on screen.")
 		else:
 			_expect(visible.is_empty(), "The continuous duplicate stream must not revive an expired notice.")
-	queue.push("弹药耗尽", &"weapon", ACTION_REQUIRED, false, 5500)
-	_expect(_texts(queue, 5500) == ["弹药耗尽"], "A separate attempt after a quiet period should be acknowledged.")
+	queue.push("Out of ammo", &"weapon", ACTION_REQUIRED, false, 5500)
+	_expect(_texts(queue, 5500) == ["Out of ammo"], "A separate attempt after a quiet period should be acknowledged.")
 
 func _check_capacity() -> void:
 	var queue := Queue.new()
@@ -51,19 +52,19 @@ func _check_capacity() -> void:
 
 func _check_replacement() -> void:
 	var queue := Queue.new()
-	queue.push("不可用", &"loot", ACTION_REQUIRED, false, 0)
-	queue.push("不可用", &"shop", ACTION_REQUIRED, true, 10)
-	_expect(_texts(queue, 10) == ["不可用", "不可用"], "Equal text from unrelated actions must retain both categories.")
-	queue.push("已进入商店", &"shop", INFO, true, 100)
-	_expect(_texts(queue, 100) == ["不可用", "已进入商店"], "A later outcome may supersede its own action without replacing an unrelated error.")
-	queue.push("已返回战场", &"shop", INFO, true, 120)
-	queue.push("已进入商店", &"shop", INFO, true, 140)
-	_expect(_texts(queue, 140) == ["不可用", "已进入商店"], "Distinct rapid transitions must show the latest state even when an earlier transition used identical text.")
-	queue.push("等待重试", &"weapon", INFO, false, 200)
-	queue.push("等待重试", &"weapon", ACTION_REQUIRED, false, 220)
-	_expect(_texts(queue, 220) == ["不可用", "等待重试"], "Escalating a pending notice must let it preempt a visible success.")
-	queue.push("距离太远", &"loot", ACTION_REQUIRED, false, 230)
-	_expect(_texts(queue, 2500) == ["等待重试", "距离太远"], "A different reason for the same action must survive unless explicitly superseded.")
+	queue.push("Terminal Not Available", &"loot", ACTION_REQUIRED, false, 0)
+	queue.push("Terminal Not Available", &"shop", ACTION_REQUIRED, true, 10)
+	_expect(_texts(queue, 10) == ["Terminal Not Available", "Terminal Not Available"], "Equal text from unrelated actions must retain both categories.")
+	queue.push("Entered the store", &"shop", INFO, true, 100)
+	_expect(_texts(queue, 100) == ["Terminal Not Available", "Entered the store"], "A later outcome may supersede its own action without replacing an unrelated error.")
+	queue.push("Returned to the battlefield", &"shop", INFO, true, 120)
+	queue.push("Entered the store", &"shop", INFO, true, 140)
+	_expect(_texts(queue, 140) == ["Terminal Not Available", "Entered the store"], "Distinct rapid transitions must show the latest state even when an earlier transition used identical text.")
+	queue.push("Pending retries", &"weapon", INFO, false, 200)
+	queue.push("Pending retries", &"weapon", ACTION_REQUIRED, false, 220)
+	_expect(_texts(queue, 220) == ["Terminal Not Available", "Pending retries"], "Escalating a pending notice must let it preempt a visible success.")
+	queue.push("Distance (too far away)", &"loot", ACTION_REQUIRED, false, 230)
+	_expect(_texts(queue, 2500) == ["Pending retries", "Distance (too far away)"], "A different reason for the same action must survive unless explicitly superseded.")
 
 func _check_expiry_and_reset() -> void:
 	var queue := Queue.new()

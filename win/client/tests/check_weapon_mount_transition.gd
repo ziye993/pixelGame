@@ -2,7 +2,7 @@ extends SceneTree
 
 const View = preload("res://presentation/temporary_view.gd")
 const Swap = preload("res://presentation/weapon_mount_transition.gd")
-const LOADOUT := ["rifle", "pistol", "knife", "activity_engineer_laser", "activity_engineer_hammer"]
+const LOADOUT := ["rifle", "pistol", "hammer", "activity_engineer_laser", "activity_engineer_builder"]
 
 
 func _initialize() -> void:
@@ -17,6 +17,7 @@ func run() -> void:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(viewport)
 	var view := View.new()
+	view.first_person_body_hold = false  # covers the separate first-person rig
 	viewport.add_child(view)
 	view.build()
 	view.set_process(false)
@@ -70,15 +71,15 @@ func _check_phases(view: TemporaryView) -> bool:
 func _check_retarget(view: TemporaryView) -> bool:
 	view.set_local_weapon("rifle", true)
 	var old_swap := view._weapon_swap as Swap
-	view.set_local_weapon("activity_engineer_hammer", true)
+	view.set_local_weapon("hammer", true)
 	var current := view._weapon_swap as Swap
 	var probes := view.melee_points()
 	if old_swap.visible or not old_swap.is_queued_for_deletion() or current._outgoing != null or not current._incoming.visible:
 		return _fail("A fast confirmed replacement resurrected the outgoing predecessor.")
-	view.set_local_weapon("activity_engineer_hammer", true)
+	view.set_local_weapon("hammer", true)
 	if current != view._weapon_swap or probes != view.melee_points():
 		return _fail("A repeated authority snapshot reset the pose or the melee probes.")
-	view.play_local_weapon_fire("activity_engineer_hammer", 0.0)
+	view.play_local_weapon_fire("hammer", 0.0)
 	if is_instance_valid(view._weapon_swap) or not view._held_weapon.is_visible_in_tree() or not view._weapon_action.is_valid():
 		return _fail("A valid melee action waited for the equip animation.")
 	return true
@@ -168,7 +169,7 @@ func _render(view: TemporaryView, viewport: SubViewport, output: String) -> bool
 	await RenderingServer.frame_post_draw
 	if viewport.get_texture().get_image().save_png(output.path_join("shoulder-baseline.png")) != OK:
 		return _fail("Could not save the shoulder view baseline.")
-	view.set_local_weapon("activity_engineer_hammer", true)
+	view.set_local_weapon("hammer", true)
 	swap = view._weapon_swap as Swap
 	swap.advance(0.085)
 	await RenderingServer.frame_post_draw

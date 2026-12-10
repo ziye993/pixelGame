@@ -9,17 +9,21 @@ use std::collections::BTreeMap;
 use std::fs::{self, File};
 use std::io::{self, Seek, Write};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::Instant;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::activity::Profession;
+use crate::baked_world::BakedWorld;
 use crate::interest::{ActorPose, Interest};
 use crate::world::{LifePhase, TICK_RATE_HZ};
 use crate::ViewPacket;
 
 pub const MAP_SIZE: i32 = 16;
+/// Half-width (tiles) of the no-fog resource view on a baked world.
+const NO_FOG_BAKED_REACH: f32 = 90.0;
 pub const STEP_NS: u64 = 1_000_000_000 / TICK_RATE_HZ as u64;
 const SPEED: f32 = 2.5;
 const CORNER_MARGIN: f32 = 0.28;
@@ -61,6 +65,14 @@ const BOTS_ENABLED: bool = true;
 const SELF_PLAY_BOTS: usize = 6;
 const MAX_PLAN: usize = 24;
 const BOT_THINK_SEC: f32 = 0.12;
+/// Highest client skin index (three soldiers and three leaders).
+const MAX_SKIN: i8 = 5;
+/// Largest early arrival (ms) accepted for a client-timed shot.
+const FIRE_JITTER_TOLERANCE_MS: u64 = 60;
+
+fn no_skin() -> i8 {
+    -1
+}
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -86,6 +98,9 @@ pub struct Fighter {
     pub connected: bool,
     #[serde(default)]
     pub is_bot: bool,
+    /// Character skin chosen at (re)spawn; -1 keeps the client default.
+    #[serde(default = "no_skin")]
+    pub skin: i8,
     #[serde(default)]
     pub level: u8,
     #[serde(default)]
@@ -379,14 +394,64 @@ struct Weapon {
     fan_deg: f32,
 }
 
+/// Leader 03 (client skin 4) is the only character that carries a melee
+/// weapon: the hammer in slot 3. Everyone else has an empty slot 3. Training
+/// bots keep their melee attack.
+pub const HAMMER_SKIN: i8 = 4;
+
+pub fn melee_weapon(fighter: &Fighter) -> &'static str {
+    if fighter.is_bot || fighter.skin == HAMMER_SKIN {
+        "hammer"
+    } else {
+        ""
+    }
+}
+
+/// The weapon id in the fighter's hand; empty when the active slot is empty.
+pub fn held_weapon(fighter: &Fighter) -> &str {
+    match fighter.active_slot {
+        1 => fighter.primary.as_str(),
+        2 => fighter.secondary.as_str(),
+        _ => melee_weapon(fighter),
+    }
+}
+
+fn slot_empty(fighter: &Fighter, slot: u8) -> bool {
+    match slot {
+        1 => fighter.primary.is_empty(),
+        2 => fighter.secondary.is_empty(),
+        _ => melee_weapon(fighter).is_empty(),
+    }
+}
+
+/// Empty hands: attacks do nothing.
+const UNARMED: Weapon = Weapon {
+    id: "",
+    slot: 3,
+    damage: 0,
+    range: 0.0,
+    melee: true,
+    fire_rate: 4.0,
+    bullet_speed: 0.0,
+    magazine: 0,
+    reload_sec: 0.0,
+    ammo_grant: 0,
+    spread_deg: 0.0,
+    pellets: 1,
+    fan_deg: 0.0,
+};
+
 pub fn weapon_known(id: &str) -> bool {
     weapon_by_id(id).is_some_and(|weapon| !weapon.melee)
 }
 
+/// Upper bound on per-pellet directions in one clientAttack (message size check only).
+const MAX_CLIENT_SHOTS: usize = 16;
+
 fn weapon_by_id(id: &str) -> Option<Weapon> {
     const GUNS: &[Weapon] = &[
         Weapon {
-            id: "knife",
+            id: "hammer",
             slot: 3,
             damage: 50,
             range: 1.5,
@@ -553,7 +618,7 @@ fn weapon_by_id(id: &str) -> Option<Weapon> {
             fan_deg: 0.0,
         },
         Weapon {
-            id: "activity_engineer_hammer",
+            id: "activity_engineer_builder",
             slot: 2,
             damage: 0,
             range: 2.0,
@@ -871,6 +936,12 @@ pub struct GameplayState {
     /// Row-major tile codes. Empty means the 16x16 stand-in used by older logs.
     #[serde(default)]
     pub terrain: Vec<u8>,
+    /// Baked large world (docs/37): directory and hash. The tiles stay in the
+    /// baked files and are reloaded, never copied into logs or snapshots.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub world_dir: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub world_hash: String,
     /// Activity preparation temporarily disables all combat resolution.
     #[serde(default)]
     pub ceasefire: bool,
@@ -901,6 +972,10 @@ pub enum SliceOp {
         x: i32,
         y: i32,
     },
+    ChooseSkin {
+        id: String,
+        skin: i8,
+    },
     Input {
         id: String,
         move_x: f32,
@@ -929,6 +1004,10 @@ pub enum SliceOp {
     ClientAttack {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         sight: Option<[f32; 4]>,
+        /// Client-computed launch direction of every pellet, [yaw, pitch] in radians
+        /// (Client-Trusted Architecture: spread and pellet pattern are the client's).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        shots: Option<Vec<[f32; 2]>>,
         id: String,
         aim: f32,
         target: Option<String>,
@@ -991,6 +1070,12 @@ pub enum SliceOp {
         height: i32,
         terrain: Vec<u8>,
     },
+    /// Large baked world: only its directory and hash enter the log.
+    LoadWorld {
+        id: String,
+        dir: String,
+        hash: String,
+    },
     /// Log was compacted. The matching snapshot already contains this many ops.
     Resume {
         included_ops: u64,
@@ -1017,6 +1102,7 @@ pub struct Slice {
     input_ack: BTreeMap<String, u64>,
     /// Server-owned placement that a trusted client pose must not undo.
     pose_anchor: BTreeMap<String, (f32, f32)>,
+    baked: Option<Arc<BakedWorld>>,
 }
 
 impl Slice {
@@ -1044,6 +1130,8 @@ impl Slice {
                 map_h: 0,
                 map_id: String::new(),
                 terrain: Vec::new(),
+                world_dir: String::new(),
+                world_hash: String::new(),
                 ceasefire: false,
             },
             interest: Interest::new(world_id, MAP_SIZE as u32, MAP_SIZE as u32),
@@ -1053,6 +1141,7 @@ impl Slice {
             shown_drops: Vec::new(),
             input_ack: BTreeMap::new(),
             pose_anchor: BTreeMap::new(),
+            baked: None,
         }
     }
 
@@ -1069,7 +1158,7 @@ impl Slice {
     /// Room facts needed by the activity coordinator. The coordinator owns
     /// activity-only entities, while Slice remains the map/player simulation.
     pub fn activity_arena(&self) -> (i32, i32, usize) {
-        let (width, height) = self.map_span();
+        let (_, _, width, height) = self.play_region();
         let active_players = self
             .gameplay
             .players
@@ -1077,6 +1166,28 @@ impl Slice {
             .filter(|fighter| !fighter.is_bot && fighter.connected)
             .count();
         (width, height, active_players)
+    }
+
+    /// Top-left tile of `activity_arena` ((0, 0) except on baked worlds).
+    pub fn activity_origin(&self) -> (i32, i32) {
+        let (x, y, _, _) = self.play_region();
+        (x, y)
+    }
+
+    /// Where random systems (bots, regen bombs, activity) may act: the whole
+    /// map, or the arena around the respawn point on a baked world.
+    fn play_region(&self) -> (i32, i32, i32, i32) {
+        match &self.baked {
+            Some(world) => (world.arena.0, world.arena.1, world.arena.2, world.arena.2),
+            None => {
+                let (width, height) = self.map_span();
+                (0, 0, width, height)
+            }
+        }
+    }
+
+    pub fn baked_world(&self) -> Option<&Arc<BakedWorld>> {
+        self.baked.as_ref()
     }
 
     /// Alive players the activity can aim at. Guardians are included here and
@@ -1147,7 +1258,17 @@ impl Slice {
     }
 
     fn from_saved(gameplay: GameplayState, applied_ops: u64, next_event_seq: u64) -> Self {
-        let (width, height) = if gameplay.terrain.is_empty() {
+        let baked = if gameplay.world_dir.is_empty() {
+            None
+        } else {
+            BakedWorld::load(Path::new(&gameplay.world_dir))
+                .ok()
+                .filter(|world| world.world_hash == gameplay.world_hash)
+                .map(Arc::new)
+        };
+        let (width, height) = if let Some(world) = &baked {
+            (world.width as u32, world.height as u32)
+        } else if gameplay.terrain.is_empty() {
             (MAP_SIZE as u32, MAP_SIZE as u32)
         } else {
             (gameplay.map_w.max(1) as u32, gameplay.map_h.max(1) as u32)
@@ -1162,13 +1283,37 @@ impl Slice {
             shown_drops: Vec::new(),
             input_ack: BTreeMap::new(),
             pose_anchor: BTreeMap::new(),
+            baked,
         };
+        slice.interest.set_static_walls(slice.baked.clone());
         slice.interest.restore_event_seq(next_event_seq);
         slice
     }
 
     pub fn map_line(&self) -> String {
         let (width, height) = self.map_span();
+        if let Some(world) = &self.baked {
+            // The client loads the same baked files itself (Client-Trusted
+            // Architecture): 10^8 tiles are never streamed over the link.
+            return json!({
+                "type": "map",
+                "mapId": self.gameplay.map_id,
+                "width": width,
+                "height": height,
+                "tiles": "",
+                "world": {
+                    "id": world.id,
+                    "hash": world.world_hash,
+                    "spawn": [world.spawn.0, world.spawn.1],
+                    "arena": [world.arena.0, world.arena.1, world.arena.2],
+                },
+                "shopCatalog": SHOP_OFFERS.iter().map(|&(id, price, effect, weapon, amount, merchant)| {
+                    json!({"id": id, "price": price, "effect": effect, "weapon": weapon, "amount": amount, "merchant": merchant})
+                }).collect::<Vec<_>>(),
+                "temporary": true,
+            })
+            .to_string();
+        }
         let mut tiles = String::with_capacity((width * height) as usize);
         for y in 0..height {
             for x in 0..width {
@@ -1192,7 +1337,9 @@ impl Slice {
     }
 
     fn map_span(&self) -> (i32, i32) {
-        if self.gameplay.terrain.is_empty() {
+        if let Some(world) = &self.baked {
+            (world.width, world.height)
+        } else if self.gameplay.terrain.is_empty() {
             (MAP_SIZE, MAP_SIZE)
         } else {
             (self.gameplay.map_w, self.gameplay.map_h)
@@ -1200,7 +1347,9 @@ impl Slice {
     }
 
     fn code_at(&self, x: i32, y: i32) -> Option<u8> {
-        if self.gameplay.terrain.is_empty() {
+        if let Some(world) = &self.baked {
+            world.code_at(x, y)
+        } else if self.gameplay.terrain.is_empty() {
             if x < 0 || y < 0 || x >= MAP_SIZE || y >= MAP_SIZE {
                 return None;
             }
@@ -1445,7 +1594,7 @@ impl Slice {
                     "activity_engineer_laser",
                     40,
                     40,
-                    "activity_engineer_hammer",
+                    "activity_engineer_builder",
                     0,
                     0,
                     INITIAL_HP,
@@ -1535,6 +1684,23 @@ impl Slice {
             SliceOp::DevJoin { id } => self.join(&id, 10_000),
             SliceOp::Leave { id } => self.leave(&id),
             SliceOp::Select { id, x, y } => self.select_spawn(&id, x, y),
+            SliceOp::ChooseSkin { id, skin } => {
+                let fighter = self.gameplay.players.get_mut(&id).ok_or("unknown_player")?;
+                fighter.skin = skin.clamp(-1, MAX_SKIN);
+                // A skin without a melee weapon leaves an emptied slot 3.
+                if fighter.active_slot == 3 && melee_weapon(fighter).is_empty() {
+                    if let Some(slot) = [1u8, 2].into_iter().find(|slot| !slot_empty(fighter, *slot)) {
+                        persist_ammo(fighter);
+                        fighter.active_slot = slot;
+                        fighter.reloading_until_ms = 0;
+                        fighter.weapon_switch_slot = 0;
+                        fighter.weapon_switch_until_ms = 0;
+                        sync_ammo(fighter);
+                    }
+                }
+                self.sync_actor(&id);
+                Ok(())
+            }
             SliceOp::Input {
                 id,
                 move_x,
@@ -1580,6 +1746,7 @@ impl Slice {
             SliceOp::Melee { id } | SliceOp::Attack { id } => self.attack(&id),
             SliceOp::ClientAttack {
                 sight,
+                shots,
                 id,
                 aim,
                 target,
@@ -1591,7 +1758,7 @@ impl Slice {
                     .get_mut(&id)
                     .ok_or("unknown_player")?
                     .aim = aim;
-                self.attack_with_result(&id, Some((target, cell, damage)), sight)
+                self.attack_with_shots(&id, Some((target, cell, damage)), sight, shots)
             }
             SliceOp::ClientImpact {
                 id,
@@ -1629,6 +1796,7 @@ impl Slice {
                 height,
                 terrain,
             } => self.load_map(&id, width, height, terrain),
+            SliceOp::LoadWorld { id, dir, hash } => self.load_world(&id, &dir, &hash),
             SliceOp::Resume { .. } => Ok(()),
             SliceOp::Tick => {
                 self.tick_once();
@@ -1659,6 +1827,7 @@ impl Slice {
             running: fighter.running,
             climb: fighter.climb,
             head_level: head_level(&fighter.pack.head),
+            skin: fighter.skin,
             hp: fighter.hp,
             alive,
             shop_id: if fighter.inside && !fighter.shop_id.is_empty() {
@@ -1724,13 +1893,20 @@ impl Slice {
     }
 
     pub fn publish(&mut self) -> Vec<ViewPacket> {
-        let (width, height) = self.map_span();
+        let (width, height) = if self.baked.is_some() {
+            // Relief is the Interest's static wall grid; only shops and
+            // resource cells are dynamic, so rebuild just those.
+            self.interest.clear_blocked();
+            (0, 0)
+        } else {
+            self.map_span()
+        };
         for y in 0..height {
             for x in 0..width {
                 let name = match self.code_at(x, y) {
-                    Some(1) => "\u{5899}",
-                    Some(2) => "\u{6c34}",
-                    _ => "\u{7a7a}\u{5730}",
+                    Some(1) => "wall",
+                    Some(2) => "water",
+                    _ => "ground",
                 };
                 self.interest.set_tile(x, y, name, false);
             }
@@ -1739,19 +1915,19 @@ impl Slice {
             for dy in 0..shop.h {
                 for dx in 0..shop.w {
                     self.interest
-                        .set_tile(shop.x + dx, shop.y + dy, "\u{7a7a}\u{5730}", true);
+                        .set_tile(shop.x + dx, shop.y + dy, "ground", true);
                 }
             }
         }
         for cell in &self.gameplay.cells {
             let name = if cell.blocks_sight() {
                 if cell.kind == "tree" {
-                    "\u{6811}"
+                    "tree"
                 } else {
-                    "\u{7816}\u{5757}"
+                    "brick"
                 }
             } else {
-                "\u{7a7a}\u{5730}"
+                "ground"
             };
             self.interest.set_tile(cell.x, cell.y, name, false);
         }
@@ -1816,6 +1992,7 @@ impl Slice {
                 running: fighter.running,
                 climb: fighter.climb,
                 head_level: head_level(&fighter.pack.head),
+                skin: fighter.skin,
                 hp: fighter.hp,
                 alive,
                 shop_id: if fighter.inside && !fighter.shop_id.is_empty() {
@@ -2025,6 +2202,21 @@ impl Slice {
         result: Option<(Option<String>, Option<[i32; 2]>, i32)>,
         sight: Option<[f32; 4]>,
     ) -> Result<(), &'static str> {
+        self.attack_with_shots(id, result, sight, None)
+    }
+
+    /// `shots`: the client's own launch direction for each pellet ([yaw, pitch], radians).
+    /// When a client shot carries them they are used exactly as sent: no server spread,
+    /// no server pellet fan (Client-Trusted Architecture). Without them (bots, legacy
+    /// input, older clients) the server spreads around `aim` as before.
+    fn attack_with_shots(
+        &mut self,
+        id: &str,
+        result: Option<(Option<String>, Option<[i32; 2]>, i32)>,
+        sight: Option<[f32; 4]>,
+        shots: Option<Vec<[f32; 2]>>,
+    ) -> Result<(), &'static str> {
+        fire_trace(id, "recv");
         if self.gameplay.ceasefire {
             return Err("global_ceasefire");
         }
@@ -2038,6 +2230,7 @@ impl Slice {
             return Err("attack_blocked");
         }
         if attacker.inside {
+            fire_trace(id, "drop:inside");
             return Ok(());
         }
         if attacker.channel_until_ms > self.now_ms() {
@@ -2049,7 +2242,12 @@ impl Slice {
             }
         }
         let now_ms = self.now_ms();
-        if attacker.reloading_until_ms > now_ms || attacker.weapon_switch_until_ms > now_ms {
+        // Client-trust model: a shot the client reports (clientAttack) is taken
+        // as fired. Reload, weapon-switch, fire-rate and magazine limits are the
+        // client's job; they only gate the server's own attacks (bots, legacy input).
+        let client_shot = result.is_some();
+        if !client_shot && (attacker.reloading_until_ms > now_ms || attacker.weapon_switch_until_ms > now_ms) {
+            fire_trace(id, &format!("drop:reloading_or_switching reload_left={} switch_left={}", attacker.reloading_until_ms.saturating_sub(now_ms), attacker.weapon_switch_until_ms.saturating_sub(now_ms)));
             return Ok(());
         }
         let weapon = self.active_weapon(&attacker);
@@ -2058,12 +2256,21 @@ impl Slice {
         } else {
             250
         };
-        if now_ms.saturating_sub(attacker.last_attack_ms) < interval {
+        // Shots are timed on the client; network jitter can deliver one a few
+        // milliseconds early. Accept it within a small tolerance but advance the
+        // cadence by a full interval, so the average fire rate is still enforced.
+        let cadence = if client_shot { Some(now_ms) } else { fire_cadence(attacker.last_attack_ms, now_ms, interval) };
+        let Some(fired_at) = cadence else {
+            fire_trace(id, &format!("drop:fire_interval elapsed={} interval={}", now_ms.saturating_sub(attacker.last_attack_ms), interval));
+            return Ok(());
+        };
+        if weapon.id.is_empty() {
+            fire_trace(id, "drop:unarmed");
             return Ok(());
         }
         if weapon.melee {
             if let Some(fighter) = self.gameplay.players.get_mut(id) {
-                fighter.last_attack_ms = now_ms;
+                fighter.last_attack_ms = fired_at;
             }
             if let Some((target, cell, damage)) = result {
                 self.apply_client_hit(id, target, cell, damage, true);
@@ -2071,19 +2278,24 @@ impl Slice {
             }
             return self.melee(id);
         }
-        if attacker.ammo_in_mag == 0 {
+        if attacker.ammo_in_mag == 0 && !client_shot {
+            fire_trace(id, "drop:empty_magazine");
             return Ok(());
         }
         let scale = outgoing_scale(&attacker, now_ms, false);
         if let Some(fighter) = self.gameplay.players.get_mut(id) {
-            fighter.last_attack_ms = now_ms;
+            fighter.last_attack_ms = fired_at;
             fighter.ammo_in_mag = fighter.ammo_in_mag.saturating_sub(1);
+            fire_trace(id, &format!("fired:mag={}", fighter.ammo_in_mag));
             persist_ammo(fighter);
         }
-        let angles = self.shot_angles(attacker.aim, weapon);
+        let launches: Vec<(f32, Option<f32>)> = match shots {
+            Some(list) if client_shot && !list.is_empty() => list.iter().map(|s| (s[0], Some(s[1]))).collect(),
+            _ => self.shot_angles(attacker.aim, weapon).into_iter().map(|a| (a, None)).collect(),
+        };
         let x = attacker.x + sight.map_or(0.0, |v| v[0]);
         let y = attacker.y + sight.map_or(0.0, |v| v[2]);
-        for angle in angles {
+        for (angle, pitch) in launches {
             let speed = weapon.bullet_speed;
             let serial = self.gameplay.next_bullet;
             self.gameplay.next_bullet = self.gameplay.next_bullet.saturating_add(1);
@@ -2100,7 +2312,7 @@ impl Slice {
                 client_launch: result
                     .as_ref()
                     .map(|_| [x, y, weapon.range]),
-                flight: sight.map(|v| [v[1], v[3]]),
+                flight: sight.map(|v| [v[1], pitch.unwrap_or(v[3])]),
             });
         }
         Ok(())
@@ -2146,11 +2358,7 @@ impl Slice {
         if !(1..=3).contains(&slot) {
             return Err("bad_weapon_slot");
         }
-        let empty = match slot {
-            1 => fighter.primary.is_empty(),
-            2 => fighter.secondary.is_empty(),
-            _ => false,
-        };
+        let empty = slot_empty(&fighter, slot);
         if empty {
             return Err("empty_weapon_slot");
         }
@@ -2183,14 +2391,12 @@ impl Slice {
     }
 
     fn active_weapon(&self, fighter: &Fighter) -> Weapon {
-        let id = match fighter.active_slot {
-            1 => fighter.primary.as_str(),
-            2 => fighter.secondary.as_str(),
-            _ => "knife",
-        };
-        weapon_by_id(id).unwrap_or_else(|| weapon_by_id("knife").expect("knife"))
+        weapon_by_id(held_weapon(fighter)).unwrap_or(UNARMED)
     }
 
+    /// Server-side spread, only for shots the server originates (bots, legacy input).
+    /// The client mirrors spread_deg / pellets / fan_deg in client/prediction/local_combat.gd
+    /// (SHOT_PATTERN) and computes its own pellets around the barrel.
     fn shot_angles(&mut self, aim: f32, weapon: Weapon) -> Vec<f32> {
         let count = weapon.pellets.max(1);
         if count <= 1 {
@@ -2527,7 +2733,8 @@ impl Slice {
         let warning_end = now.saturating_add(BOMB_WARNING_MS);
         let mut remaining = budget;
         let mut reserved: Vec<(i32, i32)> = Vec::new();
-        let base_bombs = (self.map_span().0 as u32 / BOMB_WIDTH_DIVISOR).max(1);
+        let (region_x, region_y, region_w, region_h) = self.play_region();
+        let base_bombs = (region_w as u32 / BOMB_WIDTH_DIVISOR).max(1);
         let max_bombs = if BOMB_EXTRA_MAX == 0 {
             base_bombs
         } else {
@@ -2544,13 +2751,13 @@ impl Slice {
             } else {
                 self.gen_u32(lower, upper)
             };
-            let max_x = (self.map_span().0 as u32).saturating_sub(side + 1);
-            let max_y = (self.map_span().1 as u32).saturating_sub(side + 1);
+            let max_x = (region_w as u32).saturating_sub(side + 1);
+            let max_y = (region_h as u32).saturating_sub(side + 1);
             if max_x < 1 || max_y < 1 {
                 break;
             }
-            let ox = self.gen_u32(1, max_x) as i32;
-            let oy = self.gen_u32(1, max_y) as i32;
+            let ox = region_x + self.gen_u32(1, max_x) as i32;
+            let oy = region_y + self.gen_u32(1, max_y) as i32;
             let kind = choices[self.gen_u32(0, choices.len() as u32 - 1) as usize];
             let mut cells = Vec::new();
             for dy in 0..side {
@@ -2710,13 +2917,27 @@ impl Slice {
                 .is_some_and(|body| !body.inside)
     }
 
+    /// No-fog removes occlusion. On a baked world it keeps a subscription
+    /// radius, as actors already do: 13k map-wide cells per view are too much.
+    fn no_fog_reaches(&self, viewer_id: &str, x: f32, y: f32) -> bool {
+        if !self.show_world_without_fog(viewer_id) {
+            return false;
+        }
+        if self.baked.is_none() {
+            return true;
+        }
+        self.gameplay.players.get(viewer_id).is_some_and(|body| {
+            (body.x - x).abs() <= NO_FOG_BAKED_REACH && (body.y - y).abs() <= NO_FOG_BAKED_REACH
+        })
+    }
+
     pub fn visible_cells(&self, viewer_id: &str) -> Vec<Cell> {
         self.gameplay
             .cells
             .iter()
             .filter(|cell| {
                 (cell.hp > 0 || cell.kind == "water")
-                    && (self.show_world_without_fog(viewer_id)
+                    && (self.no_fog_reaches(viewer_id, cell.x as f32 + 0.5, cell.y as f32 + 0.5)
                         || self.sees(viewer_id, cell.x as f32 + 0.5, cell.y as f32 + 0.5))
             })
             .cloned()
@@ -2729,7 +2950,7 @@ impl Slice {
             .pending
             .iter()
             .filter(|bomb| {
-                self.show_world_without_fog(viewer_id)
+                self.no_fog_reaches(viewer_id, bomb.x, bomb.y)
                     || self.sees(viewer_id, bomb.x, bomb.y)
                     || bomb
                         .cells
@@ -2847,15 +3068,16 @@ impl Slice {
     }
 
     fn pick_bot_tile(&mut self, id: &str) -> Option<(i32, i32)> {
+        let (region_x, region_y, region_w, region_h) = self.play_region();
         for _ in 0..80 {
-            let x = self.gen_u32(1, self.map_span().0 as u32 - 2) as i32;
-            let y = self.gen_u32(1, self.map_span().1 as u32 - 2) as i32;
+            let x = region_x + self.gen_u32(1, region_w as u32 - 2) as i32;
+            let y = region_y + self.gen_u32(1, region_h as u32 - 2) as i32;
             if self.spawnable(x, y, id) {
                 return Some((x, y));
             }
         }
-        for y in 1..self.map_span().1 - 1 {
-            for x in 1..self.map_span().0 - 1 {
+        for y in region_y + 1..region_y + region_h - 1 {
+            for x in region_x + 1..region_x + region_w - 1 {
                 if self.spawnable(x, y, id) {
                     return Some((x, y));
                 }
@@ -3019,11 +3241,7 @@ impl Slice {
                 continue;
             }
             let slot = fighter.weapon_switch_slot;
-            let empty = match slot {
-                1 => fighter.primary.is_empty(),
-                2 => fighter.secondary.is_empty(),
-                _ => false,
-            };
+            let empty = slot_empty(fighter, slot);
             if let Some(fighter) = self.gameplay.players.get_mut(&id) {
                 fighter.weapon_switch_slot = 0;
                 fighter.weapon_switch_until_ms = 0;
@@ -3845,7 +4063,7 @@ impl Slice {
                 fighter.pack.food = fighter.pack.food.saturating_add(1);
             }
             "weapon" => {
-                if offer.weapon == "knife" {
+                if weapon_by_id(&offer.weapon).is_some_and(|weapon| weapon.melee) {
                     return Err("knife_not_sold");
                 }
                 if !weapon_known(&offer.weapon) {
@@ -4012,6 +4230,49 @@ impl Slice {
         Ok(())
     }
 
+    /// Loads a baked world (docs/37). Same lock rules as `load_map`; terrain
+    /// codes come from the baked tile grid and shops from its manifest.
+    fn load_world(&mut self, id: &str, dir: &str, hash: &str) -> Result<(), &'static str> {
+        if !self.gameplay.players.is_empty() || self.applied_ops > 0 {
+            return Err("map_locked");
+        }
+        let world = BakedWorld::load(Path::new(dir)).map_err(|_| "bad_world")?;
+        if world.id != id || world.world_hash != hash {
+            return Err("world_hash_mismatch");
+        }
+        let world = Arc::new(world);
+        self.gameplay.map_id = id.to_string();
+        self.gameplay.map_w = world.width;
+        self.gameplay.map_h = world.height;
+        self.gameplay.terrain = Vec::new();
+        self.gameplay.world_dir = dir.to_string();
+        self.gameplay.world_hash = hash.to_string();
+        self.gameplay.cells = cells_from_codes(&world.tiles, world.width);
+        self.gameplay.shops = world
+            .shops
+            .iter()
+            .enumerate()
+            .map(|(index, &(x, y, span))| shop_spot(index, x, y, span))
+            .collect();
+        let shops = self.gameplay.shops.clone();
+        self.gameplay.cells.retain(|cell| {
+            !shops.iter().any(|shop| {
+                cell.x >= shop.x && cell.y >= shop.y && cell.x < shop.x + shop.w && cell.y < shop.y + shop.h
+            })
+        });
+        self.gameplay.economy = fresh_economy(&self.gameplay.cells);
+        let no_fog = self.interest.no_fog();
+        self.interest = Interest::new(
+            self.gameplay.world_id.clone(),
+            world.width as u32,
+            world.height as u32,
+        );
+        self.interest.set_no_fog(no_fog);
+        self.interest.set_static_walls(Some(world.clone()));
+        self.baked = Some(world);
+        Ok(())
+    }
+
     /// Shop count and side follow assets/config/server.json shop.areaRatio 0.05,
     /// countBySide, minSide 8, maxSide 256, occupancyRatio 0.5.
     /// Positions use this slice's xorshift so a replay places the same shops.
@@ -4074,41 +4335,48 @@ impl Slice {
                     }
                 }
             }
-            let mid_x = origin_x + span / 2;
-            let mid_y = origin_y + span / 2;
-            let area = shop_side * shop_side;
-            let max_occupants = ((area as f32) * 0.5).floor().max(1.0) as u32;
-            self.gameplay.shops.push(ShopSpot {
-                id: format!("shop_{index}"),
-                x: origin_x,
-                y: origin_y,
-                w: span,
-                h: span,
-                max_occupants,
-                doors: vec![
-                    ShopDoor {
-                        x: mid_x,
-                        y: origin_y,
-                        side: 0,
-                    },
-                    ShopDoor {
-                        x: origin_x + span - 1,
-                        y: mid_y,
-                        side: 1,
-                    },
-                    ShopDoor {
-                        x: mid_x,
-                        y: origin_y + span - 1,
-                        side: 2,
-                    },
-                    ShopDoor {
-                        x: origin_x,
-                        y: mid_y,
-                        side: 3,
-                    },
-                ],
-            });
+            self.gameplay
+                .shops
+                .push(shop_spot(index as usize, origin_x, origin_y, span));
         }
+    }
+}
+
+/// A square shop with a door in the middle of each side.
+fn shop_spot(index: usize, origin_x: i32, origin_y: i32, span: i32) -> ShopSpot {
+    let mid_x = origin_x + span / 2;
+    let mid_y = origin_y + span / 2;
+    let area = (span * span) as u32;
+    let max_occupants = ((area as f32) * 0.5).floor().max(1.0) as u32;
+    ShopSpot {
+        id: format!("shop_{index}"),
+        x: origin_x,
+        y: origin_y,
+        w: span,
+        h: span,
+        max_occupants,
+        doors: vec![
+            ShopDoor {
+                x: mid_x,
+                y: origin_y,
+                side: 0,
+            },
+            ShopDoor {
+                x: origin_x + span - 1,
+                y: mid_y,
+                side: 1,
+            },
+            ShopDoor {
+                x: mid_x,
+                y: origin_y + span - 1,
+                side: 2,
+            },
+            ShopDoor {
+                x: origin_x,
+                y: mid_y,
+                side: 3,
+            },
+        ],
     }
 }
 
@@ -4138,14 +4406,14 @@ fn cells_from_codes(terrain: &[u8], width: i32) -> Vec<Cell> {
 pub fn terrain_codes(grid: &crate::map_import::ImportedGrid) -> Vec<u8> {
     grid.cells
         .iter()
-        .map(|cell| match cell.name.as_str() {
-            "\u{5899}" => 1,
-            "\u{6c34}" => 2,
-            "\u{7816}\u{5757}" => 3,
-            "\u{8349}" => 4,
-            "\u{6811}" => 5,
-            "\u{94c1}\u{77ff}" => 6,
-            "\u{6728}\u{7bb1}" => 7,
+        .map(|cell| match crate::map_import::canonicalize_tile_name(&cell.name).as_str() {
+            "wall" => 1,
+            "water" => 2,
+            "brick" => 3,
+            "grass" => 4,
+            "tree" => 5,
+            "ironOre" => 6,
+            "woodCrate" => 7,
             _ => 0,
         })
         .collect()
@@ -4199,6 +4467,7 @@ fn restore_activity_loadout(fighter: &mut Fighter) {
 
 fn fresh_fighter() -> Fighter {
     Fighter {
+        skin: -1,
         x: 0.0,
         y: 0.0,
         aim: 0.0,
@@ -4705,6 +4974,14 @@ fn whole_i32(value: &Value) -> Option<i32> {
 pub fn command_from_message(player_id: &str, value: &Value) -> Result<SliceOp, &'static str> {
     let kind = value.get("type").and_then(Value::as_str).unwrap_or("");
     match kind {
+        "chooseSkin" => Ok(SliceOp::ChooseSkin {
+            id: player_id.to_string(),
+            skin: value
+                .get("skin")
+                .and_then(Value::as_i64)
+                .filter(|skin| (0..=MAX_SKIN as i64).contains(skin))
+                .ok_or("bad_message")? as i8,
+        }),
         "selectSpawn" => {
             let x = value.get("x").and_then(whole_i32).ok_or("bad_message")?;
             let y = value.get("y").and_then(whole_i32).ok_or("bad_message")?;
@@ -4783,14 +5060,26 @@ pub fn command_from_message(player_id: &str, value: &Value) -> Result<SliceOp, &
                     for (i, n) in a.iter().enumerate() {
                         out[i] = n.as_f64().ok_or("bad_message")? as f32;
                     }
-                    if !out.iter().all(|n| n.is_finite()) || out[0].hypot(out[2]) > 2.0
-                        || out[1] < 0.0 || out[1] > 100.0 || out[3].abs() > std::f32::consts::FRAC_PI_2 {
+                    if !out.iter().all(|n| n.is_finite()) {
                         return Err("bad_message");
                     }
+                    // Client-trust model: the reported muzzle offset is used as sent.
                     Ok(out)
+                }).transpose()?;
+                // Per-pellet launch directions. Only a format and size check (protocol
+                // hygiene): at most MAX_CLIENT_SHOTS pairs of finite numbers.
+                let shots = value.get("shots").map(|v| {
+                    let list = v.as_array().filter(|a| !a.is_empty() && a.len() <= MAX_CLIENT_SHOTS).ok_or("bad_message")?;
+                    list.iter().map(|pair| {
+                        let p = pair.as_array().filter(|p| p.len() == 2).ok_or("bad_message")?;
+                        let yaw = p[0].as_f64().ok_or("bad_message")? as f32;
+                        let pitch = p[1].as_f64().ok_or("bad_message")? as f32;
+                        if yaw.is_finite() && pitch.is_finite() { Ok([yaw, pitch]) } else { Err("bad_message") }
+                    }).collect::<Result<Vec<_>, _>>()
                 }).transpose()?;
                 Ok(SliceOp::ClientAttack {
                     sight,
+                    shots,
                     id,
                     aim,
                     target,
@@ -5151,8 +5440,95 @@ mod tests {
         dir
     }
 
+    /// The 10 km baked flat world (docs/37) loads from its files, keeps its
+    /// tiles out of the log and snapshot, and replays to the same state.
+    #[test]
+    fn baked_flat_world_loads_publishes_and_replays() {
+        let world_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../client/worlds/flat10k");
+        if !world_dir.join("manifest.json").is_file() {
+            eprintln!("skip: flat world not baked");
+            return;
+        }
+        let world = BakedWorld::load(&world_dir).unwrap();
+        assert_eq!((world.width, world.height), (10_000, 10_000));
+        let dir = scratch("flat-world");
+        let mut log = SliceLog::open(&dir).unwrap();
+        let mut slice = Slice::new("world_flat10k");
+        let dir_text = world_dir.to_string_lossy().to_string();
+        assert_eq!(
+            slice.apply(SliceOp::LoadWorld {
+                id: world.id.clone(),
+                dir: dir_text.clone(),
+                hash: "wrong".into(),
+            }),
+            Err("world_hash_mismatch")
+        );
+        log.record(
+            &mut slice,
+            SliceOp::LoadWorld {
+                id: world.id.clone(),
+                dir: dir_text,
+                hash: world.world_hash.clone(),
+            },
+        )
+        .unwrap();
+        assert!(slice.gameplay.terrain.is_empty());
+        assert_eq!(slice.map_span(), (10_000, 10_000));
+        assert_eq!(slice.gameplay.shops.len(), world.shops.len());
+        // Every resource kind lies within 25 m of the respawn point.
+        let (sx, sy) = world.spawn;
+        for kind in ["brick", "grass", "tree", "iron", "crate"] {
+            assert!(
+                slice.gameplay.cells.iter().any(|cell| cell.kind == kind
+                    && (cell.x - sx).abs() <= 25
+                    && (cell.y - sy).abs() <= 25),
+                "{kind} near spawn"
+            );
+        }
+        assert_eq!(slice.code_at(0, 0), Some(2), "ocean border");
+        assert!(slice.spawnable(sx, sy, "a"));
+        let line = slice.map_line();
+        assert!(line.len() < 4_096, "map line must not stream tiles");
+        assert!(line.contains(&world.world_hash));
+        let (ax, ay, aw, ah) = slice.play_region();
+        assert_eq!((ax, ay, aw, ah), (world.arena.0, world.arena.1, world.arena.2, world.arena.2));
+        log.record(&mut slice, SliceOp::Join { id: "a".into() }).unwrap();
+        log.record(&mut slice, SliceOp::Select { id: "a".into(), x: sx, y: sy })
+            .unwrap();
+        for _ in 0..240 {
+            log.record(&mut slice, SliceOp::Tick).unwrap();
+        }
+        let started = Instant::now();
+        let packets = slice.publish();
+        assert!(!packets.is_empty() || slice.gameplay.players.len() == 1);
+        assert!(
+            started.elapsed().as_millis() < 200,
+            "publish must not walk the whole map"
+        );
+        // Relief blocks sight through the static wall grid.
+        let wall = (0..world.width)
+            .flat_map(|x| (0..world.height).map(move |y| (x, y)))
+            .step_by(7919)
+            .find(|&(x, y)| world.code_at(x, y) == Some(1))
+            .unwrap();
+        assert!(slice.sight_block(wall.0, wall.1));
+        log.save_snapshot(&slice).unwrap();
+        drop(log);
+        let snapshot = fs::read_to_string(dir.join("slice.json")).unwrap();
+        assert!(snapshot.len() < 8_000_000, "snapshot must not hold the tile grid");
+        let loaded = recover(&dir, "world_flat10k").unwrap();
+        assert_eq!(loaded.gameplay(), slice.gameplay());
+        assert_eq!(loaded.map_span(), (10_000, 10_000));
+        let replayed = replay_all(&dir, "world_flat10k").unwrap();
+        assert_eq!(replayed.gameplay().cells, slice.gameplay.cells);
+    }
+
     fn activate(slice: &mut Slice, id: &str, x: i32, y: i32) {
         slice.apply(SliceOp::Join { id: id.into() }).unwrap();
+        // Test fighters play Leader 03, the one character with a melee weapon.
+        slice
+            .apply(SliceOp::ChooseSkin { id: id.into(), skin: HAMMER_SKIN })
+            .unwrap();
         slice
             .apply(SliceOp::Select {
                 id: id.into(),
@@ -5178,6 +5554,41 @@ mod tests {
             slice.apply(SliceOp::Tick).unwrap();
         }
         panic!("invulnerability did not end");
+    }
+
+    #[test]
+    fn dev_guardian_squad_holds_on_open_ground_beside_the_guardian() {
+        let assets = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../assets");
+        let tiles = crate::load_tile_file(&assets.join("config/colors.json")).unwrap();
+        let png = fs::read(assets.join("maps/map_20260731_121503.png")).unwrap();
+        let grid = crate::decode_grid(&png, &tiles).unwrap();
+        let mut slice = Slice::new("map_20260731_121503");
+        slice.apply(SliceOp::LoadMap {
+            id: "map_20260731_121503".into(),
+            width: grid.width as i32,
+            height: grid.height as i32,
+            terrain: terrain_codes(&grid),
+        }).unwrap();
+        let mut activity = crate::PlanetDefenseActivity::new();
+        activity.enable_developer_build_mode();
+        activity.configure_ship(grid.width as i32, grid.height as i32, 1);
+        activity.advance_to(crate::PREPARE_MS);
+        activity.assign_guardians(vec!["dev".into()]);
+        activity.developer_seed_guardian_squad("dev", |x, y| slice.placeable_ground(x, y));
+        // Seeding twice does not double the squad.
+        activity.developer_seed_guardian_squad("dev", |x, y| slice.placeable_ground(x, y));
+        let (gx, gy) = activity.guardian_spawn("dev").unwrap();
+        let monsters = activity.view().monsters;
+        assert_eq!(monsters.len(), 8);
+        for kind in [crate::activity::MonsterKind::Dog, crate::activity::MonsterKind::Heavy, crate::activity::MonsterKind::Flying] {
+            assert!(monsters.iter().any(|monster| monster.kind == kind));
+        }
+        for monster in &monsters {
+            assert_eq!(monster.owner_id, "dev");
+            assert_eq!(monster.stance, crate::activity::MonsterStance::Hold);
+            assert!(slice.placeable_ground(monster.x, monster.y));
+            assert!((monster.x - gx).abs().max((monster.y - gy).abs()) < 16);
+        }
     }
 
     #[test]
@@ -5312,6 +5723,36 @@ mod tests {
     }
 
     #[test]
+    fn only_leader_three_carries_the_hammer() {
+        let mut slice = Slice::new("map_test");
+        activate(&mut slice, "b", 2, 3);
+        wait_until_vulnerable(&mut slice, "b");
+        activate(&mut slice, "a", 2, 2);
+        slice.apply(SliceOp::ChooseSkin { id: "a".into(), skin: 0 }).unwrap();
+        for _ in 0..20 {
+            slice.apply(SliceOp::Tick).unwrap();
+        }
+        slice
+            .apply(SliceOp::Input { id: "a".into(), move_x: 0.0, move_y: 0.0, aim: std::f32::consts::FRAC_PI_2 })
+            .unwrap();
+        // A soldier has no melee weapon: slot 3 is empty and swings do nothing.
+        assert_eq!(held_weapon(&slice.gameplay.players["a"]), "");
+        slice.apply(SliceOp::Melee { id: "a".into() }).unwrap();
+        assert!(slice.gameplay.damages.is_empty());
+        assert_eq!(slice.gameplay.players["b"].hp, 100);
+        // Leader 03 swings the hammer with the old knife's numbers.
+        slice.apply(SliceOp::ChooseSkin { id: "a".into(), skin: HAMMER_SKIN }).unwrap();
+        assert_eq!(held_weapon(&slice.gameplay.players["a"]), "hammer");
+        slice.apply(SliceOp::Melee { id: "a".into() }).unwrap();
+        assert_eq!(slice.gameplay.players["b"].hp, 100 - slice.gameplay.damages.last().unwrap().amount);
+        // Changing to a soldier with a gun leaves the emptied slot for the gun.
+        slice.gameplay.players.get_mut("a").unwrap().primary = "rifle".into();
+        slice.apply(SliceOp::ChooseSkin { id: "a".into(), skin: 1 }).unwrap();
+        assert_eq!(slice.gameplay.players["a"].active_slot, 1);
+        assert_eq!(slice.select_slot("a", 3), Err("empty_weapon_slot"));
+    }
+
+    #[test]
     fn melee_respects_arc_range_invulnerability_and_death() {
         let mut slice = Slice::new("map_test");
         activate(&mut slice, "b", 2, 3);
@@ -5400,6 +5841,8 @@ mod tests {
         let mut slice = Slice::new("map_test");
         log.record(&mut slice, SliceOp::Join { id: "a".into() })
             .unwrap();
+        log.record(&mut slice, SliceOp::ChooseSkin { id: "a".into(), skin: HAMMER_SKIN })
+            .unwrap();
         log.record(
             &mut slice,
             SliceOp::Select {
@@ -5430,6 +5873,8 @@ mod tests {
         log.record(&mut slice, SliceOp::Leave { id: "a".into() })
             .unwrap();
         log.record(&mut slice, SliceOp::Join { id: "a".into() })
+            .unwrap();
+        log.record(&mut slice, SliceOp::ChooseSkin { id: "a".into(), skin: HAMMER_SKIN })
             .unwrap();
         assert!(slice.gameplay.players["a"].connected);
         assert_eq!(slice.gameplay.players["a"].x, moved.x);
@@ -5699,6 +6144,8 @@ mod tests {
         let mut slice = Slice::new("map_test");
         log.record(&mut slice, SliceOp::Join { id: "a".into() })
             .unwrap();
+        log.record(&mut slice, SliceOp::ChooseSkin { id: "a".into(), skin: HAMMER_SKIN })
+            .unwrap();
         log.record(&mut slice, SliceOp::Join { id: "b".into() })
             .unwrap();
         log.record(
@@ -5776,6 +6223,8 @@ mod tests {
         let mut log = SliceLog::open(&dir).unwrap();
         let mut slice = Slice::new("map_test");
         log.record(&mut slice, SliceOp::Join { id: "a".into() })
+            .unwrap();
+        log.record(&mut slice, SliceOp::ChooseSkin { id: "a".into(), skin: HAMMER_SKIN })
             .unwrap();
         log.record(
             &mut slice,
@@ -6126,6 +6575,38 @@ mod tests {
         }
     }
 
+    /// Client-Trusted Architecture: a client shot that carries its own pellet directions
+    /// launches exactly those (yaw and per-pellet pitch), with no server spread or fan.
+    #[test]
+    fn client_pellet_directions_are_used_as_sent() {
+        for (id, shots) in [
+            ("shotgun", vec![[0.3_f32, -0.05_f32], [0.1, 0.02], [-0.2, 0.0], [0.05, 0.04], [0.4, -0.01], [-0.35, 0.03]]),
+            ("smg", vec![[1.234_f32, 0.07_f32]]),
+        ] {
+            let mut slice = Slice::new("map_test");
+            activate(&mut slice, "a", 2, 2);
+            arm(&mut slice, "a", id);
+            let msg = json!({"type":"clientAttack","aim":0.1,"damage":0,"sight":[0.1,1.4,0.0,0.5],"shots":shots});
+            let op = command_from_message("a", &msg).unwrap();
+            slice.apply(op).unwrap();
+            assert_eq!(slice.gameplay.bullets.len(), shots.len());
+            for (bullet, shot) in slice.gameplay.bullets.iter().zip(&shots) {
+                assert!((bullet.vy.atan2(bullet.vx) - shot[0]).abs() < 1e-5, "{id}: yaw changed by the server");
+                assert_eq!(bullet.flight, Some([1.4, shot[1]]), "{id}: pitch must be the pellet's own");
+            }
+        }
+    }
+
+    #[test]
+    fn client_shots_field_is_size_and_format_checked() {
+        let ok = |shots: Value| command_from_message("a", &json!({"type":"clientAttack","aim":0.0,"damage":0,"shots":shots}));
+        assert!(ok(json!([[0.0, 0.0]])).is_ok());
+        assert!(ok(json!([])).is_err());
+        assert!(ok(json!([[0.0]])).is_err());
+        assert!(ok(json!([[0.0, "x"]])).is_err());
+        assert!(ok(Value::Array(vec![json!([0.0, 0.0]); MAX_CLIENT_SHOTS + 1])).is_err());
+    }
+
     #[test]
     fn spare_gun_survives_looting_equipping_and_death() {
         let mut slice = Slice::new("map_test");
@@ -6240,6 +6721,8 @@ mod tests {
         let mut log = SliceLog::open(&dir).unwrap();
         let mut slice = Slice::new("map_test");
         log.record(&mut slice, SliceOp::Join { id: "a".into() })
+            .unwrap();
+        log.record(&mut slice, SliceOp::ChooseSkin { id: "a".into(), skin: HAMMER_SKIN })
             .unwrap();
         log.record(&mut slice, SliceOp::Join { id: "b".into() })
             .unwrap();
@@ -6555,6 +7038,8 @@ mod tests {
         let mut log = SliceLog::open(&dir).unwrap();
         log.record(&mut slice, SliceOp::Join { id: "a".into() })
             .unwrap();
+        log.record(&mut slice, SliceOp::ChooseSkin { id: "a".into(), skin: HAMMER_SKIN })
+            .unwrap();
         log.record(
             &mut slice,
             SliceOp::Select {
@@ -6804,7 +7289,7 @@ mod tests {
             (
                 Profession::Engineer,
                 ("activity_engineer_laser", 40, 40),
-                ("activity_engineer_hammer", 0, 0),
+                ("activity_engineer_builder", 0, 0),
                 INITIAL_HP,
             ),
             (
@@ -6828,7 +7313,7 @@ mod tests {
             (
                 Profession::Engineer,
                 ("activity_engineer_laser", 40, 40),
-                ("activity_engineer_hammer", 0, 0),
+                ("activity_engineer_builder", 0, 0),
                 INITIAL_HP,
             ),
         ] {
@@ -6893,6 +7378,8 @@ mod tests {
         log.record(&mut slice, SliceOp::SetRoster { levels: vec![5, 5] })
             .unwrap();
         log.record(&mut slice, SliceOp::Join { id: "a".into() })
+            .unwrap();
+        log.record(&mut slice, SliceOp::ChooseSkin { id: "a".into(), skin: HAMMER_SKIN })
             .unwrap();
         log.record(
             &mut slice,
@@ -7014,6 +7501,7 @@ mod tests {
             human.invincible_until_ms = 0;
             human.last_attack_ms = 0;
             human.aim = 0.0;
+            human.skin = HAMMER_SKIN;
         }
         slice.apply(SliceOp::Attack { id: "a".into() }).unwrap();
         assert_eq!(slice.gameplay.players[&bot.0].hp, 0);
@@ -7163,6 +7651,8 @@ mod tests {
             .unwrap();
         log.record(&mut slice, SliceOp::Join { id: "a".into() })
             .unwrap();
+        log.record(&mut slice, SliceOp::ChooseSkin { id: "a".into(), skin: HAMMER_SKIN })
+            .unwrap();
         log.record(&mut slice, SliceOp::Join { id: "b".into() })
             .unwrap();
         log.record(
@@ -7291,5 +7781,98 @@ mod tests {
         slice.mark_view_stale("a");
         let third = slice.publish();
         assert!(third[0].full);
+    }
+}
+
+#[cfg(test)]
+mod skin_choice_tests {
+    use super::{command_from_message, SliceOp};
+    use serde_json::json;
+
+    #[test]
+    fn choose_skin_accepts_the_six_client_skins_only() {
+        for skin in 0..=5 {
+            let op = command_from_message("p1", &json!({"type": "chooseSkin", "skin": skin})).unwrap();
+            assert!(matches!(op, SliceOp::ChooseSkin { ref id, skin: chosen } if id == "p1" && chosen as i64 == skin));
+        }
+        assert!(command_from_message("p1", &json!({"type": "chooseSkin", "skin": 6})).is_err());
+        assert!(command_from_message("p1", &json!({"type": "chooseSkin", "skin": -1})).is_err());
+        assert!(command_from_message("p1", &json!({"type": "chooseSkin"})).is_err());
+    }
+}
+
+#[cfg(test)]
+mod fire_tolerance_tests {
+    use super::{command_from_message, SliceOp};
+    use serde_json::json;
+
+    #[test]
+    fn client_muzzle_offset_is_used_as_sent() {
+        // Client-trust model: no reach limit or clamping on the reported muzzle.
+        let op = command_from_message("p1", &json!({"type": "clientAttack", "aim": 0.0, "damage": 0, "sight": [3.0, 1.4, 4.0, 0.1]})).unwrap();
+        let SliceOp::ClientAttack { sight: Some(sight), .. } = op else { panic!("expected a client attack with a sight") };
+        assert_eq!(sight, [3.0, 1.4, 4.0, 0.1]);
+        assert!(command_from_message("p1", &json!({"type": "clientAttack", "aim": 0.0, "damage": 0, "sight": [f64::NAN, 1.4, 0.0, 0.1]})).is_err());
+    }
+}
+
+/// When a client-timed shot may fire: `None` if it is early beyond the jitter
+/// tolerance, otherwise the time to record as fired. A slightly late shot is
+/// recorded on the cadence (last + interval) so the next on-time shot is not
+/// judged early; an early-but-tolerated one is recorded at arrival.
+fn fire_cadence(last_ms: u64, now_ms: u64, interval: u64) -> Option<u64> {
+    let elapsed = now_ms.saturating_sub(last_ms);
+    let tolerance = (interval / 4).min(FIRE_JITTER_TOLERANCE_MS);
+    if elapsed + tolerance < interval {
+        return None;
+    }
+    Some(if elapsed < interval * 2 && last_ms > 0 {
+        last_ms.saturating_add(interval).min(now_ms)
+    } else {
+        now_ms
+    })
+}
+
+#[cfg(test)]
+mod fire_cadence_tests {
+    use super::fire_cadence;
+
+    #[test]
+    fn jittered_smg_shots_are_all_accepted_at_the_real_rate() {
+        // 100 ms SMG, client sends exactly every 100 ms, arrivals jitter +-20 ms.
+        let jitter = [0i64, -18, 15, -20, 9, -12, 20, -7, 3, -19];
+        let mut last = 0u64;
+        let mut accepted = 0;
+        for (shot, offset) in jitter.iter().enumerate() {
+            let now = (1_000 + shot as i64 * 100 + offset) as u64;
+            if let Some(fired) = fire_cadence(last, now, 100) {
+                last = fired;
+                accepted += 1;
+            }
+        }
+        assert_eq!(accepted, jitter.len(), "every on-time shot should fire despite jitter");
+    }
+
+    #[test]
+    fn spamming_faster_than_the_weapon_is_still_limited() {
+        // Sending every 50 ms with a 100 ms weapon fires at most every other shot.
+        let mut last = 0u64;
+        let mut accepted = 0;
+        for shot in 0..20u64 {
+            if let Some(fired) = fire_cadence(last, 1_000 + shot * 50, 100) {
+                last = fired;
+                accepted += 1;
+            }
+        }
+        assert!(accepted <= 11, "rate limit must hold, accepted {accepted}");
+        assert_eq!(fire_cadence(1_000, 1_900, 2_500), None, "a sniper cannot fire 0.9 s after the last shot");
+    }
+}
+
+/// Debug trace of every client shot the server receives (PIXELGAME_FIRE_TRACE=1).
+fn fire_trace(id: &str, what: &str) {
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if *ENABLED.get_or_init(|| std::env::var("PIXELGAME_FIRE_TRACE").is_ok_and(|v| v == "1")) {
+        eprintln!("FIRE_TRACE {id} {what}");
     }
 }

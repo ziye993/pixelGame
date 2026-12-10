@@ -1,12 +1,12 @@
-extends PanelContainer
+﻿extends PanelContainer
 
 const Vitals = preload("res://ui/player_hud.gd")
-const STEPS := [
-	[&"move", "W A S D", "移动到开阔处"],
-	[&"aim", "鼠标", "转动视角，观察周围"],
-	[&"interact", "F", "靠近目标后打开互动界面"],
-	[&"inventory", "Tab", "查看随身装备"],
-	[&"reload", "R", "弹匣消耗后换弹"],
+var STEPS := [
+	[&"move", "W A S D", Locale.tr_key("guide.move.to.an.open.area.2c1b48")],
+	[&"aim", Locale.tr_key("settings.mouse.dec974"), Locale.tr_key("guide.rotate.the.view.to.observe.your.surroundin.ed0253")],
+	[&"interact", "F", Locale.tr_key("guide.open.the.interaction.interface.when.close.7cf968")],
+	[&"inventory", "Tab", Locale.tr_key("guide.view.personal.gear.260f2a")],
+	[&"reload", "R", Locale.tr_key("guide.reload.after.magazine.is.empty.a64627")],
 ]
 const START_DELAY := 0.45
 const DISPLAY_SECONDS := 2.8
@@ -55,7 +55,7 @@ func _ready() -> void:
 	_binding_hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	copy.add_child(_binding_hint)
 	var instruction := Label.new()
-	instruction.text = "F1 隐藏或重看"
+	instruction.text = Locale.tr_key("guide.f1.hide.or.replay.446a25")
 	_style_label(instruction, 12, Color("#acbfd2"))
 	copy.add_child(instruction)
 	_update_binding_hint()
@@ -94,9 +94,9 @@ func set_binding_labels(movement: String, interaction: String, reload: String, i
 	_binding_labels = {&"move": movement, &"interact": interaction, &"reload": reload, &"inventory": inventory}
 	_binding_context.clear()
 	if not jump.is_empty() and not sprint.is_empty():
-		_binding_context[&"move"] = "跳跃 / 攀爬 %s   ·   奔跑 %s" % [jump, sprint]
+		_binding_context[&"move"] = Locale.tr_key("guide.jumping.climbing.running.bd9b09") % [jump, sprint]
 	if not weapon_slots.is_empty():
-		_binding_context[&"inventory"] = "切换武器  %s" % " / ".join(weapon_slots)
+		_binding_context[&"inventory"] = Locale.tr_key("guide.switch.weapon.f96bf7") % " / ".join(weapon_slots)
 	if _binding_labels.has(_step):
 		_key.text = _binding_labels[_step]
 	_update_binding_hint()

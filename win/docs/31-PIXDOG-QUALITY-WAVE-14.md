@@ -1,16 +1,16 @@
-# PixDog 第十四批身份、步态与饱食验收
+# PixDog Fourteenth identification, step and saturation Take it.
 
-2026-12-01 · Windows 开发客户端
+2026-12-01 . Windows Development Client
 
-## 本批改动
+## Change in instalment
 
-- **会话状态与大厅身份区（PD-UI-003）。** 没有玩家名时，导航右上显示「本地战场」和「未提供玩家名」，不再写待同步或待接入。传入名字时显示去掉首尾空白后的名称，最长 24 个字符，副行写「已确认」。当前协议没有身份字段，大厅默认保持无名状态。 [身份文案专项](../client/tests/check_session_gait_satiety.gd)
-- **足底锁定与八向步态（PD-CHR-002）。** 腿部循环按地面速率相对该走／跑片段的基准速度播放，限制在 0.75–1.25。基准速率仍为 1。本地速率使用已有移动倍率，并乘上活动区对这一步的减速；远端用两次位置差除以间隔，再对照 2.5 米／秒跑或 1.5 米／秒走。根节点位移和碰撞速度没有改。10 米脚底滑移没有实机测量。 [速率边界专项](../client/tests/check_session_gait_satiety.gd)
-- **下身步态与上身动作优先级（PD-CHR-003）。** 士兵受击继续走已有的上身叠加，不替换正在播放的八向或侧移循环，循环相位继续前进。换弹和开火仍沿用原来的上身层。死亡继续播放全身倒地。无头检查覆盖侧移中的一次受击，没有做 60 帧实机各 20 次。 [受击不停步专项](../client/tests/check_session_gait_satiety.gd)
-- **饱食、消耗品与钱的显示权重（PD-HUD-004）。** 生命栏右侧增加一条 76×5 的饱食细轨，按 0–100 的实际上限填充，文字保持 14 像素。金币入账卡改到生命栏和治疗提示上方，避免盖住生命。重复入账仍按现有约 1.9 秒合并，没有改成 800 毫秒停留。 [饱食与入账位置专项](../client/tests/check_session_gait_satiety.gd)
+- ** Status of sessions and lobby identification area (PD-UI-003). ** When there is no player name, the navigation displays "local battlefields" and "no player names" on the right, no longer awaiting synchronization or access. Displays the name after removing the blank at the end of the line, with a maximum of 24 characters. The current agreement does not have an identity field, and the lobby is defaulting to remain anonymous. [Specialized identity case] (../client/tests/check_session_gait_satiety.gd)
+- ** Foot bottom lock and eight-directional state (PD-CHR-002). ** The leg cycle is shown at the base speed of the walk/run fraction at the ground rate, limited to 0.75-1.25. The baseline rate remains 1. The local rate uses the already mobile rate and multiplys the speed of this step by the active area; the long end divides the distance by two position differences, then runs against 2.5 m/s or 1.5 m/s. The transfer of root nodes and the rate of collision have not changed. 10 There are no live measurements of foot slides. [Specific speed boundaries] (../client/tests/check_session_gait_satiety.gd)
+- ** Lower step and upper action priority (PD-CHR-003). ** Soldiers continue to be hit by the existing superheavy superheavy, which does not replace the eight-way or side moving cycle that is being played, and the cycle phase continues. Reloading and firing remained the same as in the upper layers. Death continues to be played all over the ground. A headless check of a side move was hit, and no 60 frames were done 20 times each. [Screeching unstoppable] (../client/tests/check_session_gait_satiety.gd)
+- **Saturation, consumables and money display weight (PD-HUD-004). ** Add a saturated track of 76 x 5 to the right of the life column to fill with the actual ceiling of 0 to 100 and keep the text 14 pixels. The gold bill entry card was moved to the top of the life column and the medical advice to avoid covering life. Duplicate entries are still consolidated at the current level of approximately 1.9 seconds without change to 800 ms. [Saturation and recording position earmarked] (../client/tests/check_session_gait_satiety.gd)
 
-## 验证
+## Authentication
 
-- 完整回归 54 项全部通过，包含 Python 基线契约、Rust 服务端套件和全部 Godot 检查。Godot 资源导入通过。新增的身份、步态和饱食检查在其中。
-- 正式发行入口仍按开发入口约定，只能从 DevTools 进入。活动中断的补办、退款和场次恢复没有在设计里确认，本批没有另写规则。
-- 其余未链接的美术、音频、容量和真人验收项没有在本批关闭。
+- Full regression of 54 items, including the Python baseline contract, the Rust service end package and all Godot checks, is all passed. Godot resource imported through. New identity, pace and saturation checks.
+- The official distribution portal will remain as agreed at the development portal and will be accessible only from DevTools. The replacement, refund and site restoration of activity interruptions were not confirmed in the design and there are no separate rules in this instalment.
+- The remaining unlinked art, audio, capacity and actual acceptance items were not closed in this instalment.

@@ -1,4 +1,4 @@
-extends PanelContainer
+﻿extends PanelContainer
 
 func _ready() -> void:
 	name = "NETWORK_SYNC_STATUS"
@@ -23,13 +23,13 @@ func _ready() -> void:
 	copy.add_theme_constant_override("separation", 2)
 	add_child(copy)
 	var heading := Label.new()
-	heading.text = "战场同步延迟"
+	heading.text = Locale.tr_key("status.network.battlefield.sync.delay.db757f")
 	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	heading.add_theme_color_override("font_color", Color("#ffce78"))
 	heading.add_theme_font_size_override("font_size", 16)
 	copy.add_child(heading)
 	var detail := Label.new()
-	detail.text = "正在等待服务器更新 · Esc 菜单"
+	detail.text = Locale.tr_key("status.network.waiting.for.server.update.esc.menu.69bcfd")
 	detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	detail.add_theme_color_override("font_color", Color("#cbd9e9"))
 	detail.add_theme_font_size_override("font_size", 13)

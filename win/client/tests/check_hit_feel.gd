@@ -135,7 +135,8 @@ func _check_extended_feedback(view: TemporaryView, logical: Camera3D) -> bool:
 	view.monster_impact.connect(func(_point: Vector3, damage: int) -> void: impacts.append(damage))
 	view.show_activity(state)
 	var monster := view.visual_for_actor("monster-1")
-	var animator := monster.get_node("AnimationPlayer") as AnimationPlayer
+	# Block-built monsters keep their player inside the imported model.
+	var animator := view._monster_animator(monster)
 	animator.speed_scale = 0.8
 	state["monsters"][0]["hp"] = 35
 	view.show_activity(state)
@@ -145,7 +146,9 @@ func _check_extended_feedback(view: TemporaryView, logical: Camera3D) -> bool:
 		return false
 	feedback.advance(0.0)
 	feedback.advance(0.050)
-	if not is_equal_approx(animator.speed_scale, 0.8):
+	# The hurt clip that starts with the hit plays at its authored rate (1.0); the
+	# hit-stop must hand exactly that rate back.
+	if not is_equal_approx(animator.speed_scale, 1.0):
 		push_error("the target's original animation speed was not restored")
 		return false
 	view.show_activity({})

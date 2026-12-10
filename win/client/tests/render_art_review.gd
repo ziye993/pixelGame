@@ -58,11 +58,14 @@ func _render() -> void:
 				var wall := (z in [5, 17] and x in [4, 5, 6, 7, 15, 16, 17, 20, 21, 22, 23])
 				tiles += "2" if water else ("1" if wall else "0")
 		view.show_map(28, 24, tiles)
-		view.use_local_role(3)
+		view.use_local_role(int(OS.get_environment("PIXELGAME_REVIEW_ROLE")) if OS.get_environment("PIXELGAME_REVIEW_ROLE") != "" else 3)
 		view.marker.show()
 		view.place(Vector3(15.5, 0, 12.0))
 		view.marker.rotation.y = -0.5
-		view.set_local_weapon("activity_engineer_laser")
+		var review_weapon := OS.get_environment("PIXELGAME_REVIEW_WEAPON")
+		if review_weapon.is_empty():
+			review_weapon = "activity_engineer_laser"
+		view.set_local_weapon(review_weapon)
 		view.set_local_player_motion(Vector2.ZERO)
 		view.show_actors({"red-unit": Vector3(12.0, 0, 13), "blue-unit": Vector3(16.7, 0, 15.8), "bot-art": Vector3(14.7, 0, 18.1)}, view.marker.position, 100)
 		var scene := {"phase": "freeForAll", "monsters": [
@@ -80,9 +83,17 @@ func _render() -> void:
 			view.set_first_person(true)
 			if args.has("follow"):
 				view.toggle_follow_view()
-			view.play_local_weapon_fire("activity_engineer_laser", 0.0)
+			view.play_local_weapon_fire(review_weapon, 0.0)
+			if OS.get_environment("PIXELGAME_REVIEW_SWING") != "":
+				await create_timer(float(OS.get_environment("PIXELGAME_REVIEW_SWING"))).timeout
+			if OS.get_environment("PIXELGAME_REVIEW_PROBE") == "1":
+				await process_frame
+				var cam := view.get_viewport().get_camera_3d()
+				var gun: Node3D = view._held_weapon
+				var into := cam.global_basis.orthonormalized().inverse() * gun.global_basis.orthonormalized()
+				print("PROBE barrel(+Y)=", into.y.snapped(Vector3.ONE * 0.01), " sights(-Z)=", (-into.z).snapped(Vector3.ONE * 0.01))
 		else:
-			view.play_local_weapon_fire("activity_engineer_laser", 0.0)
+			view.play_local_weapon_fire(review_weapon, 0.0)
 			view.present_hits([{"target": "red-unit", "damage": 60, "path": [15.5, 12.0, 12.0, 13.0]}])
 			view.show_projectiles({"art-review-shot": Vector3(13.8, .7, 12.7)}, 100)
 			camera.fov = 49
@@ -93,7 +104,8 @@ func _render() -> void:
 	await RenderingServer.frame_post_draw
 	var frame := root.get_texture().get_image()
 	var mode := "lineup" if args.has("lineup") else ("first" if args.has("first") else ("follow" if args.has("follow") else "arena"))
-	var path := output.path_join(mode + ".png")
+	var suffix := "" if OS.get_environment("PIXELGAME_REVIEW_WEAPON").is_empty() else "-" + OS.get_environment("PIXELGAME_REVIEW_WEAPON")
+	var path := output.path_join(mode + suffix + ".png")
 	if args.has("dragon"):
 		path = output.path_join("dragon.png")
 	var result := frame.save_png(path) if frame != null else ERR_UNAVAILABLE

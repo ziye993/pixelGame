@@ -1,63 +1,63 @@
-协议与配置的格式和兼容策略
-步骤 00。旧目录里的服务端和客户端没有接上这份契约。
+Protocol and Configuration Format and Compatibility Strategy
+Step 00. The server and client in the legacy directories do not implement this contract.
 
-2026-11-10 整理说明：文中的旧 `server/`、`assets/` 与 `docs/` 仅用于说明迁移来源；旧浏览器 demo 已移除，现行代码和资源均在 `win/` 下。
+2026-11-10 clarification: References below to the legacy `server/`, `assets/`, and `docs/` paths only identify migration sources. The legacy browser demo has been removed; all active code and assets are under `win/`.
 
-格式
-JSON Schema，声明 draft 2020-12。文件是 win/shared/protocol.schema.json 与 win/shared/config.schema.json。
-选择理由：旧线路已经是 JSON，字段 camelCase。依据是 docs/ARCHITECTURE.txt 第 2 节，以及 server/src/protocol/messages.rs 的 serde tag = "type"、rename_all = "camelCase"。
-Godot 客户端和 Rust 服务端以后都能读 JSON。这一步不引入 protobuf、外部账号或新的网络库。
+Format
+JSON Schema using draft 2020-12. The files are win/shared/protocol.schema.json and win/shared/config.schema.json.
+Rationale: the legacy path already uses JSON with camelCase fields. Sources: section 2 of docs/ARCHITECTURE.txt and serde tag = "type", rename_all = "camelCase" in server/src/protocol/messages.rs.
+Both the Godot client and Rust server can read JSON. This step does not introduce protobuf, external accounts, or a new networking library.
 
-两个版本号分开
-protocolVersion：协议信封。当前常量是 1。
-configSchemaVersion：配置形状。当前常量是 1。
-改其中一个不必抬高另一个。
+Separate Version Numbers
+protocolVersion: protocol envelope. The current constant is 1.
+configSchemaVersion: configuration shape. The current constant is 1.
+Changing one does not require incrementing the other.
 
-protocolVersion 1 的规则
-同一版本里，信封根上允许出现 schema 未列出的字段。校验器不得因为多出来的字段失败。
-同一版本里，禁止改这些东西：protocolVersion 的常量、已有字段的类型、worldId / playerId / entityId 的字符规则、type 的已列名字、必填字段名单。
-新的 type 名字、改名、改类型、删除必填字段、改标识字符规则，都要把 protocolVersion 加 1。
-protocolVersion 不等于 1 的信封，错误码定为 version_mismatch。win/server 的网关按这个错误码拒绝。缺字段、类型不对或 JSON 不完整是 bad_message。
+protocolVersion 1 Rules
+Within the same version, the envelope root may contain fields not listed in the schema. Validators must not fail because of additional fields.
+The following must not change within the same version: the protocolVersion constant, types of existing fields, character rules for worldId / playerId / entityId, listed type names, or the required-field list.
+Adding or renaming a type, changing a field type, removing a required field, or changing identifier character rules requires incrementing protocolVersion.
+An envelope whose protocolVersion is not 1 receives version_mismatch. The win/server gateway rejects it with that code. Missing fields, incorrect types, and incomplete JSON receive bad_message.
 
-旧线路还没有这些字段
-旧 ServerMessage 和 ClientMessage 没有 protocolVersion、tick 序号、eventSeq。
-server/src/room/mod.rs 的 server_time_ms 是墙上时钟毫秒，不是 tick 序号。
-因此不能说旧服务端已经满足这份信封。迁移以前，旧 JSON 仍然只按旧代码解析。
+Fields Missing from the Legacy Path
+Legacy ServerMessage and ClientMessage do not contain protocolVersion, a tick sequence number, or eventSeq.
+server_time_ms in server/src/room/mod.rs is wall-clock time in milliseconds, not a tick sequence number.
+The legacy server therefore does not satisfy this envelope. Until migration, legacy JSON continues to be parsed only by the legacy code.
 
-标识
-worldId：1 到 64 位，字符为字母、数字、下划线、连字符。
-  旧房间 id 等于地图 id。依据 docs/ARCHITECTURE.txt 第 3 节，以及 assets/config/maps.json 里的 map_20260730_023516。
-  长度上限来自 assets/config/server.json 的 mapsCatalog.maxIdLength = 64。
-playerId：8 到 64 位，同一套字符。
-  真人：server/src/ws/mod.rs 的 normalize_client_id。合法 clientId 原样使用，否则新的 Uuid v4。
-  人机：server/src/room/systems/bot.rs 的 new_bot_id，形式是 bot- 加 Uuid 前 8 位十六进制。
-entityId：1 到 64 位，同一套字符。旧代码没有统一的实体序号。
-  已看到的产生处：掉落和子弹用 Uuid v4（economy.rs spawn_drop，combat.rs try_attack）；再生弹用 regen_ 加递增序号（regen.rs alloc_bomb_id）；商店用 shop_ 加序号（shop.rs）。
-  这些 id 是否在同一个世界里全局唯一：旧代码没有这条保证。本契约要求同一个 worldId 内的 entityId 不得重复。这是新约束，旧实现尚未执行。
-tick：无符号整数，表示该世界已经完成的模拟步数，创建时为 0。win/server 一步是 1/60 秒，节拍是 60 Hz。旧 server.json deployment.tickRateHz 仍是 20，那是旧进程的值。旧循环没有保存 tick 序号。追帧、暂停和墙钟对齐方式这一步不定义。
-eventSeq：无符号整数，从 1 开始，同一世界内严格递增。旧消息没有这个字段。
+Identifiers
+worldId: 1 to 64 letters, digits, underscores, or hyphens.
+  A legacy room id equals its map id. Sources: section 3 of docs/ARCHITECTURE.txt and map_20260730_023516 in assets/config/maps.json.
+  The length limit comes from mapsCatalog.maxIdLength = 64 in assets/config/server.json.
+playerId: 8 to 64 characters from the same set.
+  Human player: normalize_client_id in server/src/ws/mod.rs. A valid clientId is preserved; otherwise a new Uuid v4 is generated.
+  Bot: new_bot_id in server/src/room/systems/bot.rs, formatted as bot- plus the first eight hexadecimal digits of a Uuid.
+entityId: 1 to 64 characters from the same set. The legacy code has no unified entity sequence.
+  Observed generators: drops and bullets use Uuid v4 (economy.rs spawn_drop, combat.rs try_attack); regeneration bombs use regen_ plus an incrementing sequence (regen.rs alloc_bomb_id); shops use shop_ plus a sequence number (shop.rs).
+  The legacy code does not guarantee that these ids are globally unique within a world. This contract requires entityId values to be unique within one worldId. This is a new constraint that the legacy implementation does not enforce.
+tick: an unsigned integer representing the number of completed simulation steps in the world, initialized to 0. win/server runs at 60 Hz and each step is 1/60 second. The legacy deployment.tickRateHz in server.json remains 20, which applies to the legacy process. The legacy loop does not persist a tick sequence number. Catch-up, pausing, and wall-clock alignment are undefined in this step.
+eventSeq: an unsigned integer starting at 1 and strictly increasing within a world. Legacy messages do not contain this field.
 
-配置
-config.schema.json 只写类型和 x-source 路径。
-玩法数字仍以旧 JSONC 和被引用的 Rust 常量为准。schema 里不放 default，避免出现第二套数值。
-护甲减伤和移速百分比不在 server.json。它们写在 server/src/room/systems/armor.rs 的 PIECES。
-未写进这份 schema 的旧配置键仍然有效，只是还没有收进 win 的形状说明。
+Configuration
+config.schema.json defines only types and x-source paths.
+Gameplay values remain authoritative in the legacy JSONC and referenced Rust constants. The schema contains no default values, avoiding a second source of values.
+Armor damage reduction and movement-speed percentages are not in server.json. They are defined in PIECES in server/src/room/systems/armor.rs.
+Legacy configuration keys omitted from this schema remain valid; they simply have not yet been included in the win shape description.
 
-兴趣区域
-步骤 03 的可见性消息继续用已有 type 名字 vision，不新增 type，因此 protocolVersion 仍是 1。
-信封上多出 viewerId、viewSeq、full，以及演员、掉落、弹丸、格子的进入和离开列表。viewSeq 是这一名观察者自己的序号，从 1 连续增加。eventSeq 仍是该世界发出的消息序号，全局严格递增。
-full 为 true 时是这一名观察者当前看得见的完整集合。full 为 false 时只带进入、变化和离开。离开只带 id，不带新坐标。
-这些是信封根上多出来的字段，版本 1 允许。网关检查在步骤 04，不因为多出来的 displayName 或 role 拒绝版本 1 信封。
+Area of Interest
+The Step 03 visibility message continues to use the existing type name vision. It adds no new type, so protocolVersion remains 1.
+The envelope adds viewerId, viewSeq, full, and entered and exited lists for actors, drops, projectiles, and cells. viewSeq is specific to one viewer and increases consecutively from 1. eventSeq remains the globally strictly increasing sequence of messages emitted by the world.
+When full is true, the message contains the complete set currently visible to that viewer. When full is false, it contains only entries, changes, and exits. Exits carry only an id, not new coordinates.
+These are additional envelope-root fields permitted by version 1. The Step 04 gateway check does not reject a version 1 envelope because it contains extra displayName or role fields.
 
-连接边界
-步骤 04。开发身份的标签是 development。同一个本地密钥导出同一个 player id，形式是 dev- 加 16 位十六进制。secure 固定为 false。把 secure 改成 true，或把提供者写成 steam，签发会返回 not_a_security_scheme。
-会话绑定这个 player id 和 world id。同一枚开发会话在断开后可以再次提交。令牌只在服务端表里查找，没有签名，看到令牌的人都能用，直到实现撤销为止。这一步没有撤销接口。
-消息里的 playerId 若是另一名合法玩家，错误码是 untrusted_player_id。displayName 和 role 不写入通过后的结果，权限保持 false。
-旧 server/src/ws/mod.rs 没有消息大小和频率上限。win 网关的 max_bytes、max_messages、window_ms 由宿主传入。三者任一为 0 则 invalid_limits。config schema 不写这三项的默认数字。超长是 message_too_large，窗口内超过条数是 rate_limited。超长的正文不解析。
-未知会话是 unknown_session。信封 worldId 与会话世界不同是 world_mismatch。
-SteamIdentity::resolve 固定返回 steam_not_authorized。Cargo.toml 没有 steam 或 godot 依赖。
-网关不推进 World 的 tick。通过后的 tick 只是信封里的数字。
+Connection Boundary
+Step 04. The development identity provider is labeled development. The same local credential derives the same player id, formatted as dev- plus 16 hexadecimal digits. secure is always false. Setting secure to true or naming the provider steam causes issuance to return not_a_security_scheme.
+A session binds this player id to a world id. The same development session may be submitted again after disconnecting. Tokens are looked up only in a server-side table and are unsigned; anyone who sees a token can use it until revocation is implemented. This step provides no revocation interface.
+If a message contains the playerId of another valid player, it receives untrusted_player_id. displayName and role are not included in the accepted result, and privileges remain false.
+Legacy server/src/ws/mod.rs has no message-size or rate limits. The host supplies max_bytes, max_messages, and window_ms to the win gateway. If any is 0, it returns invalid_limits. The configuration schema defines no default values for these three settings. Oversized messages receive message_too_large, and exceeding the message count within a window receives rate_limited. An oversized body is not parsed.
+An unknown session receives unknown_session. An envelope worldId that differs from the session world receives world_mismatch.
+SteamIdentity::resolve always returns steam_not_authorized. Cargo.toml has no steam or godot dependencies.
+The gateway does not advance the World tick. An accepted tick is only the number carried in the envelope.
 
-开发传输
-步骤 05 的本机开发服务器只监听 127.0.0.1。第一行是 development-hello，带 credential 和 worldId。这不是新的协议 type，protocolVersion 仍是 1。playerId、displayName、role 在这一行里不采用。
-下一行才是 type 为 vision 的信封。客户端显示的坐标来自这封信里该玩家的 x、y，以及 tick。
+Development Transport
+The Step 05 local development server listens only on 127.0.0.1. The first line is development-hello with credential and worldId. This is not a new protocol type, so protocolVersion remains 1. playerId, displayName, and role are ignored on this line.
+The next line is the envelope whose type is vision. The client displays that player's x and y coordinates and the tick from this envelope.

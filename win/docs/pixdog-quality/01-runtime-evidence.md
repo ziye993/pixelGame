@@ -1,67 +1,67 @@
-# PixDog 运行证据与复测矩阵
+# PixDog Run Evidence and Retrometry Matrix
 
-## 样本与操作边界
+## Sample & Operational Boundary
 
-- 2026-11-30，Windows 11 Pro 26200，i7-14700KF、RTX 4070 Ti、约 32 GiB RAM。R01–R27 为已运行开发客户端与开发房的全屏窗口，R28–R31 为 F11 后的 960×540 游戏内容区。房间固定为 `map_20260731_121503`，实测期间处于「基地防御」。没有切换活动阶段、重启服务或清图。最后阶段观察到服务停止监听，原因未取得。
-- 开发客户端 exe SHA-256 `51AE33A89F587441C5D959D80A3A285B5436E57FF95056AE02C0E60CEE63EDB8`；磁盘上 dev-server exe `2EBF611694ED9A61CC6AE19863B0AB0F34C065A174A85003C9084D4E0B69C3BF`；源地图 `8BC2DFB59A3A4ED6B035B40228F58C03731925772AB1C6F0501EF407E7B396B0`。服务器进程来自既有 DevTools 会话，磁盘哈希用于本轮文件追踪。
-- V01–V09 为从当前源码以 Godot 4.7.2 OpenGL Compatibility 渲染的离线表现和界面状态样本，源窗口 960×540，固定模拟步长 1/60 秒。游戏模型、材质、布局、FX 均由现有代码渲染。地形、演员、面板数据和回执为离线测试输入，事件直接调用对应函数，画面只证明呈现和构图。
-- 图像为有损 JPEG。精确像素、亮度、显示设备峰值和帧时间须在复测用无损图像与性能追踪确认。
+- 2026-11-30, Windows 11 Pro 26200, i7-1470KF, RTX 4070 Ti, approximately 32 GiB RAM. R01-R27 Full Screen Window for the Development of Clients and Development Houses for Operation, R28-R31 is the 960x540 game content area after F11. The room was fixed at`map_20260731_121503`and was under "base defence" during the period under observation. There is no switchover, restart service or chart. In the final stage, the service was observed to stop listening for reasons not obtained.
+- Develop client exe SHA-256`51AE33A89F587441C5D959D80A3A285B5436E57FF95056AE02C0E60CEE63EDB8`; dev-server exe`2EBF611694ED9A61CC6AE19863B0AB0F34C065A174A85003C9084D4E0B69C3BF`on disk; source map`8BC2DFB59A3A4ED6B035B40228F58C03731925772AB1C6F0501EF407E7B396B0`. The server process comes from an established DevTools session, and the disk Hashi is used for this round of file tracking.
+- V01-V09 A sample of offline performance and interface status from the current source code rendered in Godot 4.7.2 OpenGL Compatibility, source window 960 x 540 with a fixed simulation of 1/60 seconds. Game models, materials, layouts, FXs are rendered by existing codes. The terrain, actor, panel data and feedback are inputted for offline testing, the event is directly called to correspond functions and the image only proves presentation and structure.
+- Images to the detriment of JPEG. Accurate pixels, brightness, displaying equipment peaks and frame time shall be confirmed by re-detecting unlost images and performance tracking.
 
-## 1. 逐帧审查
+## 1. Frame-by-frame review
 
-| 证据 | 样本与观察 | 复测缺项 |
+|Evidence|Samples and observations|Repeat missing entries|
 | --- | --- | --- |
-| [R01 出生视角](evidence/R01-base-spawn.jpg) · [R02 即将出生](evidence/R02-spawn-countdown.jpg) · [R03 存活](evidence/R03-post-spawn.jpg) | 水渠提供地形方向，但高饱和水纹、重复墙地纹理、橙黄火簇、青色全息和高亮物资同时抢视线。阴影能读出深度，机械犬白青轮廓醒目。状态从选点到存活有文字变化，倒计时帧无数值。 | 无活动普通地图、不同出生点、远近雾边、死亡触发帧及输入时序 |
-| [R04 背包](evidence/R04-inventory.jpg) | 刀具视图已有可辨色形。背包几乎全屏，三列标题和大空区呈现表单感。近战显示 `0/0`，主副空槽、已选近战和头甲空态同时出现。 | 满包、拖放、头盔护甲耐久、具备食物与读条、分辨率矩阵 |
-| [R05 进店](evidence/R05-shop-open-attempt.jpg) · [R06 室内空间](evidence/R06-field-shop.jpg) · [R07 移动采样](evidence/R07-shop-move.jpg) · [R08 F 交互采样](evidence/R08-shop-interact.jpg) | 左上读到了 `2.9 秒 · 移动取消`，之后进入 `shop_0`。实际室内有按动画摆设的角色和怪物，头顶标题比商用路标大，通道、柜台和展品的优先级接近。短按 W 与当前位置按 F 的截图没有确认接近柜台或打开商品页。 | 可持续移动、柜台交互、浏览商品、钱不足、购买成功、取消及齐全货类 |
-| [R09 暂停](evidence/R09-pause-menu.jpg) · [R10 点击设置](evidence/R10-settings-click.jpg) | 已出现遮罩及「退出本局／设置／退出游戏」三个按钮。设置接收点击，但未打开功能页；退出本局为唯一黄色主按钮，背景动画继续。 | 键盘焦点、退出确认、风险文案、生产版操作与设置保存 |
-| [R11 大厅首页](evidence/R11-lobby-home.jpg) | 画面主次清楚，右侧高质量体素封面与左侧黄色 CTA 形成重心。右上为玩家昵称和信息待同步。局内背景质量、威胁组织和场景密度与这张插画有可见落差。 | 冷启动品牌、首次登录、加载、延迟及错误、未连接状态 |
-| [R12 武器库](evidence/R12-lobby-weapons.jpg) · [R13 武器选单](evidence/R13-lobby-weapon-selector.jpg) · [R14 选中步枪](evidence/R14-lobby-weapon-selected.jpg) | 七种现有选择，展开、选中和更新实时可见。步枪和刀的矩形轮廓无法代替实体材质，玩家能看到「二维界面不覆盖武器主体」「武器列表由现有游戏配置加载」等开发说明。 | 全七种切换后的真实进图一致性、鼠标／手柄范围及快速连续输入 |
-| [R15 红色角色](evidence/R15-lobby-characters.jpg) · [R16 黄色角色](evidence/R16-lobby-character-switch.jpg) | 按箭头即切换静态封面且已选中标志有效。黄图的巨大机体与局内可操作的黄士兵不同，筛选小卡主要由编号识别。 | 首次默认值、第三人称模型预览、重启持久化、蓝皮肤及比例变体 |
-| [R17 大厅商城禁用态](evidence/R17-lobby-store.jpg) | 07 封面、活动说明、价格待定、购买状态待同步、预留武器皮肤与禁用购买按钮均可见。确认现有界面状态；本次审查不要求接入付费。 | 可发布的只读展示及无货、不可用等实际产品态 |
-| [R18 星球选择](evidence/R18-planets.jpg) · [R19 新战场禁用](evidence/R19-planet-disabled.jpg) | 只有「霓虹涂鸦竞技场」可选，两张「新战场」卡显示敬请期待且点击未改变选择。左侧 CTA 有悬停加亮，地址及世界仍由后续开发房决定。 | 键盘与手柄、选择恢复、真实地图信息及 IP 保密 |
-| [R20 官方页](evidence/R20-server-select.jpg) · [R21 第三方空状态](evidence/R21-third-party-empty.jpg) | localhost 标为官方且可进入，人数与延迟为占位。第三方页有未接入说明、无可进服务器文字及禁用 CTA。切回官方后可进固定开发房。 | 真实远端数据、空／满／维护／离线、多条排序、服务器更新 |
-| [R22 进局首帧](evidence/R22-join-immediate.jpg) · [R23 开火后](evidence/R23-laser-fire.jpg) · [R24 装弹采样](evidence/R24-reload.jpg) | 开发会话回到 `50.5,50.5`，飞船主体与支腿挡住肩后视线，准星在近处支腿上。步枪大厅选择与工程师临时武器分别取不同状态；黄色角色沿用了大厅选择。工程激光一次射击 40/40 → 39/40，状态行报告 `immunity_zone`，并未证实该枪命中任何对象。按 R 后首帧仍 39/40。 | 现场火光和动作逐帧、有效攻击与各类结算、实际响应耗时 |
-| [R25 职业与活动操作](evidence/R25-activity-professions.jpg) · [R26 切装备](evidence/R26-slot-switch.jpg) · [R27 F5 第一人称](evidence/R27-view-toggle.jpg) | F 面板内显示四职业、玩家行动、开发命令和若干守护者动作，列表接近底边并有内容落出。R25 已 40/39，确认补弹数量变化。按 2 随后显示工程锤；F5 从肩后切到第一人称，锤身占画面中心偏右而相机仍在船周。 | 建造轮盘长按／松开、施工、拆包、维修、治疗、操炮、守护者和活动结算 |
-| [R28 窗口化](evidence/R28-windowed.jpg) | 标题为 `pixelgame`；正文过长并在右边裁切，活动横幅和方位信息占用较多可见空间。左上状态、连接和教学行仍顶占视野。 | 常见分辨率、超宽、系统 DPI、可读性、画质入口和持久化 |
-| [R29 断线](evidence/R29-disconnected.jpg) · [R30 重试即时](evidence/R30-retry-pending.jpg) · [R31 重试复查](evidence/R31-retry-followup.jpg) | 原位置显示 `连接断开（connect_failed）。请点击 Connect 重新连接。`，仍保留武器、场景、活动条和中文调试按钮。同一按钮点一次后日志行变为「正在连接」，按截图写入时间相隔约 17 秒仍为同文案，未显示错误终态、等待时长、返回或取消。停止监听的原因未知。 | 服务恢复后回到同一角色，连续重试、正式错误路径、远程网络波动、搁置未完成操作 |
-| [V01 步枪开火](evidence/V01-sequence.jpg) | `f00` 枪口出现小块青粉黄亮片，画面枪身少量位移，`f03` 已无亮片，`f12` 回到接近初态。模型块面可读，枪口与机身事件层次较弱。 | 实际游玩中弹道、火光、音频、连续射击、接受和拒绝时序 |
-| [V02 同目标命中两段](evidence/V02-sequence.jpg) | `20+20` 合成一个红色带描边 40。f00／f03 目标几乎整身白，脚边有贴地粉色颜料；f12 恢复蓝色后数字很小，f33 接近消失。全身反白削弱阵营识别。 | 服务应用、护甲／暴击／免疫、不同距离及背景、敌我双机、同屏堆叠 |
-| [V03 步枪换弹表现](evidence/V03-sequence.jpg) | f11／f29 把枪倾向右下，f54 复位。在采样中未形成清楚可见的取匣、插匣和入位三步。画面留有上一事件颜料。 | 实际开始、补弹进度、音效同步、取消、各枪型 |
-| [V04 工程锤挥击](evidence/V04-sequence.jpg) | 静止时锤头已经遮住主要目标，f13 抬起后占右上，f22 掠回近中央，f47 接近原姿。动作大但轮廓让玩家更难确定接触时机。 | 联机真实挥击判定、移动时遮挡、建设接触帧与不同 FOV |
-| [V05 柜台交易四态](evidence/V05-shop-states.jpg) | 当前面板正确区分可买、钱不足和需先买武器，处理时整列置灰。正在交易、失败和成功以同一位置同样样式的底部小字提示，结果与商品相距较远。 | 真实服务扣款、更换柜台、合成、晚到回执与交易中离场 |
-| [V06 搜取有物与空态](evidence/V06-loot-states.jpg) | 左侧箱、右侧装备和背包分栏清楚，实物图标可辨。空箱只剩一行文字，其余轮廓与有物态相同，可继续收纳的地方靠文字和区域推断。 | F 进入与离开，触屏／鼠标／键盘反馈，非法目标、交换和抢取并发 |
-| [V07 建造轮盘](evidence/V07-build-wheel.jpg) | 六种工事的真实图标和中心指示明确。指向铁丝网时扇区发亮并改成「松开选择」，各工事未见解锁、资源数量或不可用样式。 | 游戏内长按、释放事件、锁定原因与建造状态 |
-| [V08 守护者小地图](evidence/V08-guardian-minimap.jpg) | 当前 180×180 面板在 960×540 被长标题超出右侧，点的颜色差比形状差更明显，选中方框与净地图背景能辨。 | 合法视野范围、拖拽与镜头联动、重叠和活动阶段 |
-| [V09 胜负与回混战](evidence/V09-phase-labels.jpg) | 显式注入胜利与自由混战，均沿用左上红色船血和补给状态条，混战仍写「星球防御」。此帧只覆盖 HUD 更新，未执行业务结算和回收。 | 完整活动终局、结果来源、贡献、奖励与关闭行为 |
+|[R01 Birth Perspective] [R02 Upcoming Birth] [R03 Survivor] (evidence/R03-post-spahn.jpg)|The canals provide the terrain direction, but high saturated waterlines, repeated wall texture, orange firecrackers, cyanide holograms and high-lighted materials are simultaneously visible. The shadows can read depths and the white and blue contours of the mechanical dog. The state changes text from the selected point to the survival, with no value in the countdown frame.|No active generic maps, different birth sites, close to fog, death trigger frame and input time series|
+|[R04 backpack]|The blade view is visible. The backpack is almost full-screened, with three rows of headings and large spaces showing a sense of appearance. The recent fighting revealed the simultaneous appearance of ZXQPH0QZ, the main sub-pit, the chosen near-war and the empty head armour.|Filled, dragged, helmets durable, food and strips available, resolution matrix|
+|[R05 Enter shop] (vidence/R05-shop-open-attempt.jpg) [R06 indoor space] [vidence/R06-field-shop.jpg] [R07 mobile sampling] [R08 F interactive sampling] (vidence/R08-shop-interact.jpg)|The upper left read `2.9 s · movement canceled`, and the player then entered `shop_0`. The physical interior has an animated roles and monsters, with larger headlines than commercial signposts, and accesses, counters and exhibits approaching priority levels. Short W and current position by F screenshot does not confirm approaching the counter or opening the trade page.|Sustainable mobility, counter interaction, browsing of commodities, insufficient money, successful purchasing, cancellations and full-loading|
+|[R09 paused] (vidence/R09-pause-menu.jpg) [R10 click settings] (vidence/R10-settings-click.jpg)|The mask and three buttons for "out of the Bureau/set/exit game" have emerged. Sets to receive clicks but does not open the functional page; exits the Bureau as the only yellow main button and background animation continues.|Keyboard focus, exit confirmation, risk profile, production version operation and settings saved|
+|[R11 Lobby First Page]|The main picture is clear, right high quality body cover and left yellow CTA form the center of gravity. Right top player nickname and information to be synchronized. The background quality, threat tissue and scene density within the Bureau differ significantly from this illustration.|Cold start branding, first login, loading, delay and error, unconnected state|
+|[R12 weapons depot] . [R13 weapons selection] . [R14 selected rifles] . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .|Seven options are available and are visible in real time for roll-out, selection and updating. The rectangular contour of rifles and knives cannot be a substitute for physical material, and players can see the development of "2D interfaces that do not cover the weapons body" and "weapons lists loaded from existing game configurations".|Real map consistency after all seven transitions, mouse/hand handle range and fast continuous input|
+|[R15 Red Roles] . [R16 Yellow Roles]|Press an arrow to switch the static cover and the marked is valid. Unlike the large body of the yellow map, which is operational within the Department, the screening card is primarily numbered.|First default, third-person model preview, restart durability, blue skin and ratio variant|
+|[R17 Hall mall banned state] (vidence/R17-lobby-store.jpg)|07 Cover, description of activities, price to be determined, purchase status to be synchronized, retention of weapon skin and prohibited purchase buttons are available. Confirm the status of the existing interface; no payment for access is required for this review.|Read-only displays and practical products that are not available or available State|
+|[R18 Planet Selection] (vidence/R18-planets.jpg) [R19, new battlefield disabled] (vidence/R19-planet-disabled.jpg)|The only option available is the Neon Scribbling Stadium, with two "New Fields" cards showing a long-awaited and unchanged choice. The CTA on the left has suspended and highlighted, and the address and world is still determined by the follow-up development room.|Keyboard & handles, choose recovery, real map information and IP confidentiality|
+|[R20 Official page] (vidence/R20-server-select.jpg) [R21 third party empty state] (vidence/R21-third-party-empty.jpg)|Localhost is official and accessible, with numbers and delays in place. The third-party page contains an unaccessible description, unencrypted server text and CTA disabled. They can go back to the official development rooms.|Real remote data, empty/full/maintained/offline, multiple sorting, server updates|
+|[R22 Forward frame] (vidence/R22-join-immediate.jpg) [R23 after firing] (vidence/R23-laser-fire.jpg) [R24 Load sampling] (vidence/R24-reload.jpg)|The development session returned to`50.5,50.5`, where the main object and legs of the ship blocked behind the shoulder and the star was placed on the nearby leg. The rifle hall chose to be in a different state from the engineer ' s temporary weapon; the yellow role followed the hall selection. 40/40 39/40, Status Line Report`immunity_zone`, did not confirm that the gun had hit any object. Press R's front frame still 39/40.|Field fire and movement by frame, effective attack and type of settlement, actual response time-consuming|
+|[R25 Occupation and Activity Operations.jpg] [R26 cut equipment] [R27 F5 First Person ' s Name] (evidence/R27-view-toggle.jpg)|The F panel shows four occupations, player action, development orders and a number of guardian moves, with lists coming near the bottom and content coming out. R25 A change in the number of rounds has been confirmed by 40/39. Press 2 and then show the project hammer; F5 cuts from the shoulder behind to the first person, takes the picture centre to the right and the camera is still in the boat week.|Construction of wheel-length settlements by/offset, construction, unpacking, maintenance, treatment, artillery, guardian and activity|
+|[R28 Windowization] (vidence/R28-windowed.jpg)|It is entitled`pixelgame`; the body is too long and cut to the right, and active banners and position information occupy more visible space. Top left status, connections and teaching lines still dominate the view.|Common resolution, hyper width, systems DPI, readability, paint entry and durability|
+|[R29 Breakline] [Vidence/R29-disconnected.jpg] [R30 retry-pending.jpg] [R31 retry] (vidence/R31-retry-followup.jpg)|The same position showed the disconnect copy for `connect_failed`, asking the player to click Connect to reconnect, and it still kept the weapon, the scene, the activity strip, and the Chinese debug buttons. The same button clicks the post-log line to " Connecting " , with approximately 17 seconds between the time of writing on a screenshot and the same case, without showing the wrong end, waiting for the long, returning or cancelling. The reason for stopping listening is unknown.|Returning to the same role after restoration of service, continuous re-testing, official error paths, remote network fluctuations, hold-up of incomplete operations|
+|[V01 rifle firing] (vidence/V01-sequence.jpg)|`f00`has a small piece of pink and yellow at gunpoint, with a small shift of the shot, ZXXQPH1QXZ is out of light, and ZXXQPH2QXZ is back near the beginning. The model is readable on a piece-by-piece basis, with a weaker level of gunpoint and body incident.|Physical exercise of ballistics, fire, audio, continuous shooting, acceptance and rejection sequence|
+|[V02 and 2 hits] (vidence/V02-security.jpg)|`20+20`synthesizes a red belt by 40. f00/f03 The target is almost white, with dusted paint on the foot; f12 The number after recovery is small and f33 close to disappear. The entire body is weakened in recognition.|Service applications, armour/storm/immunization, different distances and background, enemy doubles, stacking of same screens|
+|[V03 Rifle Exchange Performance]|f11/f29 Gun leans lower right, f54 reverts. No visible pick-up, plug-in and place-keeping steps were formed in the sample. The image shows a case paint.|Actual start, reload progress, sound sync, cancellation, various types of guns|
+|[V04 Project Hammer swings] (vidence/V04-security.jpg)|The hammer's head has covered its main target, f13 lifts and tops right, f22 goes back to the center, f47 approaches the original position. The action is large, but the profile makes it more difficult for the player to determine the timing of the contact.|On-line real volatilization determinations, motion masking, building contact frames and different FOV|
+|[V05 counter trading 4-D]|When the front board correctly distinguishes between buyable, under-paid and weapons first, it is disposed of ash. A lower-word tip that is trading, failing, and successful in the same position, and results in a distance from the commodity.|Real service deductions, change of counter, synthesis, late receipt and exit from transaction|
+|[V06 Search for object and empty state] (evidence/V06-loot-states.jpg)|The left box, right gear and backpack subbar are clear and the physical icon is visible. There is only one line of text left in the empty box, and the rest of the contour is the same as in the physical state, and where it is possible to continue counting is extrapolated by text and region.|F to enter and leave, touch screens/mouse/keyboard feedback, illegal target, exchange and grab both|
+|[V07 Construction roulette]|The true icons and centre instructions for the six jobs are clear. When pointing to the barbed wire, the sector is brightened and changed to "Leave Choices", and the work is not locked, the amount of resources is not available.|Game length press, release event, lock cause and build state|
+|[V08 Guardian Small Map] (vidence/V08-guardian-minimap.jpg)|The current 180x180 panel is overrighted by a long title at 960x540. The colour difference is more pronounced than the shape, and the selected box and net map background can be identified.|Legitimate horizons, drag-and-scenes, overlap and activity phases|
+|[V09 Wins and Fights Back]|The visible infusion of victory and freedom follows the blood and supplies of the upper left boat, which still says "Star Defense". This frame only covers HUD updates, business settlement and recovery not performed.|Complete event finality, source of results, contribution, reward and closure|
 
-## 2. 逐事件验证
+## 2. Incident-by-incident verification
 
-| 事件组 | 本次验证深度 | 后续覆盖 |
+|Event Group|Current Validation Depth|Follow-up coverage|
 | --- | --- | --- |
-| 启动、连接、加载、回大厅 | R09–R11 与 R18–R22 覆盖开发会话退出与重入，未捕获单独读图帧。 | 从 Steam 客户端初次启动、三种时延档、冷缓存、重试、超时、失败后恢复同一状态。 |
-| 出生、跳跃、移动方向、翻越、游泳 | R01→R02→R03 选点与进入存活；F5 换镜头可观。移动采样无可确认位移。移动预测脚本检查失败。 | 普通与活动出生、走／跑／停止、脚步相位、滑步、转向、跨表面，高帧率实录。 |
-| 装备选择、开火、空仓、装弹 | R22–R27 职业装备切换与弹药变化；V01／V03 逐帧表现。 | 七普通武器及活动专属、空仓、拨弹、打断、自动连发、被动换装、远端音画。 |
-| 命中、护甲、免伤、死亡、复活 | R23 看到免伤区技术原因，V02 为注入伤害报告，R01 已处选点。 | 现场触发击中、受击、击杀、死亡盒、打印、普通重生；双客户端分辨伤害来源与确认；暴击按已确认机制接入。 |
-| 近战、投掷、固定火力、怪物 | R06／R08 看见展区姿势变化，R27 武器手部构图，V04 离线挥击。 | 动作／接触／音效同期，爆炸边缘、高频炮台、飞行怪瞄准、自主炮台等。 |
-| 资源、背包、拾取、使用、商店、合成 | R04 背包空态；R05–R08 进入并看到室内。 | 可拾取距离、成功／失败／重复、容器竞争、购买成功及钱不足、若已确认的合成功能。 |
-| 职业、施工、部件、活动结算 | R25 在基地防御打开 F；R22 实证区内装备切换。 | 建造轮盘、有效／无效预览、施工／维修、炮台上下座、守护者指令、升空、胜／负、奖励及回到自由混战。 |
-| AOI、战争迷雾、危险区、双方同步 | 单机帧只记录现有方向提示、场景和免伤行；源码可查可见性及消息分支。 | 双端视野边缘、墙后、远端实体、活动授权，验证光、声音、标记及画面截取均无越界。 |
-| 网络异常、开关音、退出 | 退出本局并从大厅成功连接一次。R29–R31 本地服务未监听时确认断线和重试悬而未决。 | 进程中断的可复现触发、进度恢复、重连期限、离线身份变化、静音后重启、不丢输入。 |
+|Start, connect, load, return to the lobby.|R09-R11 and R18-R22 overwhelm development sessions exit and re-entry, no separate reading frames captured.|Reverts the same status from Steam client's initial start, three time extensions, cold caches, retrying, overtime, failure.|
+|Born, jumped, moved, flipped, swimming.|R01→R02→R03 Selection and Entry Alive; F5 Retrospectable. The moving sample has no confirmed shift. Moving prediction script check failed.|Common and live births, walking/run/stopping, foot-steps, slips, turns, crosses the surface, high frame rates.|
+|Equipment selection, firing, empty storage, loading|R22-R27 Occupational equipment switching and ammunition change; V01/V03 frame-by-frame presentation.|Seven conventional weapons and their activities are exclusive, empty, bombarded, interrupted, automatically re-emerged, passively replaced, and remote sound drawings.|
+|Hit, armor, wound, death, resurrection.|R23 Sees the technical reasons for the area free of injuries, V02 has been selected for the injection of injury reports.|The site triggers the hit, the hit, the hit, the kill, the death box, the printout, the ordinary rebirth; the dual-client identification of the source of the injury and its identification; and the assault is accessed by the confirmed mechanism.|
+|War, throwing, fixing fire, monsters.|R06/R08 saw a change in position in the exhibition area, R27 hand map of the weapon, V04 offline swing.|During the same period of action/exposure/sound, explosive edges, high-frequency (HF) cannons, flight ogres, autonomous cannons, etc.|
+|Resources, backpacks, pick-up, use, stores, synthesis|R04 backpack empty; R05-R08 enters and sees indoors.|Distance pick-up, success/failure/duplication, container competition, successful purchase and insufficient money, if identified.|
+|Profession, construction, components, activity settlement|R25 Equipment switching in base defence F; R22 field of evidence.|Construction of a wheel, valid/ineffective preview, construction/maintenance, up and down of the cannon, guardian's instructions, lift-off, win/negative, reward and return to freedom.|
+|AOI, War Mist, Dangerous Zone, Synchronization|The single frame records only existing directional tips, scenes and non-injury lines; source code allows visibility and message branches.|The edges of the two-end horizon, behind the wall, the remote entity, the operational authorization, the authentication of light, sound, marking and the interception of images do not cross the border.|
+|Network anomaly, switch, exit|Exit the Bureau and successfully connect from the lobby once. R29–R31 Local services confirm that disconnections and retests are pending when they are not listening.|Recurrence triggers for process interruption, recovery of progress, duration of reconnection, change of offline identity, restart after silent sound, and no drop-in.|
 
-## 3. 逐状态 UI 矩阵
+## 3. State-by-state UI Matrix
 
-- 实测默认和选中。大厅主页、武器、角色、商城、星球、官方／第三方服务器、背包、暂停和活动面板。
-- 实测进入和退出。背包打开与收起、暂停打开、退出本局到大厅、选服再进图。商店指引倒计时及进入室内；柜台弹层、购买和离开流程待录。
-- 实测局部悬停／点击和禁用。星球查看服务器 CTA 有悬停加亮，栏目点击换页，角色左右切换，未开放星球点击维持原选中，第三方选服无可进按钮，商店购买禁用，设置点击无跳转。按下中间帧、焦点导航、禁用原因自动通告待录。
-- 实测局部空与错误。空背包、无第三方服务器、价格信息待接入、免伤区技术原因、本地断线与重试常驻。V05–V09 补了离线订单、物品空态、轮盘选中、地图和阶段状态。正式超时、恢复后的同角色、资源加载失败、语言回退、满房和维护待录。
-- 当前正式设置是占位。音量、输入映射、分辨率、UI 缩放、低动效和无障碍在首轮候选上逐项验证。各功能的实现状态和对应 ID 参见 [UI 专项](03-interface-hud.md)。
+- Measure default and selection. Lobby home page, weapons, role, mall, planet, official/third-party servers, backpacks, pauses and activity panels.
+- The entry and exit are measured. The backpack opens and closes, suspends the opening, exits the Bureau to the lobby, selects the suit for the road map. The store guides the countdown and enters the house; the counter floor, purchase and exit process is pending.
+- Measured local suspension/click and disabled. Planet viewer CTA has suspensions and highlights, column clicks on pages, role-to-peer shifts, unopen planets clicks to maintain the original selection, third party selects no access buttons, shop purchases are disabled, and no jumps are set. Press meso frames, focus navigation, and automatic notification of reasons for disablement.
+- Local space and error are measured. Empty backpacks, no third-party servers, price information to be accessed, technical causes of injury-free areas, local cut-off lines and re-trying. V05-V09 supplements the offline order, the empty condition of the articles, the roulette selection, the map and the stage state. Official overtime, recovery role, resource load failure, language retreat, room full and maintenance pending.
+- The current formal setting is occupied. Volume, input map, resolution, UI zoom, low movement and barrier-free check on the first round. The performance status of the functions and their corresponding IDs are referred to in [UI special] (03-interface-hud.md).
 
-## 4. 音效素材与测试
+## Sound material and testing
 
-离线脚本输出 `TemporaryAudio._combat_sound` 原始 24 kHz/16 bit 单声道 WAV。下列为完整样本时长、原始样本峰值和 RMS，单位 dBFS。没有实测现场总线、压限、空间衰减或叠加音轨。
+Offline script output`TemporaryAudio._combat_sound`Original 24 kHz/16 bit Uno-WAV. The following are complete sample duration, original sample peaks and RMS, in dBFS. No field bus, pressure, spatial decay or superclaves were measured.
 
-| 事件 | 时长 | 峰值 | RMS |
+|Events|Length|Peak| RMS |
 | --- | ---: | ---: | ---: |
 | dry | 47 ms | −12.2 | −27.6 |
 | heavy_hit | 170 ms | −3.3 | −18.5 |
@@ -71,18 +71,18 @@
 | shot | 160 ms | −4.8 | −21.0 |
 | swing | 130 ms | −7.0 | −23.1 |
 
-复测应保留现场 48 kHz 音轨和每条总线峰值，分开采样枪械、碰撞、命中、击杀、换弹、UI、脚步和环境。原始素材峰值不能外推总线削波。
+The repeat should preserve the 48 kHz track and the peak of each bus, with the extraction of samples, collisions, hits, hits, swaps, UIs, footsteps and the environment. Raw material peaks cannot be extrapolated.
 
-## 5. 可重复检查结果
+## Repetitive inspection results
 
-- `py -3 win/tests/check_step00.py` 返回 PASS。协议版本、短 ID、无效事件序号与规则来源检查通过。
-- Godot 4.7.2 无界面 `check_modules`、`check_build_placement`、`check_field_claim`、`check_model_dimensions`、`check_minecraft_style_models` 通过；`check_motion` 在 [第 21 行](../../client/tests/check_motion.gd#L21) 返回 1，报 `prediction did not advance`。断言期望推进 0.25，归因需核对当前移动速度和此路径调用方。
-- 无界面 `check_hit_feel`、`check_player_presentation`、`check_projectile_height`、`check_melee_cadence`、`check_creature_animation`、`check_first_person_head`、`check_turret_control` 均退出 0。其中 hit feel、melee 在退出时有 ObjectDB 泄漏提示，需识别测试对象释放或实际常驻资源；当前证据只指向被测进程退出。
-- Rust `cargo test --manifest-path win/server/Cargo.toml --no-fail-fast` 与单线程复跑均为 130/138，通过活动单元用例，但 8 个用例失败，包括地图加载、再生、商店、护甲、工程师武器期望和持久化重放。逐项归因及改动边界见 [技术专项](04-world-flow-technical.md)。
-- 历史活动压力 [500 人尝试日志](../../records/activity-load-500-current/load-500.txt) 记录已连接 378、拒绝 122、入场 23、存活 4。须按真实入场与活跃、同屏人数记录正式容量。
+- `py -3 win/tests/check_step00.py`returns PASS. The protocol version, short ID, invalid event serial number and rule source check passed.
+- Godot 4.7.2 Uninterfaced`check_modules`, ZXXQPH1QXZ, ZXXQPH2QXZ, ZXXQPH3QXZ, ZXXQPH4QXZ passed; ZXXQPH5QXZ returned 1 in [line 21] (...../././ZXXQPH6QXZ) reporting ZXXXQPH7QXZ. The assertion that the desired advance 0.25 is attributable to the need to check the current rate of movement and the path caller.
+- `check_hit_feel`, ZXXQPH1QXZ, ZXXQPH2QXZ, ZXXQPH3QXZ, ZXXQPH4QXZ, ZXXQPH5QXZ, ZXXQPH6QXZ all exit 0. Of these, Hit Feel, Melee had an ObjectDB leak warning at the time of exit to identify the release or actual resident resource of the subject of the test; the current evidence only points to the exit of the detected process.
+- Rust`cargo test --manifest-path win/server/Cargo.toml --no-fail-fast`and one-way runs were both 130/138 and were used through the activity module, but eight examples failed, including map loading, regeneration, shops, armouries, engineers ' weapons expectations and long-lasting rearrangement. Individual attributions and changes to boundaries are shown in [technically specific] (04-world-low-technical.md).
+- Historic activity pressure [500 people trying log] (...././ ./records/activity-load-500-current/load-500.txt) records connected 378, refused 122, entered 23, survived 4. Official capacity must be recorded on the basis of real access and active co-screening.
 
-### 离线画面复测方法
+### Offline image rescale method
 
-用外部 SceneTree 测试脚本加载现有 `TemporaryView`、`AimReticle`、`TemporaryAudio`，以 `--path win/client --audio-driver Dummy --resolution 960x540 --fixed-fps 60 --script <审查脚本>` 在 Godot OpenGL Compatibility 运行。构建 28×24 平面，x=10、11 列为水，x=16 且 z=4–8 为墙，角色在 (15.5, 0, 12)，目标在 (15.5, 0, 16)。按次序调用 `play_local_weapon_fire("rifle", 0)`、`present_hits` 的两个同目标 20 报告、`play_local_pose("reload")`、`play_local_weapon_fire("activity_engineer_hammer", 0)`，在 `RenderingServer.frame_post_draw` 获取 `root.get_texture().get_image()`。各样本帧点见图。完成后退出独立测试进程。正常玩家版的操作、结算和音频以单独现场脚本验收。
+An external SceneTree test script to load existing`TemporaryView`, ZXXQPH1QXZ, ZXXQPH2QXZ to run at Godot OpenGL Compatibility. The construction of 28x24 plane, x=10, 11 as water, x=16 and z=4-8 as wall, role in (15.5, 0, 12), target in (15.5, 0, 16).`play_local_weapon_fire("rifle", 0)`, ZXXQPH5QXZ, ZXXQPH6QXZ, ZXXQPH7QXZ, and ZXXQPH8QXZ, in order, to get ZXXQPH9QXZ. The sample frames are shown in the figure. After completion, exit the independent testing process. The normal player version of operations, settlements and audio are accepted in a separate on-site script.
 
-离线界面批次在同规格窗口建立 `TemporaryHud`，用 `ShopPanel.show_state`、`toggle_counter`、`_request`、`failure`、`receipt` 触发柜台状态，将样本库存依次传给 `LootBoxPanel.present`，在中心打开 `BuildWheel` 并将焦点移至右上扇区，注入 `ActivityMinimap.show_state` 与 `TemporaryHud.show_activity_state`。环境为 28×24 审查平面，出现「未连接」是隔离渲染时的状态。
+The offline interface batch creates`TemporaryHud`in the same specification window, uses ZXXQPH1QXZ, ZXXQPH2QXZ, ZXXQPH3QXZ, ZXXQPH4QXZ, ZXXQPH5QXZ triggers the counter state, transfers the sample inventory sequentially to ZXXXQPH6QXZ, opens ZXXXXXQPH7QZ at the centre, and moves the focus to the top right sector and injects ZXXXXPH8QXZ with ZXXXQPH9QXZ. The environment is 28x24, reviewing the plane and showing a state of "unconnected" when isolated rendering.

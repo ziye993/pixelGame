@@ -42,9 +42,9 @@ func run() -> void:
 	var candidate := Vector2i(9, 12)
 	click_tile(game, candidate)
 	click_tile(game, Vector2i(13, 12))
-	expect(link.commands.size() == 1 and game._hud.spawn_request_pending(), "A second click cannot change an in-flight selection.")
-	if link.commands.size() == 1:
-		expect(link.commands[0].type == "selectSpawn" and link.commands[0].x == candidate.x and link.commands[0].y == candidate.y, "The submitted tile must match the displayed pointer tile.")
+	expect(_spawns(link).size() == 1 and game._hud.spawn_request_pending(), "A second click cannot change an in-flight selection.")
+	if _spawns(link).size() == 1:
+		expect(_spawns(link)[0].type == "selectSpawn" and _spawns(link)[0].x == candidate.x and _spawns(link)[0].y == candidate.y, "The submitted tile must match the displayed pointer tile.")
 	game._on_command_failed("invalid_spawn")
 	expect(not game._hud.spawn_request_pending() and deployment._mode == "rejected", "A server rejection must immediately allow a new selection.")
 
@@ -53,7 +53,7 @@ func run() -> void:
 	game._on_vision(snapshot("Countdown", 0, locked))
 	expect(game._deployment_tile == Vector2i(14, 12) and not game._view.first_person and deployment._mode == "countdown", "Countdown must lock the server's location without enabling combat input.")
 	click_tile(game, Vector2i(12, 12))
-	expect(link.commands.size() == 2, "Countdown clicks must never submit another spawn or fire a shot.")
+	expect(_spawns(link).size() == 2, "Countdown clicks must never submit another spawn or fire a shot.")
 	game._on_vision(snapshot("Selecting", 0, locked))
 	expect(deployment._mode == "interrupted" and game._deployment_rejected_until > Time.get_ticks_msec(), "Returning to selection needs a feedback state and a rejected world anchor.")
 
@@ -105,3 +105,7 @@ func expect(condition: bool, message: String) -> void:
 	if not condition:
 		_failures += 1
 		push_error(message)
+
+## Spawn requests only: the respawn character choice is sent alongside them.
+func _spawns(link) -> Array:
+	return link.commands.filter(func(command) -> bool: return command.type == "selectSpawn")

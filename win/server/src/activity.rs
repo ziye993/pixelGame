@@ -12,6 +12,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 
 pub const PREPARE_MS: u64 = 60_000;
+/// Living monsters one guardian can field (like an RTS supply cap). Without it
+/// the pads spawn for the whole BuildUp and the crowd grows without bound;
+/// every monster costs the server, the network and every client each tick.
+pub const MAX_MONSTERS_PER_GUARDIAN: usize = 20;
 pub const BUILD_UP_END_MS: u64 = 1_260_000;
 pub const ACTIVITY_END_MS: u64 = 3_660_000;
 pub const GUARDIAN_RETURN_MS: u64 = 3_720_000;
@@ -318,6 +322,22 @@ pub struct ActivityMonster {
     pub attack_move_x: i32,
     #[serde(default)]
     pub attack_move_y: i32,
+    /// RTS-style move (the guardian's command mode): on arrival the monster
+    /// idles (Stop) instead of carrying on to the ship.
+    #[serde(default)]
+    pub stop_on_arrival: bool,
+    /// A Shift-queued route is walked once, then the monster idles (Stop);
+    /// otherwise a route bounces between its ends forever (patrol).
+    #[serde(default)]
+    pub one_way_route: bool,
+    /// The RTS destination this monster stopped at, so group-mates bound for the
+    /// same spot arrive on touching it (and only them). Simulation-local.
+    #[serde(skip, default)]
+    pub arrived_at: Option<(i32, i32)>,
+    /// The clicked point of a formation move; a unit whose own formation spot
+    /// is walled off heads there instead of giving up. Simulation-local.
+    #[serde(skip, default)]
+    pub rally: Option<(i32, i32)>,
 }
 
 /// Fixed-point (1/1000 tile) fire centers keep the three vertices stable in
@@ -377,6 +397,8 @@ pub enum ActivityEvent {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PlanetDefenseActivity {
+    /// Top-left of the play area on large baked maps; (0, 0) everywhere else.
+    arena_origin: (i32, i32),
     elapsed_ms: u64,
     phase: ActivityPhase,
     ship_hp: i32,
@@ -406,6 +428,11 @@ pub struct PlanetDefenseActivity {
     /// the room simulation refreshes it before each activity step.
     #[serde(skip, default)]
     combatants: Vec<(String, i32, i32)>,
+    /// Each monster's displacement over the last movement tick, so a step only
+    /// yields to bodies that are not already moving out of its way. Local to
+    /// the simulation, not part of the shared snapshot.
+    #[serde(skip, default)]
+    crowd_motion: BTreeMap<u64, (i32, i32)>,
     next_monster_id: u64,
     next_monster_spawn: [u64; 3],
     fire_zones: Vec<FireZone>,
@@ -482,8 +509,9 @@ fn align_motion_milli(monster: &mut ActivityMonster) {
     }
 }
 
-/// Moves the body toward a tile center in the Chebyshev metric. `speed_per_sec`
-/// is thousandths of a tile per second: 1000 is one tile per second.
+/// Moves the body in a straight line toward a tile center at its true ground
+/// speed (diagonals are not faster than straight runs, so the gait matches).
+/// `speed_per_sec` is thousandths of a tile per second: 1000 is one tile per second.
 fn integrate_motion(
     monster: &mut ActivityMonster,
     goal_x: i32,
@@ -504,22 +532,50 @@ fn integrate_motion(
         let target_y = goal_y.saturating_mul(1000).saturating_add(500);
         let dx = target_x.saturating_sub(monster.pos_x_milli);
         let dy = target_y.saturating_sub(monster.pos_y_milli);
-        let dist = dx.abs().max(dy.abs());
-        if dist == 0 {
+        let dist = (f64::from(dx).hypot(f64::from(dy))).round() as i32;
+        if dx == 0 && dy == 0 {
             break;
         }
         let affordable = ((remaining as i64) * i64::from(speed_per_sec) / 1000) as i32;
         if affordable <= 0 {
             break;
         }
-        let step = affordable.min(dist).min(1000);
-        let next_x = monster.pos_x_milli + dx.signum() * step.min(dx.abs());
-        let next_y = monster.pos_y_milli + dy.signum() * step.min(dy.abs());
+        let step = affordable.min(dist.max(1)).min(1000);
+        let (next_x, next_y) = if step >= dist {
+            (target_x, target_y)
+        } else {
+            let t = f64::from(step) / f64::from(dist);
+            (
+                monster.pos_x_milli + (f64::from(dx) * t).round() as i32,
+                monster.pos_y_milli + (f64::from(dy) * t).round() as i32,
+            )
+        };
         let next_tile_x = next_x.div_euclid(1000);
         let next_tile_y = next_y.div_euclid(1000);
         if (next_tile_x != monster.x || next_tile_y != monster.y)
             && blocked(next_tile_x, next_tile_y)
         {
+            // Wall slide: a step into a wall keeps the part along it, so a unit
+            // that meets a wall corner on a slant works round it instead of
+            // stopping dead (the larger component first).
+            let along_x = (next_x, monster.pos_y_milli);
+            let along_y = (monster.pos_x_milli, next_y);
+            let tries = if (next_x - monster.pos_x_milli).abs() >= (next_y - monster.pos_y_milli).abs() {
+                [along_x, along_y]
+            } else {
+                [along_y, along_x]
+            };
+            if let Some((sx, sy)) = tries.into_iter().find(|&(sx, sy)| {
+                (sx, sy) != (monster.pos_x_milli, monster.pos_y_milli) && {
+                    let tile = (sx.div_euclid(1000), sy.div_euclid(1000));
+                    tile == (monster.x, monster.y) || !blocked(tile.0, tile.1)
+                }
+            }) {
+                monster.pos_x_milli = sx;
+                monster.pos_y_milli = sy;
+                monster.x = sx.div_euclid(1000);
+                monster.y = sy.div_euclid(1000);
+            }
             break;
         }
         let used = ((i64::from(step) * 1000) / i64::from(speed_per_sec)).max(1) as u64;
@@ -534,9 +590,369 @@ fn integrate_motion(
     }
 }
 
+/// Body radius in thousandths of a tile, and push weight, for monster-to-monster
+/// collision. Sized to each model's footprint.
+fn monster_body(kind: MonsterKind) -> (i32, i32) {
+    match kind {
+        MonsterKind::Dog => (420, 1),
+        MonsterKind::Flying => (600, 1),
+        MonsterKind::Heavy => (780, 3),
+    }
+}
+
+#[cfg(test)]
+thread_local! { static TRACE_ID: std::cell::Cell<u64> = const { std::cell::Cell::new(0) }; }
+#[cfg(test)]
+fn trace(id: u64, what: std::fmt::Arguments) {
+    if TRACE_ID.with(|t| t.get()) == id {
+        eprintln!("TRACE #{id} {what}");
+    }
+}
+#[cfg(not(test))]
+fn trace(_: u64, _: std::fmt::Arguments) {}
+
+/// Where every living monster stood at the start of a movement tick, bucketed by
+/// tile, so a step can tell whether it would press into another body.
+#[derive(Clone, Copy)]
+struct CrowdBody {
+    id: u64,
+    x: i32,
+    y: i32,
+    /// Its own walking step last tick.
+    vx: i32,
+    vy: i32,
+    radius: i32,
+    air: bool,
+    resting: bool,
+    goal: (i32, i32),
+}
+
+struct CrowdSnapshot {
+    /// Per tile: id, where the body is heading this tick (position plus its
+    /// last displacement), radius, flying, resting, its goal tile.
+    buckets: BTreeMap<(i32, i32), Vec<CrowdBody>>,
+}
+
+impl CrowdSnapshot {
+    fn new(monsters: &[ActivityMonster], motion: &BTreeMap<u64, (i32, i32)>) -> Self {
+        let mut buckets: BTreeMap<(i32, i32), Vec<CrowdBody>> = BTreeMap::new();
+        for m in monsters.iter().filter(|m| m.hp > 0 && m.owner_id != "developer-showcase") {
+            let (vx, vy) = motion.get(&m.id).copied().unwrap_or((0, 0));
+            buckets
+                .entry((m.pos_x_milli.div_euclid(1000), m.pos_y_milli.div_euclid(1000)))
+                .or_default()
+                .push(CrowdBody {
+                    id: m.id,
+                    x: m.pos_x_milli,
+                    y: m.pos_y_milli,
+                    vx,
+                    vy,
+                    radius: monster_body(m.kind).0,
+                    air: m.kind == MonsterKind::Flying,
+                    // Idle. (A body waiting in a queue is not idle: its queue-mates
+                    // must not shoulder into it.)
+                    resting: matches!(m.stance, MonsterStance::Stop | MonsterStance::Hold) && m.route.is_empty(),
+                    goal: (m.target_x, m.target_y),
+                });
+        }
+        Self { buckets }
+    }
+
+    /// The body a step from `from` to `to` would press into, closer than before.
+    /// A body heading for the same goal blocks at contact, measured to where it
+    /// is heading: units queue behind each other instead of crushing the pack.
+    /// An idle body, or one bound elsewhere, blocks only inside 85%, so the
+    /// mover shoulders it aside (separation slides it), as RTS units make way.
+    /// Returns where it is and whether it is queued for the same goal.
+    fn blocker(&self, id: u64, kind: MonsterKind, goal: (i32, i32), from: (i32, i32), to: (i32, i32)) -> Option<(i32, i32, bool)> {
+        let (ra, air) = (monster_body(kind).0, kind == MonsterKind::Flying);
+        let (tx, ty) = (to.0.div_euclid(1000), to.1.div_euclid(1000));
+        // The most restrictive body wins: a unit queued behind its own kind of
+        // order never steps, even when another, yielding body is also near.
+        let mut found = None;
+        for bx in tx - 2..=tx + 2 {
+            for by in ty - 2..=ty + 2 {
+                let Some(list) = self.buckets.get(&(bx, by)) else { continue };
+                for body in list {
+                    let CrowdBody { id: other, x, y, vx, vy, radius: rb, air: other_air, resting, goal: other_goal } = *body;
+                    if other == id || other_air != air {
+                        continue;
+                    }
+                    // A body walking away from the mover (a moving queue) is
+                    // measured where it will be; any other body where it is.
+                    let away = i64::from(vx) * i64::from(x - from.0) + i64::from(vy) * i64::from(y - from.1) > 0;
+                    let (x, y) = if away { (x + vx, y + vy) } else { (x, y) };
+                    // A group-mate bound for the same spot is only queued behind
+                    // when it is nearer that spot: a strict order, so the front
+                    // unit always walks and the rest follow (no side-by-side
+                    // deadlock when a whole selection starts at once). One
+                    // farther back is left to separation; it will follow.
+                    let goal_milli = (goal.0 * 1000 + 500, goal.1 * 1000 + 500);
+                    let to_goal = |px: i32, py: i32| i64::from(px - goal_milli.0).pow(2) + i64::from(py - goal_milli.1).pow(2);
+                    if !resting && other_goal == goal && to_goal(x, y) >= to_goal(from.0, from.1) {
+                        continue;
+                    }
+                    let yields = resting || other_goal != goal;
+                    // Inside the separation slop (90%), so a shouldered body is
+                    // pushed aside; a queue stops at contact and is never pushed.
+                    let near = if yields { i64::from(ra + rb) * 85 / 100 } else { i64::from(ra + rb) };
+                    let d_to = i64::from(x - to.0).pow(2) + i64::from(y - to.1).pow(2);
+                    let d_from = i64::from(x - from.0).pow(2) + i64::from(y - from.1).pow(2);
+                    if d_to < near * near && d_to < d_from {
+                        if !yields {
+                            return Some((x, y, true));
+                        }
+                        found = found.or(Some((x, y, false)));
+                    }
+                }
+            }
+        }
+        found
+    }
+}
+
+/// A step that would press into another body is refused; the monster slides
+/// along that body instead (RTS-style queueing and flowing round), so a pack
+/// pressing on a wall or a busy goal does not crush itself together.
+fn avoid_crowd(
+    monster: &mut ActivityMonster,
+    crowd: &CrowdSnapshot,
+    before: (i32, i32),
+    goal: (i32, i32),
+    blocked: impl Fn(i32, i32) -> bool,
+) {
+    let after = (monster.pos_x_milli, monster.pos_y_milli);
+    if after == before {
+        return;
+    }
+    let Some((ox, oy, queued)) = crowd.blocker(monster.id, monster.kind, (monster.target_x, monster.target_y), before, after) else { return };
+    trace(monster.id, format_args!("  blocked by ({ox},{oy}) queued={queued}"));
+    let other = (ox, oy);
+    let step = f64::from(after.0 - before.0).hypot(f64::from(after.1 - before.1));
+    // Tangent to the blocking body, on the side that still heads for the goal.
+    let (nx, ny) = (f64::from(before.0 - other.0), f64::from(before.1 - other.1));
+    let len = nx.hypot(ny).max(1.0);
+    let (tx, ty) = (-ny / len, nx / len);
+    let (gx, gy) = (f64::from(goal.0 - before.0), f64::from(goal.1 - before.1));
+    let side = if tx * gx + ty * gy > 0.0 {
+        1.0
+    } else if tx * gx + ty * gy < 0.0 {
+        -1.0
+    } else if monster.id % 2 == 0 {
+        1.0
+    } else {
+        -1.0
+    };
+    let slide = (
+        before.0 + (tx * side * step).round() as i32,
+        before.1 + (ty * side * step).round() as i32,
+    );
+    let tile = (slide.0.div_euclid(1000), slide.1.div_euclid(1000));
+    let before_tile = (before.0.div_euclid(1000), before.1.div_euclid(1000));
+    // Only a slide that really gains ground counts; a body pressed on a wall
+    // or the BuildUp rim waits there instead of shuffling round it forever.
+    let gain = gx.hypot(gy) - f64::from(goal.0 - slide.0).hypot(f64::from(goal.1 - slide.1));
+    // Behind a unit bound for the same goal it waits in the queue; it only
+    // flows round bodies that are idle or bound elsewhere.
+    let next = if !queued
+        && gain >= step * 0.3
+        && crowd.blocker(monster.id, monster.kind, (monster.target_x, monster.target_y), before, slide).is_none()
+        && (tile == before_tile || !blocked(tile.0, tile.1))
+    {
+        slide
+    } else {
+        before
+    };
+    monster.pos_x_milli = next.0;
+    monster.pos_y_milli = next.1;
+    monster.x = next.0.div_euclid(1000);
+    monster.y = next.1.div_euclid(1000);
+}
+
+/// Monster-to-monster collision: overlapping bodies push apart, so packs spread
+/// out instead of stacking on one tile. Flyers only collide with flyers. The
+/// developer showcase's scripted monsters are left alone.
+///
+/// Why on the server (Client-Trusted Architecture): monster movement is already
+/// the server's autonomous simulation and every client must see the same
+/// positions; a client-only push would split positions between players. Cost: a
+/// tile bucket hash and a few neighbour checks per living monster per tick,
+/// O(n) for spread-out packs; step avoidance (`CrowdSnapshot`) costs the same again.
+fn separate_monsters(
+    monsters: &mut [ActivityMonster],
+    walking: &BTreeMap<u64, (i32, i32)>,
+    blocked: impl Fn(&ActivityMonster, i32, i32) -> bool,
+) {
+    const REACH: i32 = 2; // tiles: two heavy radii are under 2 tiles
+    const MAX_PUSH: i32 = 60; // milli-tiles per tick (3.6 tiles/s at 60 Hz)
+    const SLOP: i64 = 90; // percent of the two radii left alone
+    let alive: Vec<usize> = (0..monsters.len())
+        .filter(|&i| monsters[i].hp > 0 && monsters[i].owner_id != "developer-showcase")
+        .collect();
+    if alive.len() < 2 {
+        return;
+    }
+    let mut buckets: BTreeMap<(i32, i32), Vec<usize>> = BTreeMap::new();
+    for &i in &alive {
+        let m = &monsters[i];
+        buckets
+            .entry((m.pos_x_milli.div_euclid(1000), m.pos_y_milli.div_euclid(1000)))
+            .or_default()
+            .push(i);
+    }
+    let mut push: BTreeMap<usize, (i64, i64)> = BTreeMap::new();
+    // RTS crowd arrival: a unit on a move order that bumps into a resting unit
+    // lying closer to its goal has arrived, so a pack sent to one tile fills in
+    // around it instead of every body pressing into the middle.
+    let mut arrived: Vec<usize> = Vec::new();
+    let mover = |m: &ActivityMonster| m.stance == MonsterStance::Move && m.stop_on_arrival && m.route.is_empty();
+    let resting = |m: &ActivityMonster| matches!(m.stance, MonsterStance::Stop | MonsterStance::Hold) && m.route.is_empty();
+    // `b` has already arrived where `a` is going (within a tile: group-mates
+    // in formation have neighbouring destinations).
+    let arrived_there = |a: &ActivityMonster, b: &ActivityMonster| {
+        b.arrived_at.is_some_and(|(gx, gy)| (gx - a.target_x).abs().max((gy - a.target_y).abs()) <= 1)
+    };
+    let goal_d2 = |m: &ActivityMonster, x: i32, y: i32| {
+        let gx = i64::from(m.target_x) * 1000 + 500 - i64::from(x);
+        let gy = i64::from(m.target_y) * 1000 + 500 - i64::from(y);
+        gx * gx + gy * gy
+    };
+    // Contact only counts as arrival inside the disc the group sharing that
+    // destination needs; farther out (the tip of a queue that reached the
+    // pack from one side) the unit keeps walking round to fill it in.
+    let mut sharing: BTreeMap<(i32, i32), usize> = BTreeMap::new();
+    for &i in &alive {
+        let m = &monsters[i];
+        if mover(m) {
+            *sharing.entry((m.target_x, m.target_y)).or_default() += 1;
+        } else if let Some(goal) = m.arrived_at.filter(|_| resting(m)) {
+            *sharing.entry(goal).or_default() += 1;
+        }
+    }
+    let within_pack = |m: &ActivityMonster| {
+        let n = sharing.get(&(m.target_x, m.target_y)).copied().unwrap_or(1).max(1) as f64;
+        let r = f64::from(monster_body(m.kind).0);
+        let reach = (2.0 * r * 0.55 * n.sqrt() + r).max(1500.0) as i64;
+        goal_d2(m, m.pos_x_milli, m.pos_y_milli) <= reach * reach
+    };
+    for &i in &alive {
+        let a = &monsters[i];
+        let (ax, ay) = (a.pos_x_milli, a.pos_y_milli);
+        let (ra, wa) = monster_body(a.kind);
+        let air_a = a.kind == MonsterKind::Flying;
+        let (tx, ty) = (ax.div_euclid(1000), ay.div_euclid(1000));
+        for bx in tx - REACH..=tx + REACH {
+            for by in ty - REACH..=ty + REACH {
+                let Some(list) = buckets.get(&(bx, by)) else { continue };
+                for &j in list {
+                    if j <= i {
+                        continue;
+                    }
+                    let b = &monsters[j];
+                    if (b.kind == MonsterKind::Flying) != air_a {
+                        continue;
+                    }
+                    let (rb, wb) = monster_body(b.kind);
+                    let min = i64::from(ra + rb);
+                    let mut dx = i64::from(b.pos_x_milli - ax);
+                    let mut dy = i64::from(b.pos_y_milli - ay);
+                    let d2 = dx * dx + dy * dy;
+                    if d2 >= min * min {
+                        continue;
+                    }
+                    let mut dist = (d2 as f64).sqrt() as i64;
+                    if dist == 0 {
+                        // Stacked exactly: split along a fixed direction per pair.
+                        let angle = ((a.id.wrapping_mul(2_654_435_761) ^ b.id) % 360) as f64 * std::f64::consts::PI / 180.0;
+                        dx = (angle.cos() * 1000.0) as i64;
+                        dy = (angle.sin() * 1000.0) as i64;
+                        dist = 1000;
+                    }
+                    if mover(a) && resting(b) && arrived_there(a, b) && within_pack(a) && goal_d2(a, b.pos_x_milli, b.pos_y_milli) < goal_d2(a, ax, ay) {
+                        arrived.push(i);
+                    }
+                    if mover(b) && resting(a) && arrived_there(b, a) && within_pack(b) && goal_d2(b, ax, ay) < goal_d2(b, b.pos_x_milli, b.pos_y_milli) {
+                        arrived.push(j);
+                    }
+                    // Slop: bodies touching within 10% are left alone. Pushing
+                    // them apart every tick only to have them step back into
+                    // the gap is what makes a crowd jitter.
+                    let gap = (d2 as f64).sqrt() as i64;
+                    if gap >= min * SLOP / 100 {
+                        continue;
+                    }
+                    // Resolve half the way to 95% of the radii per tick, shared by weight.
+                    let overlap = (min * 95 / 100 - gap).max(1) / 2;
+                    // A body standing still makes way for one walking through;
+                    // otherwise the push is shared by weight.
+                    let (wa, wb) = match (walking.contains_key(&a.id), walking.contains_key(&b.id)) {
+                        (true, false) => (1, 0),
+                        (false, true) => (0, 1),
+                        _ => (wa, wb),
+                    };
+                    let total = i64::from(wa + wb);
+                    let share_a = overlap * i64::from(wb) / total;
+                    let share_b = overlap * i64::from(wa) / total;
+                    let ea = push.entry(i).or_insert((0, 0));
+                    ea.0 -= dx * share_a / dist;
+                    ea.1 -= dy * share_a / dist;
+                    let eb = push.entry(j).or_insert((0, 0));
+                    eb.0 += dx * share_b / dist;
+                    eb.1 += dy * share_b / dist;
+                }
+            }
+        }
+    }
+    for i in arrived {
+        let monster = &mut monsters[i];
+        monster.arrived_at = Some((monster.target_x, monster.target_y));
+        monster.stop_on_arrival = false;
+        monster.stance = MonsterStance::Stop;
+        monster.target_x = monster.x;
+        monster.target_y = monster.y;
+    }
+    for (&i, &(px, py)) in &push {
+        trace(monsters[i].id, format_args!("  separation push ({px},{py})"));
+    }
+    for (i, (px, py)) in push {
+        let cap = |v: i64| v.clamp(-i64::from(MAX_PUSH), i64::from(MAX_PUSH)) as i32;
+        let (px, py) = (cap(px), cap(py));
+        let monster = &monsters[i];
+        let old_tile = (monster.x, monster.y);
+        let mut moved = None;
+        for (sx, sy) in [(px, py), (px, 0), (0, py)] {
+            if sx == 0 && sy == 0 {
+                continue;
+            }
+            let nx = monster.pos_x_milli + sx;
+            let ny = monster.pos_y_milli + sy;
+            let tile = (nx.div_euclid(1000), ny.div_euclid(1000));
+            if tile == old_tile || !blocked(monster, tile.0, tile.1) {
+                moved = Some((nx, ny, tile));
+                break;
+            }
+        }
+        let Some((nx, ny, tile)) = moved else { continue };
+        let monster = &mut monsters[i];
+        monster.pos_x_milli = nx;
+        monster.pos_y_milli = ny;
+        if tile != old_tile {
+            monster.x = tile.0;
+            monster.y = tile.1;
+            // A monster resting on its destination stays where it was nudged
+            // instead of walking back into the crowd.
+            if monster.route.is_empty() && (monster.target_x, monster.target_y) == old_tile {
+                monster.target_x = tile.0;
+                monster.target_y = tile.1;
+            }
+        }
+    }
+}
+
 impl PlanetDefenseActivity {
     pub fn new() -> Self {
         Self {
+            arena_origin: (0, 0),
             elapsed_ms: 0,
             phase: ActivityPhase::GlobalCeasefire,
             ship_hp: SHIP_MAX_HP,
@@ -561,6 +977,7 @@ impl PlanetDefenseActivity {
             turret_operators: BTreeMap::new(),
             turret_aim: BTreeMap::new(),
             combatants: Vec::new(),
+            crowd_motion: BTreeMap::new(),
             next_monster_id: 1,
             next_monster_spawn: [PREPARE_MS; 3],
             fire_zones: Vec::new(),
@@ -599,10 +1016,10 @@ impl PlanetDefenseActivity {
             self.phase
         };
         match phase {
-            ActivityPhase::GlobalCeasefire => Some((PREPARE_MS, "建造阶段")),
-            ActivityPhase::BuildUp => Some((BUILD_UP_END_MS, "进攻阶段")),
-            ActivityPhase::Extraction => Some((ACTIVITY_END_MS, "结算阶段")),
-            ActivityPhase::InvaderVictory => Some((GUARDIAN_RETURN_MS, "自由混战")),
+            ActivityPhase::GlobalCeasefire => Some((PREPARE_MS, "phase.buildUp")),
+            ActivityPhase::BuildUp => Some((BUILD_UP_END_MS, "phase.assault")),
+            ActivityPhase::Extraction => Some((ACTIVITY_END_MS, "phase.resolution")),
+            ActivityPhase::InvaderVictory => Some((GUARDIAN_RETURN_MS, "phase.freeForAll")),
             ActivityPhase::GuardianVictory | ActivityPhase::FreeForAll => None,
         }
     }
@@ -689,12 +1106,15 @@ impl PlanetDefenseActivity {
     /// construction square so BuildUp cannot spawn them inside it.
     pub fn monster_pad(&self, kind: MonsterKind) -> (i32, i32) {
         match kind {
-            MonsterKind::Flying => (2, 2),
+            MonsterKind::Flying => (self.arena_origin.0 + 2, self.arena_origin.1 + 2),
             MonsterKind::Heavy => (
                 self.ship_x + self.build_half_extent + 3,
                 self.ship_y + self.build_half_extent + 3,
             ),
-            MonsterKind::Dog => (2, self.ship_y + self.build_half_extent + 3),
+            MonsterKind::Dog => (
+                self.arena_origin.0 + 2,
+                self.ship_y + self.build_half_extent + 3,
+            ),
         }
     }
 
@@ -753,6 +1173,10 @@ impl PlanetDefenseActivity {
             }
         }
         exit >= 0.0 && enter <= 1.0
+    }
+
+    pub fn monster_count(&self) -> usize {
+        self.monsters.len()
     }
 
     pub fn view(&self) -> ActivityView {
@@ -829,6 +1253,88 @@ impl PlanetDefenseActivity {
         self.ship_x = (map_width / 2).max(2);
         self.ship_y = (map_height / 2).max(2);
         self.lock_build_extent(active_players);
+    }
+
+    /// `place_ship` inside a sub-rectangle of a larger map (baked worlds keep
+    /// the activity in the arena around the respawn point).
+    pub fn place_ship_in(
+        &mut self,
+        origin: (i32, i32),
+        arena_width: i32,
+        arena_height: i32,
+        active_players: usize,
+        seed: u64,
+        is_clear: impl Fn(i32, i32) -> bool,
+    ) {
+        let (ox, oy) = origin;
+        self.place_ship(arena_width, arena_height, active_players, seed, |x, y| {
+            is_clear(x + ox, y + oy)
+        });
+        self.ship_x += ox;
+        self.ship_y += oy;
+        self.arena_origin = origin;
+    }
+
+    /// Lands the ship on a random tile whose whole 3x3 footprint is open,
+    /// walkable ground (`is_clear` rejects walls, water, shops and blocking
+    /// cells). Candidates keep the construction zone and the monster pads on
+    /// the map when it is large enough. If no random sample fits, the nearest
+    /// clear tile to the centre is used, and the centre only as a last resort.
+    pub fn place_ship(
+        &mut self,
+        map_width: i32,
+        map_height: i32,
+        active_players: usize,
+        seed: u64,
+        is_clear: impl Fn(i32, i32) -> bool,
+    ) {
+        self.configure_ship(map_width, map_height, active_players);
+        let footprint_clear = |x: i32, y: i32| {
+            (-1..=1).all(|dy| (-1..=1).all(|dx| is_clear(x + dx, y + dy)))
+        };
+        let preferred = self.build_half_extent + 4;
+        let margin = if map_width > preferred * 2 + 4 && map_height > preferred * 2 + 4 {
+            preferred
+        } else {
+            3
+        };
+        let (low_x, high_x) = (margin, map_width - 1 - margin);
+        let (low_y, high_y) = (margin, map_height - 1 - margin);
+        if low_x <= high_x && low_y <= high_y {
+            let mut state = seed | 1;
+            let mut next = |span: i32| {
+                // xorshift64*: small, deterministic for a given seed.
+                state ^= state >> 12;
+                state ^= state << 25;
+                state ^= state >> 27;
+                ((state.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 33) % span.max(1) as u64) as i32
+            };
+            for _ in 0..600 {
+                let x = low_x + next(high_x - low_x + 1);
+                let y = low_y + next(high_y - low_y + 1);
+                if footprint_clear(x, y) {
+                    self.ship_x = x;
+                    self.ship_y = y;
+                    return;
+                }
+            }
+        }
+        let (center_x, center_y) = (self.ship_x, self.ship_y);
+        for radius in 1..map_width.max(map_height) {
+            for dy in -radius..=radius {
+                for dx in -radius..=radius {
+                    if dx.abs() != radius && dy.abs() != radius {
+                        continue;
+                    }
+                    let (x, y) = (center_x + dx, center_y + dy);
+                    if x > 1 && y > 1 && x < map_width - 2 && y < map_height - 2 && footprint_clear(x, y) {
+                        self.ship_x = x;
+                        self.ship_y = y;
+                        return;
+                    }
+                }
+            }
+        }
     }
 
     /// The 10:00 player count fixes the final size of the construction zone.
@@ -972,6 +1478,10 @@ impl PlanetDefenseActivity {
                 attack_structure_id: 0,
                 attack_move_x: x,
                 attack_move_y: y,
+                stop_on_arrival: false,
+                one_way_route: false,
+                arrived_at: None,
+                rally: None,
             });
         }
     }
@@ -1011,7 +1521,8 @@ impl PlanetDefenseActivity {
     fn showcase_patrol(kind: MonsterKind, x: i32, y: i32) -> Vec<MonsterWaypoint> {
         let stride = match kind {
             MonsterKind::Heavy => -4,
-            MonsterKind::Dog => 4,
+            // Hounds run 2 tiles/s: twice the stride keeps the same 4 s legs.
+            MonsterKind::Dog => 8,
             MonsterKind::Flying => return Vec::new(),
         };
         [x, x + stride]
@@ -1075,6 +1586,80 @@ impl PlanetDefenseActivity {
 
     /// Local-development shortcut: own all current guardian slots, or release
     /// them again. Existing controlled monsters follow the temporary owner.
+    /// Local-development shortcut for testing Guardian command: one squad of every
+    /// faction, owned by `player_id`, on open ground beside that guardian's spawn,
+    /// holding position until ordered. Seeds once per owner; gated by
+    /// developer_build_mode, so a release activity never calls it.
+    pub fn developer_seed_guardian_squad(&mut self, player_id: &str, clear: impl Fn(i32, i32) -> bool) {
+        if !self.developer_build_mode
+            || self.monsters.iter().any(|monster| monster.owner_id == player_id)
+        {
+            return;
+        }
+        let Some((gx, gy)) = self.guardian_spawn(player_id) else {
+            return;
+        };
+        use MonsterKind::*;
+        let squad = [Dog, Dog, Dog, Dog, Heavy, Heavy, Flying, Flying];
+        // Nearest open tiles first, one tile apart so the squad reads as separate bodies.
+        let mut spots: Vec<(i32, i32)> = Vec::new();
+        'search: for radius in 2i32..16 {
+            for dy in -radius..=radius {
+                for dx in -radius..=radius {
+                    if dx.abs().max(dy.abs()) != radius {
+                        continue;
+                    }
+                    let (x, y) = (gx + dx, gy + dy);
+                    if !clear(x, y) || spots.iter().any(|&(sx, sy)| (sx - x).abs() <= 1 && (sy - y).abs() <= 1) {
+                        continue;
+                    }
+                    spots.push((x, y));
+                    if spots.len() == squad.len() {
+                        break 'search;
+                    }
+                }
+            }
+        }
+        for (kind, (x, y)) in squad.into_iter().zip(spots) {
+            let id = self.next_monster_id;
+            self.next_monster_id = self.next_monster_id.saturating_add(1);
+            self.monsters.push(ActivityMonster {
+                id,
+                kind,
+                owner_id: player_id.to_string(),
+                hp: kind.hp(),
+                x,
+                y,
+                pos_x_milli: x.saturating_mul(1000).saturating_add(500),
+                pos_y_milli: y.saturating_mul(1000).saturating_add(500),
+                target_x: x,
+                target_y: y,
+                route: Vec::new(),
+                route_index: 0,
+                route_direction: 1,
+                route_hold_until_ms: 0,
+                attack_area: None,
+                last_area_attack_ms: self.elapsed_ms,
+                suppressed_target: String::new(),
+                controls_suppression: false,
+                last_step_ms: self.elapsed_ms,
+                bite_started_at_ms: 0,
+                next_bite_ms: 0,
+                last_ship_attack_ms: self.elapsed_ms,
+                last_skill_ms: self.elapsed_ms,
+                stance: MonsterStance::Hold,
+                attack_player_id: String::new(),
+                attack_structure_id: 0,
+                attack_move_x: x,
+                attack_move_y: y,
+                stop_on_arrival: false,
+                one_way_route: false,
+                arrived_at: None,
+                rally: None,
+            });
+        }
+    }
+
     pub fn developer_set_guardian(
         &mut self,
         player_id: &str,
@@ -1231,6 +1816,101 @@ impl PlanetDefenseActivity {
                 monster.stance = MonsterStance::Move;
                 monster.target_x = x;
                 monster.target_y = y;
+            }
+        }
+        Ok(())
+    }
+
+    /// RTS move (right-click or M): walk to the point ignoring enemies, then idle there.
+    pub fn move_monsters_then_idle(
+        &mut self,
+        player_id: &str,
+        ids: &[u64],
+        x: i32,
+        y: i32,
+    ) -> Result<(), &'static str> {
+        self.command_monsters(player_id, ids, x, y)?;
+        let picked = |m: &ActivityMonster| ids.contains(&m.id) && m.owner_id == player_id && m.hp > 0;
+        // Formation ("magic box"): a compact group clicked to a point outside
+        // itself keeps its shape, each unit heading for its own spot, so they
+        // don't all queue for one tile and give up behind each other.
+        let group: Vec<(i32, i32)> = self.monsters.iter().filter(|m| picked(m)).map(|m| (m.x, m.y)).collect();
+        let mut offsets = false;
+        let (mut cx, mut cy) = (0, 0);
+        if group.len() > 1 {
+            let (x0, x1) = (group.iter().map(|p| p.0).min().unwrap(), group.iter().map(|p| p.0).max().unwrap());
+            let (y0, y1) = (group.iter().map(|p| p.1).min().unwrap(), group.iter().map(|p| p.1).max().unwrap());
+            let compact = x1 - x0 <= 10 && y1 - y0 <= 10;
+            let outside = x < x0 - 1 || x > x1 + 1 || y < y0 - 1 || y > y1 + 1;
+            offsets = compact && outside;
+            let n = group.len() as i32;
+            cx = group.iter().map(|p| p.0).sum::<i32>() / n;
+            cy = group.iter().map(|p| p.1).sum::<i32>() / n;
+        }
+        for monster in &mut self.monsters {
+            if ids.contains(&monster.id) && monster.owner_id == player_id {
+                monster.stop_on_arrival = true;
+                if offsets && monster.hp > 0 && (monster.x - cx, monster.y - cy) != (0, 0) {
+                    monster.target_x = x + monster.x - cx;
+                    monster.target_y = y + monster.y - cy;
+                    monster.rally = Some((x, y));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Shift-queued move: appended after the current move (or queue), walked
+    /// once, then the monster idles. A patrol keeps bouncing, with the point added.
+    pub fn queue_monster_move(
+        &mut self,
+        player_id: &str,
+        ids: &[u64],
+        x: i32,
+        y: i32,
+    ) -> Result<(), &'static str> {
+        if !self.spawning_allowed() {
+            return Err("monsters_not_active");
+        }
+        for monster in &mut self.monsters {
+            if !ids.contains(&monster.id) || monster.owner_id != player_id || monster.hp <= 0 {
+                continue;
+            }
+            if monster.route.is_empty() {
+                let underway = monster.stance == MonsterStance::Move
+                    && monster.stop_on_arrival
+                    && (monster.target_x, monster.target_y) != (monster.x, monster.y);
+                clear_monster_motion(monster);
+                monster.one_way_route = true;
+                if underway {
+                    let (tx, ty) = (monster.target_x, monster.target_y);
+                    monster.route.push(MonsterWaypoint { x: tx, y: ty, hold_ms: 0 });
+                }
+            }
+            monster.stance = MonsterStance::Move;
+            monster.route.push(MonsterWaypoint { x, y, hold_ms: 0 });
+        }
+        Ok(())
+    }
+
+    /// Patrol (P): back and forth between where the monster stands and the point.
+    pub fn patrol_monsters(
+        &mut self,
+        player_id: &str,
+        ids: &[u64],
+        x: i32,
+        y: i32,
+    ) -> Result<(), &'static str> {
+        if !self.spawning_allowed() {
+            return Err("monsters_not_active");
+        }
+        for monster in &mut self.monsters {
+            if ids.contains(&monster.id) && monster.owner_id == player_id && monster.hp > 0 {
+                clear_monster_motion(monster);
+                monster.stance = MonsterStance::Move;
+                monster.route.push(MonsterWaypoint { x: monster.x, y: monster.y, hold_ms: 0 });
+                monster.route.push(MonsterWaypoint { x, y, hold_ms: 0 });
+                monster.route_index = 1;
             }
         }
         Ok(())
@@ -2646,11 +3326,12 @@ impl PlanetDefenseActivity {
         let ship_x = self.ship_x;
         let ship_y = self.ship_y;
         let half = self.build_half_extent;
+        let (origin_x, origin_y) = self.arena_origin;
         self.monsters.retain_mut(|monster| {
             let (home_x, home_y) = match monster.kind {
-                MonsterKind::Flying => (2, 2),
+                MonsterKind::Flying => (origin_x + 2, origin_y + 2),
                 MonsterKind::Heavy => (ship_x + half + 3, ship_y + half + 3),
-                MonsterKind::Dog => (2, ship_y + half + 3),
+                MonsterKind::Dog => (origin_x + 2, ship_y + half + 3),
             };
             monster.target_x = home_x;
             monster.target_y = home_y;
@@ -2800,6 +3481,55 @@ impl PlanetDefenseActivity {
         delivered
     }
 
+    /// Where a new monster of `kind` appears: its pad centre, or the nearest
+    /// spot round the pad where it touches no other body (rings out to 10
+    /// tiles). Spawning inside a waiting pack would shove the whole pack apart.
+    /// Cost: only on a spawn (every few seconds), O(candidates x monsters).
+    fn free_spawn_spot(&self, kind: MonsterKind) -> (i32, i32) {
+        let (px, py) = self.monster_pad(kind);
+        let centre = (px * 1000 + 500, py * 1000 + 500);
+        let (radius, air) = (monster_body(kind).0, kind == MonsterKind::Flying);
+        let (ship_x, ship_y, limited) = (self.ship_x, self.ship_y, self.monsters_range_limited());
+        let walls: Vec<(i32, i32)> = self
+            .structures
+            .iter()
+            .filter(|s| s.complete && s.hp > 0 && s.kind == StructureKind::Wall)
+            .flat_map(|s| structure_cells(s.kind, s.x, s.y))
+            .collect();
+        let others: Vec<(i32, i32, i32)> = self
+            .monsters
+            .iter()
+            .filter(|m| m.hp > 0 && (m.kind == MonsterKind::Flying) == air && m.owner_id != "developer-showcase")
+            .map(|m| (m.pos_x_milli, m.pos_y_milli, monster_body(m.kind).0))
+            .collect();
+        let free = |x: i32, y: i32| {
+            let tile = (x.div_euclid(1000), y.div_euclid(1000));
+            let blocked = (limited && (tile.0 - ship_x).abs().max((tile.1 - ship_y).abs()) <= self.build_half_extent + 2)
+                || (kind != MonsterKind::Dog && walls.contains(&tile));
+            !blocked
+                && others.iter().all(|&(ox, oy, r)| {
+                    let need = i64::from(radius + r);
+                    i64::from(ox - x).pow(2) + i64::from(oy - y).pow(2) >= need * need
+                })
+        };
+        if free(centre.0, centre.1) {
+            return centre;
+        }
+        for ring in 1..=20 {
+            let r = f64::from(ring) * 500.0;
+            let steps = 6 * ring;
+            for step in 0..steps {
+                let angle = f64::from(step) / f64::from(steps) * std::f64::consts::TAU;
+                let x = centre.0 + (r * angle.cos()).round() as i32;
+                let y = centre.1 + (r * angle.sin()).round() as i32;
+                if free(x, y) {
+                    return (x, y);
+                }
+            }
+        }
+        centre
+    }
+
     fn spawn_due_monsters(&mut self) {
         for (index, kind) in [MonsterKind::Flying, MonsterKind::Heavy, MonsterKind::Dog]
             .iter()
@@ -2814,7 +3544,20 @@ impl PlanetDefenseActivity {
                 else {
                     break;
                 };
-                let (x, y) = self.monster_pad(*kind);
+                let alive = self
+                    .monsters
+                    .iter()
+                    .filter(|m| m.hp > 0 && m.kind == *kind && m.owner_id == owner)
+                    .count();
+                if alive >= MAX_MONSTERS_PER_GUARDIAN {
+                    // At the cap the spawn is skipped, not saved up: a fallen
+                    // monster is replaced one interval later, never in a burst.
+                    self.next_monster_spawn[index] =
+                        self.next_monster_spawn[index].saturating_add(kind.interval_ms());
+                    continue;
+                }
+                let (pos_x_milli, pos_y_milli) = self.free_spawn_spot(*kind);
+                let (x, y) = (pos_x_milli.div_euclid(1000), pos_y_milli.div_euclid(1000));
                 let id = self.next_monster_id;
                 self.next_monster_id += 1;
                 self.monsters.push(ActivityMonster {
@@ -2824,8 +3567,8 @@ impl PlanetDefenseActivity {
                     hp: kind.hp(),
                     x,
                     y,
-                    pos_x_milli: x.saturating_mul(1000).saturating_add(500),
-                    pos_y_milli: y.saturating_mul(1000).saturating_add(500),
+                    pos_x_milli,
+                    pos_y_milli,
                     target_x: self.ship_x,
                     target_y: self.ship_y,
                     route: Vec::new(),
@@ -2846,6 +3589,10 @@ impl PlanetDefenseActivity {
                     attack_structure_id: 0,
                     attack_move_x: 0,
                     attack_move_y: 0,
+                    stop_on_arrival: false,
+                    one_way_route: false,
+                arrived_at: None,
+                rally: None,
                 });
                 self.next_monster_spawn[index] =
                     self.next_monster_spawn[index].saturating_add(kind.interval_ms());
@@ -3041,6 +3788,9 @@ impl PlanetDefenseActivity {
         ];
         let build_half = self.build_half_extent;
         let now = self.elapsed_ms;
+        let crowd = CrowdSnapshot::new(&self.monsters, &self.crowd_motion);
+        // Each body's own walking this tick (not the separation nudges).
+        let mut walked: BTreeMap<u64, (i32, i32)> = BTreeMap::new();
         for monster in &mut self.monsters {
             let dt = now.saturating_sub(monster.last_step_ms);
             if monster.hp <= 0 || dt == 0 {
@@ -3048,6 +3798,21 @@ impl PlanetDefenseActivity {
             }
             align_motion_milli(monster);
             let (mut tx, mut ty) = (monster.target_x, monster.target_y);
+            let restrict_to_pad = limited && monster.owner_id != "developer-showcase";
+            // During BuildUp a monster only walks within 20 tiles of its pad, so an
+            // RTS destination past that edge is reached at the clamped point.
+            let pad = match monster.kind {
+                MonsterKind::Flying => pads[0],
+                MonsterKind::Heavy => pads[1],
+                MonsterKind::Dog => pads[2],
+            };
+            let reachable = |x: i32, y: i32| {
+                if restrict_to_pad {
+                    (x.clamp(pad.0 - 20, pad.0 + 20), y.clamp(pad.1 - 20, pad.1 + 20))
+                } else {
+                    (x, y)
+                }
+            };
             if !monster.route.is_empty() {
                 if now < monster.route_hold_until_ms {
                     monster.last_step_ms = now;
@@ -3061,11 +3826,22 @@ impl PlanetDefenseActivity {
                     monster.pos_x_milli == current.x * 1000 + 500
                         && monster.pos_y_milli == current.y * 1000 + 500
                 } else {
-                    monster.x == current.x && monster.y == current.y
+                    // A waypoint past the BuildUp limit counts as reached at the
+                    // limit, so queues end and patrols turn instead of stalling.
+                    (monster.x, monster.y) == reachable(current.x, current.y)
                 };
                 if at_waypoint {
                     if current.hold_ms > 0 {
                         monster.route_hold_until_ms = now.saturating_add(current.hold_ms);
+                        monster.last_step_ms = now;
+                        continue;
+                    }
+                    if monster.one_way_route && monster.route_index + 1 >= monster.route.len() {
+                        // A Shift-queued route ends here: idle on the last point.
+                        clear_monster_motion(monster);
+                        monster.stance = MonsterStance::Stop;
+                        monster.target_x = monster.x;
+                        monster.target_y = monster.y;
                         monster.last_step_ms = now;
                         continue;
                     }
@@ -3088,39 +3864,83 @@ impl PlanetDefenseActivity {
                 let point = &monster.route[monster.route_index];
                 tx = point.x;
                 ty = point.y;
+            } else if (monster.x, monster.y) == reachable(tx, ty) && monster.stance == MonsterStance::Move && monster.stop_on_arrival {
+                // An RTS move has arrived: idle here.
+                monster.arrived_at = Some((monster.target_x, monster.target_y));
+                monster.stop_on_arrival = false;
+                monster.stance = MonsterStance::Stop;
+                monster.last_step_ms = now;
+                continue;
             } else if tx == monster.x && ty == monster.y && monster.stance == MonsterStance::Move {
                 (tx, ty) = (ship_x, ship_y);
             } else if tx == monster.x && ty == monster.y {
                 monster.last_step_ms = now;
                 continue;
             }
-            let restrict_to_pad = limited && monster.owner_id != "developer-showcase";
-            if restrict_to_pad {
-                let base = match monster.kind {
-                    MonsterKind::Flying => pads[0],
-                    MonsterKind::Heavy => pads[1],
-                    MonsterKind::Dog => pads[2],
-                };
-                tx = tx.clamp(base.0 - 20, base.0 + 20);
-                ty = ty.clamp(base.1 - 20, base.1 + 20);
-            }
+            (tx, ty) = reachable(tx, ty);
             let kind = monster.kind;
+            // Hounds run at two tiles per second, the others walk one; wire halves it.
+            let ground_speed = if kind == MonsterKind::Dog { 2_000 } else { 1_000 };
             let speed = if wire_cells.contains(&(monster.x, monster.y)) {
-                500
+                ground_speed / 2
             } else {
-                1_000
+                ground_speed
             };
-            // One tile per second on open ground, half of that on wire. The
+            // Speed per kind on open ground, half of that on wire. The
             // body moves on every activity tick; walls and the BuildUp
             // perimeter still stop the tile it would enter.
-            integrate_motion(monster, tx, ty, dt, speed, |next_x, next_y| {
+            let before = (monster.pos_x_milli, monster.pos_y_milli);
+            let tile_blocked = |next_x: i32, next_y: i32| {
                 let inside_build = restrict_to_pad
                     && (next_x - ship_x).abs().max((next_y - ship_y).abs()) <= build_half + 2;
                 let walled = kind != MonsterKind::Dog && wall_cells.contains(&(next_x, next_y));
                 inside_build || walled
-            });
+            };
+            integrate_motion(monster, tx, ty, dt, speed, tile_blocked);
+            // Only the ground (walls, the BuildUp perimeter) can make a move give
+            // up; a group-mate in the way is waited for, not a reason to stop.
+            let walled_in = before == (monster.pos_x_milli, monster.pos_y_milli);
+            trace(monster.id, format_args!("tick {now} goal ({tx},{ty}) from {before:?} integrate -> ({},{})", monster.pos_x_milli, monster.pos_y_milli));
+            if monster.owner_id != "developer-showcase" {
+                avoid_crowd(monster, &crowd, before, (tx * 1000 + 500, ty * 1000 + 500), tile_blocked);
+            }
+            let step = (monster.pos_x_milli - before.0, monster.pos_y_milli - before.1);
+            trace(monster.id, format_args!("  after avoid ({},{})", monster.pos_x_milli, monster.pos_y_milli));
+            if step != (0, 0) {
+                walked.insert(monster.id, step);
+            }
+            let stuck = walled_in
+                && (monster.x, monster.y) != (tx, ty)
+                && dt as i64 * i64::from(speed) / 1000 >= 1;
+            if stuck
+                && monster.stance == MonsterStance::Move
+                && (monster.stop_on_arrival || monster.one_way_route)
+            {
+                // An RTS move that cannot get any closer (wall, BuildUp perimeter)
+                // ends where it is, like a blocked unit in an RTS; a queue goes on.
+                if monster.one_way_route && monster.route_index + 1 < monster.route.len() {
+                    monster.route_index += 1;
+                } else if let Some((rx, ry)) = monster.rally.take().filter(|&r| r != (monster.target_x, monster.target_y)) {
+                    // Formation spot walled off: join the clicked point instead.
+                    monster.target_x = rx;
+                    monster.target_y = ry;
+                } else {
+                    let goal = (monster.target_x, monster.target_y);
+                    clear_monster_motion(monster);
+                    monster.arrived_at = Some(goal);
+                    monster.stance = MonsterStance::Stop;
+                    monster.target_x = monster.x;
+                    monster.target_y = monster.y;
+                }
+            }
             monster.last_step_ms = now;
         }
+        separate_monsters(&mut self.monsters, &walked, |monster, x, y| {
+            let restrict = limited && monster.owner_id != "developer-showcase";
+            (restrict && (x - ship_x).abs().max((y - ship_y).abs()) <= build_half + 2)
+                || (monster.kind != MonsterKind::Dog && wall_cells.contains(&(x, y)))
+        });
+        self.crowd_motion = walked;
     }
 
     fn advance_monster_attack_areas(&mut self) {
@@ -3324,6 +4144,10 @@ fn monster_strike_damage(kind: MonsterKind) -> i32 {
 }
 
 fn clear_monster_motion(monster: &mut ActivityMonster) {
+    monster.arrived_at = None;
+    monster.rally = None;
+    monster.stop_on_arrival = false;
+    monster.one_way_route = false;
     monster.route.clear();
     monster.route_index = 0;
     monster.route_direction = 1;
@@ -3428,7 +4252,7 @@ mod tests {
         let spawned = activity.view().monsters.len();
         assert!(spawned > 0);
         let (target, label) = activity.next_scheduled_boundary().expect("next phase");
-        assert_eq!((target, label), (BUILD_UP_END_MS, "进攻阶段"));
+        assert_eq!((target, label), (BUILD_UP_END_MS, "phase.assault"));
         activity.prepare_time_skip(target);
         activity.advance_to(target);
         assert_eq!(activity.phase(), ActivityPhase::Extraction);
@@ -3436,14 +4260,14 @@ mod tests {
         assert!(activity.view().monsters.len() <= spawned + 3);
         assert_eq!(
             activity.next_scheduled_boundary(),
-            Some((ACTIVITY_END_MS, "结算阶段"))
+            Some((ACTIVITY_END_MS, "phase.resolution"))
         );
         activity.prepare_time_skip(ACTIVITY_END_MS);
         activity.advance_to(ACTIVITY_END_MS);
         assert_eq!(activity.phase(), ActivityPhase::InvaderVictory);
         assert_eq!(
             activity.next_scheduled_boundary(),
-            Some((GUARDIAN_RETURN_MS, "自由混战"))
+            Some((GUARDIAN_RETURN_MS, "phase.freeForAll"))
         );
         activity.prepare_time_skip(GUARDIAN_RETURN_MS);
         activity.advance_to(GUARDIAN_RETURN_MS);
@@ -3660,6 +4484,37 @@ mod tests {
             .monsters
             .iter()
             .any(|monster| monster.kind == MonsterKind::Dog && monster.owner_id == "c"));
+    }
+
+    #[test]
+    fn each_guardian_fields_at_most_twenty_monsters_and_losses_refill_one_at_a_time() {
+        let mut activity = PlanetDefenseActivity::new();
+        activity.configure_ship(100, 100, 3);
+        activity.assign_guardians(vec!["a".into(), "b".into(), "c".into()]);
+        activity.advance_to(PREPARE_MS);
+        let alive = |activity: &PlanetDefenseActivity, owner: &str| {
+            activity.monsters.iter().filter(|m| m.hp > 0 && m.owner_id == owner).count()
+        };
+        let mut t = PREPARE_MS;
+        // Ten minutes of BuildUp: far more spawn intervals than the cap.
+        while t < PREPARE_MS + 600_000 {
+            t += 250;
+            activity.advance_to(t);
+        }
+        for owner in ["a", "b", "c"] {
+            assert_eq!(alive(&activity, owner), MAX_MONSTERS_PER_GUARDIAN, "guardian {owner}");
+        }
+        // The dog guardian loses five: they come back one interval (5 s) apart,
+        // not all at once.
+        let dog_owner = activity.monsters.iter().find(|m| m.kind == MonsterKind::Dog).unwrap().owner_id.clone();
+        for m in activity.monsters.iter_mut().filter(|m| m.owner_id == dog_owner).take(5) {
+            m.hp = 0;
+        }
+        activity.advance_to(t + 100);
+        let after_first = alive(&activity, &dog_owner);
+        assert!(after_first <= MAX_MONSTERS_PER_GUARDIAN - 4, "a burst refilled {after_first}");
+        activity.advance_to(t + 25_100);
+        assert_eq!(alive(&activity, &dog_owner), MAX_MONSTERS_PER_GUARDIAN);
     }
 
     #[test]
@@ -3897,6 +4752,371 @@ mod tests {
     }
 
     #[test]
+    fn rts_move_idles_on_arrival_queue_runs_once_and_patrol_bounces() {
+        let at = |activity: &PlanetDefenseActivity, id: u64| {
+            let monster = activity.view().monsters.into_iter().find(|monster| monster.id == id).unwrap();
+            (monster.x, monster.stance)
+        };
+        // Step like the live server does (often), so arrival is seen on the following step.
+        let run = |activity: &mut PlanetDefenseActivity, until: u64| {
+            while activity.elapsed_ms < until {
+                let next = (activity.elapsed_ms + 250).min(until);
+                activity.advance_to(next);
+            }
+        };
+        let mut activity = PlanetDefenseActivity::new();
+        activity.configure_ship(100, 100, 1);
+        activity.assign_guardians(vec!["guardian".into()]);
+        activity.advance_to(PREPARE_MS);
+        let dog = activity.view().monsters.into_iter().find(|monster| monster.kind == MonsterKind::Heavy).unwrap();
+        let (x0, y) = (dog.x, dog.y);
+        // Move then idle: stops at the point instead of carrying on to the ship.
+        activity.move_monsters_then_idle("guardian", &[dog.id], x0 + 3, y).unwrap();
+        run(&mut activity, PREPARE_MS + 6_000);
+        assert_eq!(at(&activity, dog.id), (x0 + 3, MonsterStance::Stop));
+        run(&mut activity, PREPARE_MS + 9_000);
+        assert_eq!(at(&activity, dog.id).0, x0 + 3);
+        // A queue: the current move first, then the queued point, then idle.
+        activity.move_monsters_then_idle("guardian", &[dog.id], x0 + 4, y).unwrap();
+        activity.queue_monster_move("guardian", &[dog.id], x0 + 6, y).unwrap();
+        run(&mut activity, PREPARE_MS + 10_000);
+        assert_eq!(at(&activity, dog.id).0, x0 + 4);
+        run(&mut activity, PREPARE_MS + 14_000);
+        assert_eq!(at(&activity, dog.id), (x0 + 6, MonsterStance::Stop));
+        run(&mut activity, PREPARE_MS + 18_000);
+        assert_eq!(at(&activity, dog.id).0, x0 + 6);
+        // Patrol: out to the point and back to where it stood, again and again.
+        activity.patrol_monsters("guardian", &[dog.id], x0 + 8, y).unwrap();
+        // It touches each end and turns straight back, over and over, never leaving the line.
+        let mut trace = Vec::new();
+        for t in 1..=32 {
+            run(&mut activity, PREPARE_MS + 18_000 + t * 250);
+            trace.push(at(&activity, dog.id).0);
+        }
+        assert!(trace.iter().all(|x| (x0 + 6..=x0 + 8).contains(x)), "{trace:?}");
+        assert!(trace.iter().filter(|x| **x == x0 + 8).count() >= 2, "{trace:?}");
+        assert!(trace[8..].iter().filter(|x| **x == x0 + 6).count() >= 2, "{trace:?}");
+    }
+
+    /// Back-and-forth motion of bodies in a crowd that has nowhere to go: the
+    /// path walked over 3 s beyond the net displacement, and how often a body's
+    /// step reverses direction. (Measured at the live 60 Hz step.)
+    fn crowd_jitter(activity: &mut PlanetDefenseActivity, ids: &[u64]) -> Vec<(u64, MonsterKind, MonsterStance, f64, u32)> {
+        let pos = |a: &PlanetDefenseActivity| -> BTreeMap<u64, (i32, i32, MonsterKind, MonsterStance)> {
+            a.monsters.iter().filter(|m| ids.contains(&m.id)).map(|m| (m.id, (m.pos_x_milli, m.pos_y_milli, m.kind, m.stance))).collect()
+        };
+        let mut last = pos(activity);
+        let first = last.clone();
+        let mut last_step: BTreeMap<u64, (i32, i32)> = BTreeMap::new();
+        let mut path: BTreeMap<u64, f64> = BTreeMap::new();
+        let mut reversals: BTreeMap<u64, u32> = BTreeMap::new();
+        let end = activity.elapsed_ms + 3_000;
+        while activity.elapsed_ms < end {
+            let next = activity.elapsed_ms + 17;
+            activity.advance_to(next);
+            let now = pos(activity);
+            for (id, &(x, y, _, _)) in &now {
+                let Some(&(px, py, _, _)) = last.get(id) else { continue };
+                let step = (x - px, y - py);
+                if step == (0, 0) {
+                    continue;
+                }
+                *path.entry(*id).or_default() += f64::from(step.0).hypot(f64::from(step.1));
+                if let Some(&(sx, sy)) = last_step.get(id) {
+                    if i64::from(sx) * i64::from(step.0) + i64::from(sy) * i64::from(step.1) < 0 {
+                        *reversals.entry(*id).or_default() += 1;
+                    }
+                }
+                last_step.insert(*id, step);
+            }
+            last = now;
+        }
+        let mut out: Vec<_> = last
+            .iter()
+            .map(|(id, &(x, y, kind, stance))| {
+                // Back-and-forth only: the path walked beyond the net displacement.
+                let net = first.get(id).map_or(0.0, |&(fx, fy, _, _)| f64::from(x - fx).hypot(f64::from(y - fy)));
+                (*id, kind, stance, path.get(id).copied().unwrap_or(0.0) - net, reversals.get(id).copied().unwrap_or(0))
+            })
+            .collect();
+        out.sort_by(|a, b| b.3.partial_cmp(&a.3).unwrap());
+        out
+    }
+
+    #[test]
+    fn settled_crowds_hold_still() {
+        let run = |activity: &mut PlanetDefenseActivity, until: u64| {
+            while activity.elapsed_ms < until {
+                let next = (activity.elapsed_ms + 17).min(until);
+                activity.advance_to(next);
+            }
+        };
+        let mut activity = PlanetDefenseActivity::new();
+        activity.configure_ship(100, 100, 1);
+        activity.assign_guardians(vec!["guardian".into()]);
+        activity.advance_to(PREPARE_MS);
+        let warmup: u64 = std::env::var("JITTER_WARMUP_MS").ok().and_then(|v| v.parse().ok()).unwrap_or(300_000);
+        run(&mut activity, PREPARE_MS + warmup);
+        let ids: Vec<u64> = activity.monsters.iter().filter(|m| m.kind != MonsterKind::Flying).map(|m| m.id).collect();
+        let report = |name: &str, rows: &[(u64, MonsterKind, MonsterStance, f64, u32)]| {
+            let moving = rows.iter().filter(|r| r.4 > 0).count();
+            eprintln!("JITTER {name}: {moving}/{} bodies reversed; worst:", rows.len());
+            for r in rows.iter().take(5) {
+                eprintln!("  #{} {:?} {:?} back-and-forth {:.0} milli in 3 s, {} reversals", r.0, r.1, r.2, r.3, r.4);
+            }
+        };
+        let trace_id: u64 = std::env::var("TRACE_ID").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
+        TRACE_ID.with(|t| t.set(trace_id));
+        let idle = crowd_jitter(&mut activity, &ids);
+        TRACE_ID.with(|t| t.set(0));
+        report("waiting on the rim (default march)", &idle);
+        let centre = activity.monsters.iter().find(|m| m.kind == MonsterKind::Dog).map(|m| (m.x - 3, m.y - 3)).unwrap();
+        activity.move_monsters_then_idle("guardian", &ids, centre.0, centre.1).unwrap();
+        let start = activity.elapsed_ms;
+        run(&mut activity, start + 30_000);
+        let rally = crowd_jitter(&mut activity, &ids);
+        report("rallied with an RTS move", &rally);
+        // A settled rally does not move at all.
+        let rally_rev = rally.iter().map(|r| r.4).max().unwrap_or(0);
+        let rally_back = rally.iter().map(|r| r.3).fold(0.0_f64, f64::max);
+        assert!(rally_rev == 0 && rally_back < 20.0, "a settled rally jitters: {rally_rev} reversals, {rally_back:.0} milli back and forth");
+        // Nor does the pack waiting at its leash, which keeps taking in new
+        // spawns (they appear beside the pack, not inside it).
+        let reversing = idle.iter().filter(|r| r.4 > 0).count();
+        let idle_back = idle.iter().map(|r| r.3).fold(0.0_f64, f64::max);
+        assert!(
+            reversing == 0 && idle_back < 20.0,
+            "the waiting pack jitters: {reversing}/{} bodies reverse, {idle_back:.0} milli back and forth",
+            idle.len()
+        );
+    }
+
+    #[test]
+    fn a_selected_group_reaches_a_right_click_together() {
+        let run = |activity: &mut PlanetDefenseActivity, until: u64| {
+            while activity.elapsed_ms < until {
+                let next = (activity.elapsed_ms + 17).min(until);
+                activity.advance_to(next);
+            }
+        };
+        let mut activity = PlanetDefenseActivity::new();
+        activity.configure_ship(100, 100, 1);
+        activity.assign_guardians(vec!["guardian".into()]);
+        activity.advance_to(PREPARE_MS);
+        run(&mut activity, PREPARE_MS + 200_000);
+        let trace_id: u64 = std::env::var("TRACE_ID").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
+        TRACE_ID.with(|t| t.set(trace_id));
+        for kind in [MonsterKind::Dog, MonsterKind::Heavy] {
+            let ids: Vec<u64> = activity.monsters.iter().filter(|m| m.kind == kind && m.hp > 0).map(|m| m.id).collect();
+            let pad = activity.monster_pad(kind);
+            // Gather the group in a clump first, then send it off with one right-click.
+            activity.move_monsters_then_idle("guardian", &ids, pad.0, pad.1).unwrap();
+            let t = activity.elapsed_ms;
+            run(&mut activity, t + 25_000);
+            for (dx, dy) in [(10, 0), (-10, 6), (8, 12)] {
+                let goal = (pad.0 + dx, pad.1 + dy);
+                activity.move_monsters_then_idle("guardian", &ids, goal.0, goal.1).unwrap();
+                let t = activity.elapsed_ms;
+                // About 25 tiles of walking, detours round walls included.
+                run(&mut activity, t + if kind == MonsterKind::Dog { 30_000 } else { 45_000 });
+                let group: Vec<&ActivityMonster> = activity.monsters.iter().filter(|m| ids.contains(&m.id)).collect();
+                let cx = group.iter().map(|m| f64::from(m.pos_x_milli)).sum::<f64>() / group.len() as f64 / 1000.0;
+                let cy = group.iter().map(|m| f64::from(m.pos_y_milli)).sum::<f64>() / group.len() as f64 / 1000.0;
+                let left_behind: Vec<String> = group
+                    .iter()
+                    .filter(|m| {
+                        // Everyone stopped (none still pressing), each at the spot it
+                        // was given: the click, or its place in the formation.
+                        let own = m.arrived_at.unwrap_or(goal);
+                        let d = (f64::from(m.pos_x_milli) / 1000.0 - (f64::from(own.0) + 0.5))
+                            .hypot(f64::from(m.pos_y_milli) / 1000.0 - (f64::from(own.1) + 0.5));
+                        m.stance != MonsterStance::Stop || d > 5.0
+                    })
+                    .map(|m| format!("#{} {:?} at ({},{})", m.id, m.stance, m.x, m.y))
+                    .collect();
+                eprintln!("GROUP {kind:?} x{} to {goal:?}: centre ({cx:.1},{cy:.1}), left behind {left_behind:?}", group.len());
+                assert!(left_behind.is_empty(), "{kind:?} group to {goal:?}: {} left behind: {left_behind:?}", left_behind.len());
+            }
+        }
+    }
+
+    #[test]
+    fn a_rallied_pack_settles_apart_and_units_leave_a_packed_pad() {
+        let run = |activity: &mut PlanetDefenseActivity, until: u64| {
+            while activity.elapsed_ms < until {
+                let next = (activity.elapsed_ms + 17).min(until);
+                activity.advance_to(next);
+            }
+        };
+        let mut activity = PlanetDefenseActivity::new();
+        activity.configure_ship(100, 100, 1);
+        activity.assign_guardians(vec!["guardian".into()]);
+        activity.advance_to(PREPARE_MS);
+        run(&mut activity, PREPARE_MS + 90_000);
+        let ground: Vec<ActivityMonster> = activity
+            .view()
+            .monsters
+            .into_iter()
+            .filter(|m| m.owner_id == "guardian" && m.hp > 0 && m.kind != MonsterKind::Flying)
+            .collect();
+        assert!(ground.len() >= 12, "only {} ground monsters", ground.len());
+        // A heavy standing in its packed pad walks out at its own pace.
+        let heavy = ground.iter().find(|m| m.kind == MonsterKind::Heavy).unwrap().clone();
+        let start = activity.elapsed_ms;
+        activity.move_monsters_then_idle("guardian", &[heavy.id], heavy.x - 6, heavy.y).unwrap();
+        run(&mut activity, start + 2_000);
+        let moved = activity.view().monsters.into_iter().find(|m| m.id == heavy.id).unwrap();
+        let gone = f64::from(heavy.pos_x_milli - moved.pos_x_milli) / 1000.0;
+        if gone <= 1.4 {
+            for m in activity.view().monsters.iter().filter(|m| m.kind != MonsterKind::Flying) {
+                let d = f64::from(m.pos_x_milli - moved.pos_x_milli).hypot(f64::from(m.pos_y_milli - moved.pos_y_milli));
+                if d < 2500.0 {
+                    eprintln!("NEAR #{} {:?} {:?} d={d:.0} at ({},{}) target ({},{}) heavy at ({},{})", m.id, m.kind, m.stance, m.pos_x_milli, m.pos_y_milli, m.target_x, m.target_y, moved.pos_x_milli, moved.pos_y_milli);
+                }
+            }
+        }
+        assert!(gone > 1.4, "the heavy only got {gone} tiles out of its pad");
+        // The whole pack sent to one tile fills in around it and settles.
+        let ids: Vec<u64> = ground.iter().map(|m| m.id).collect();
+        let (gx, gy) = (moved.x - 4, moved.y + 2);
+        let start = activity.elapsed_ms;
+        activity.move_monsters_then_idle("guardian", &ids, gx, gy).unwrap();
+        run(&mut activity, start + 25_000);
+        let pack: Vec<ActivityMonster> = activity.view().monsters.into_iter().filter(|m| ids.contains(&m.id)).collect();
+        let moving = pack.iter().filter(|m| m.stance == MonsterStance::Move).count();
+        let mut overlapping = Vec::new();
+        for i in 0..pack.len() {
+            for j in i + 1..pack.len() {
+                let need = f64::from(monster_body(pack[i].kind).0 + monster_body(pack[j].kind).0);
+                let dx = f64::from(pack[i].pos_x_milli - pack[j].pos_x_milli);
+                let dy = f64::from(pack[i].pos_y_milli - pack[j].pos_y_milli);
+                let ratio = dx.hypot(dy) / need;
+                if ratio < 0.8 {
+                    overlapping.push((pack[i].id, pack[i].stance, pack[j].id, pack[j].stance, (ratio * 100.0) as i32));
+                }
+            }
+        }
+        assert!(moving == 0 && overlapping.is_empty(), "{} of {} still moving; overlaps {overlapping:?}", moving, pack.len());
+        // A plain move (walk there, then on to the ship) presses the pack into
+        // the BuildUp perimeter; the bodies still keep apart while they wait there.
+        let start = activity.elapsed_ms;
+        activity.command_monsters("guardian", &ids, 100, 100).unwrap();
+        run(&mut activity, start + 120_000);
+        let pack: Vec<ActivityMonster> = activity.view().monsters.into_iter().filter(|m| ids.contains(&m.id)).collect();
+        let mut worst = f64::MAX;
+        for i in 0..pack.len() {
+            for j in i + 1..pack.len() {
+                let need = f64::from(monster_body(pack[i].kind).0 + monster_body(pack[j].kind).0);
+                let dx = f64::from(pack[i].pos_x_milli - pack[j].pos_x_milli);
+                let dy = f64::from(pack[i].pos_y_milli - pack[j].pos_y_milli);
+                worst = worst.min(dx.hypot(dy) / need);
+            }
+        }
+        assert!(worst >= 0.8, "bodies pressed to {worst:.2} of their size at the perimeter");
+        // And the pack waiting at the rim stands still instead of shuffling round it.
+        run(&mut activity, start + 123_000);
+        let drift = activity
+            .view()
+            .monsters
+            .into_iter()
+            .filter_map(|m| pack.iter().find(|p| p.id == m.id).map(|p| {
+                f64::from(m.pos_x_milli - p.pos_x_milli).hypot(f64::from(m.pos_y_milli - p.pos_y_milli))
+            }))
+            .fold(0.0_f64, f64::max);
+        for m in activity.view().monsters.iter().filter(|m| ids.contains(&m.id)) {
+            let p = pack.iter().find(|p| p.id == m.id).unwrap();
+            let d = f64::from(m.pos_x_milli - p.pos_x_milli).hypot(f64::from(m.pos_y_milli - p.pos_y_milli));
+            if d > 150.0 {
+                eprintln!("DRIFT #{} {:?} {:?} ({},{}) -> ({},{}) target ({},{})", m.id, m.kind, m.stance, p.pos_x_milli, p.pos_y_milli, m.pos_x_milli, m.pos_y_milli, m.target_x, m.target_y);
+            }
+        }
+        assert!(drift < 150.0, "a waiting body drifted {drift} milli-tiles in 3 s");
+        // A heavy at the front of the waiting pack, ordered back out, gets
+        // through the queue behind it instead of deadlocking against it.
+        let view = activity.view();
+        let (sx, sy) = (100 * 1000 + 500, 100 * 1000 + 500);
+        let front = view
+            .monsters
+            .iter()
+            .filter(|m| ids.contains(&m.id) && m.kind == MonsterKind::Heavy)
+            .min_by_key(|m| i64::from(m.pos_x_milli - sx).pow(2) + i64::from(m.pos_y_milli - sy).pow(2))
+            .unwrap()
+            .clone();
+        let start = activity.elapsed_ms;
+        activity.move_monsters_then_idle("guardian", &[front.id], front.x - 8, front.y - 8).unwrap();
+        run(&mut activity, start + 5_000);
+        let out = activity.view().monsters.into_iter().find(|m| m.id == front.id).unwrap();
+        let gone = f64::from(front.pos_x_milli - out.pos_x_milli).hypot(f64::from(front.pos_y_milli - out.pos_y_milli)) / 1000.0;
+        assert!(gone > 1.5, "the front heavy only got {gone:.2} tiles back out through the pack");
+    }
+
+    #[test]
+    fn rts_orders_past_the_buildup_limit_arrive_at_the_limit() {
+        let at = |activity: &PlanetDefenseActivity, id: u64| {
+            let monster = activity.view().monsters.into_iter().find(|monster| monster.id == id).unwrap();
+            (monster.x, monster.y, monster.stance)
+        };
+        let run = |activity: &mut PlanetDefenseActivity, until: u64| {
+            while activity.elapsed_ms < until {
+                let next = (activity.elapsed_ms + 250).min(until);
+                activity.advance_to(next);
+            }
+        };
+        let mut activity = PlanetDefenseActivity::new();
+        activity.configure_ship(100, 100, 1);
+        activity.assign_guardians(vec!["guardian".into()]);
+        activity.advance_to(PREPARE_MS);
+        assert!(activity.monsters_range_limited());
+        let dog = activity.view().monsters.into_iter().find(|monster| monster.kind == MonsterKind::Dog).unwrap();
+        let pad = activity.monster_pad(MonsterKind::Dog);
+        let (x0, y0) = (dog.x, dog.y);
+        assert!(y0 - 4 > pad.1 - 20);
+        // Ordered 10 tiles past the northern limit: it walks to the limit and idles there.
+        activity.move_monsters_then_idle("guardian", &[dog.id], x0, pad.1 - 30).unwrap();
+        run(&mut activity, PREPARE_MS + ((y0 - (pad.1 - 20)) as u64 + 3) * 1_000);
+        assert_eq!(at(&activity, dog.id), (x0, pad.1 - 20, MonsterStance::Stop));
+        // Patrol from here to a point past the limit turns at the limit instead of stalling.
+        activity.move_monsters_then_idle("guardian", &[dog.id], x0, pad.1 - 17).unwrap();
+        let t = activity.elapsed_ms + 6_000;
+        run(&mut activity, t);
+        assert_eq!(at(&activity, dog.id), (x0, pad.1 - 17, MonsterStance::Stop));
+        activity.patrol_monsters("guardian", &[dog.id], x0, pad.1 - 40).unwrap();
+        let start = activity.elapsed_ms;
+        let mut ys = Vec::new();
+        for step in 1..=40 {
+            run(&mut activity, start + step * 250);
+            ys.push(at(&activity, dog.id).1);
+        }
+        assert!(ys.iter().all(|y| (pad.1 - 20..=pad.1 - 17).contains(y)), "{ys:?}");
+        assert!(ys[8..].iter().any(|y| *y == pad.1 - 17), "{ys:?}");
+    }
+
+    #[test]
+    fn rts_move_blocked_by_the_buildup_perimeter_stops_instead_of_hanging() {
+        let mut activity = PlanetDefenseActivity::new();
+        activity.configure_ship(100, 100, 1);
+        activity.assign_guardians(vec!["guardian".into()]);
+        activity.advance_to(PREPARE_MS);
+        let dog = activity.view().monsters.into_iter().find(|monster| monster.kind == MonsterKind::Dog).unwrap();
+        let (ship_x, ship_y) = activity.ship_position();
+        // Straight at the ship: the perimeter stops it short, and it idles there.
+        activity.move_monsters_then_idle("guardian", &[dog.id], ship_x, ship_y).unwrap();
+        let mut t = PREPARE_MS;
+        let mut last = (0, 0, MonsterStance::Move);
+        while t < PREPARE_MS + 60_000 {
+            t += 250;
+            activity.advance_to(t);
+            let m = activity.view().monsters.into_iter().find(|monster| monster.id == dog.id).unwrap();
+            last = (m.x, m.y, m.stance);
+            if m.stance == MonsterStance::Stop {
+                break;
+            }
+        }
+        assert_eq!(last.2, MonsterStance::Stop, "{last:?}");
+        assert!((last.0 - ship_x).abs().max((last.1 - ship_y).abs()) > activity.build_half_extent + 2, "{last:?}");
+    }
+
+    #[test]
     fn guardian_routes_bounce_and_attack_areas_reacquire_structures() {
         let mut activity = PlanetDefenseActivity::new();
         activity.configure_ship(100, 100, 1);
@@ -3909,13 +5129,14 @@ mod tests {
             .find(|monster| monster.kind == MonsterKind::Dog)
             .unwrap();
         let base_y = dog.y;
+        // Hounds run 2 tiles/s: each one-tile leg of the route takes 500 ms.
         activity
             .add_monster_waypoint("guardian", &[dog.id], 3, base_y, 0)
             .unwrap();
         activity
             .add_monster_waypoint("guardian", &[dog.id], 5, base_y, 0)
             .unwrap();
-        activity.advance_to(PREPARE_MS + 1_000);
+        activity.advance_to(PREPARE_MS + 500);
         assert_eq!(
             activity
                 .view()
@@ -3926,7 +5147,7 @@ mod tests {
                 .x,
             3
         );
-        activity.advance_to(PREPARE_MS + 2_000);
+        activity.advance_to(PREPARE_MS + 1_000);
         assert_eq!(
             activity
                 .view()
@@ -3937,7 +5158,7 @@ mod tests {
                 .x,
             4
         );
-        activity.advance_to(PREPARE_MS + 3_000);
+        activity.advance_to(PREPARE_MS + 1_500);
         assert_eq!(
             activity
                 .view()
@@ -3948,7 +5169,7 @@ mod tests {
                 .x,
             5
         );
-        activity.advance_to(PREPARE_MS + 4_000);
+        activity.advance_to(PREPARE_MS + 2_000);
         assert_eq!(
             activity
                 .view()
@@ -4104,6 +5325,7 @@ mod tests {
                 .x,
             49
         );
+        // Hounds climb the wall at their full 2 tiles/s.
         assert_eq!(
             activity
                 .monsters
@@ -4111,7 +5333,7 @@ mod tests {
                 .find(|monster| monster.id == dog)
                 .unwrap()
                 .x,
-            50
+            51
         );
         activity.structures.clear();
         activity.structures.push(ActivityStructure {
@@ -4131,7 +5353,19 @@ mod tests {
             ammo: 0,
             reloading_until_ms: 0,
         });
-        activity.advance_to(BUILD_UP_END_MS + 2_000);
+        let now = activity.elapsed_ms;
+        for monster in &mut activity.monsters {
+            if monster.id == dog {
+                monster.x = 49;
+                monster.pos_x_milli = 49_500;
+                monster.target_x = 51;
+                monster.last_step_ms = now;
+            }
+        }
+        // Open ground at 2 tiles/s reaches the wire in 250 ms, then the wire
+        // halves it: one more second covers one tile, ending at 51.0.
+        activity.advance_to(now + 250);
+        activity.advance_to(now + 1_250);
         assert_eq!(
             activity
                 .monsters
@@ -4885,5 +6119,158 @@ mod tests {
             .take_player_damage()
             .iter()
             .any(|(id, amount)| id == "invader" && *amount == 25));
+    }
+}
+
+#[cfg(test)]
+mod ship_placement_tests {
+    use super::PlanetDefenseActivity;
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn random_landing_avoids_blocked_tiles_and_varies() {
+        // A 70x70 map with a solid block in the middle and a wall stripe.
+        let blocked = |x: i32, y: i32| (25..45).contains(&x) && (25..45).contains(&y) || x == 52;
+        let clear = |x: i32, y: i32| x > 0 && y > 0 && x < 69 && y < 69 && !blocked(x, y);
+        let mut sites = BTreeSet::new();
+        for seed in 1..40u64 {
+            let mut activity = PlanetDefenseActivity::new();
+            activity.place_ship(70, 70, 1, seed * 7919, clear);
+            let (x, y) = activity.ship_position();
+            for dy in -1..=1 {
+                for dx in -1..=1 {
+                    assert!(clear(x + dx, y + dy), "seed {seed} landed on a blocked tile at {x},{y}");
+                }
+            }
+            sites.insert((x, y));
+        }
+        assert!(sites.len() > 10, "landing sites should vary, got {}", sites.len());
+    }
+
+    #[test]
+    fn fully_blocked_random_area_falls_back_to_nearest_clear_tile() {
+        // Only a small pocket near one corner is open.
+        let clear = |x: i32, y: i32| (3..=6).contains(&x) && (3..=6).contains(&y);
+        let mut activity = PlanetDefenseActivity::new();
+        activity.place_ship(40, 40, 1, 12345, clear);
+        let (x, y) = activity.ship_position();
+        for dy in -1..=1 {
+            for dx in -1..=1 {
+                assert!(clear(x + dx, y + dy));
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod separation_tests {
+    use super::*;
+
+    fn body(id: u64, kind: MonsterKind, x_milli: i32, y_milli: i32) -> ActivityMonster {
+        let (x, y) = (x_milli.div_euclid(1000), y_milli.div_euclid(1000));
+        ActivityMonster {
+            id,
+            kind,
+            owner_id: "guardian".into(),
+            hp: kind.hp(),
+            x,
+            y,
+            pos_x_milli: x_milli,
+            pos_y_milli: y_milli,
+            target_x: x,
+            target_y: y,
+            route: Vec::new(),
+            route_index: 0,
+            route_direction: 1,
+            route_hold_until_ms: 0,
+            attack_area: None,
+            last_area_attack_ms: 0,
+            suppressed_target: String::new(),
+            controls_suppression: false,
+            last_step_ms: 0,
+            bite_started_at_ms: 0,
+            next_bite_ms: 0,
+            last_ship_attack_ms: 0,
+            last_skill_ms: 0,
+            stance: MonsterStance::Stop,
+            attack_player_id: String::new(),
+            attack_structure_id: 0,
+            attack_move_x: 0,
+            attack_move_y: 0,
+            stop_on_arrival: false,
+            one_way_route: false,
+                arrived_at: None,
+                rally: None,
+        }
+    }
+
+    fn gap(a: &ActivityMonster, b: &ActivityMonster) -> f64 {
+        let dx = f64::from(a.pos_x_milli - b.pos_x_milli);
+        let dy = f64::from(a.pos_y_milli - b.pos_y_milli);
+        (dx * dx + dy * dy).sqrt()
+    }
+
+    #[test]
+    fn stacked_monsters_spread_to_their_body_size() {
+        let mut pack: Vec<ActivityMonster> = (0..6).map(|i| body(i + 1, MonsterKind::Dog, 10_500, 10_500)).collect();
+        pack.push(body(7, MonsterKind::Heavy, 10_500, 10_500));
+        for _ in 0..240 {
+            separate_monsters(&mut pack, &BTreeMap::new(), |_, _, _| false);
+        }
+        for i in 0..pack.len() {
+            for j in i + 1..pack.len() {
+                let need = f64::from(monster_body(pack[i].kind).0 + monster_body(pack[j].kind).0);
+                assert!(gap(&pack[i], &pack[j]) >= need * 0.9, "{} and {} still overlap", pack[i].id, pack[j].id);
+            }
+            // Tiles follow the continuous position, and idle monsters keep the nudged tile.
+            assert_eq!((pack[i].x, pack[i].y), (pack[i].pos_x_milli.div_euclid(1000), pack[i].pos_y_milli.div_euclid(1000)));
+            assert_eq!((pack[i].target_x, pack[i].target_y), (pack[i].x, pack[i].y));
+        }
+    }
+
+    #[test]
+    fn diagonal_runs_cover_the_same_ground_as_straight_runs() {
+        for goal in [(20, 10), (20, 20), (10, 20)] {
+            let mut m = body(1, MonsterKind::Heavy, 10_500, 10_500);
+            integrate_motion(&mut m, goal.0, goal.1, 1_000, 1_000, |_, _| false);
+            let moved = gap(&m, &body(2, MonsterKind::Heavy, 10_500, 10_500));
+            assert!((moved - 1000.0).abs() <= 4.0, "{goal:?}: moved {moved}");
+        }
+    }
+
+    #[test]
+    fn a_move_order_ends_on_contact_with_the_crowd_at_its_goal() {
+        // #1 already arrived at tile (10,10); #2 is sent there and bumps into it.
+        let mut pair = vec![body(1, MonsterKind::Dog, 10_500, 10_500), body(2, MonsterKind::Dog, 11_200, 10_500)];
+        pair[0].arrived_at = Some((10, 10));
+        pair[1].stance = MonsterStance::Move;
+        pair[1].stop_on_arrival = true;
+        (pair[1].target_x, pair[1].target_y) = (10, 10);
+        // A mover heading away from the resting body keeps going.
+        let mut away = pair.clone();
+        (away[1].target_x, away[1].target_y) = (20, 10);
+        // An idle bystander that was never sent there is no reason to stop:
+        // the mover flows round it (it used to end the whole group's move).
+        let mut bystander = pair.clone();
+        bystander[0].arrived_at = None;
+        separate_monsters(&mut pair, &BTreeMap::new(), |_, _, _| false);
+        separate_monsters(&mut away, &BTreeMap::new(), |_, _, _| false);
+        separate_monsters(&mut bystander, &BTreeMap::new(), |_, _, _| false);
+        assert_eq!(pair[1].stance, MonsterStance::Stop);
+        assert_eq!((pair[1].target_x, pair[1].target_y), (pair[1].x, pair[1].y));
+        assert_eq!(away[1].stance, MonsterStance::Move);
+        assert_eq!(bystander[1].stance, MonsterStance::Move);
+    }
+
+    #[test]
+    fn flyers_pass_over_ground_monsters_and_walls_hold() {
+        let mut pair = vec![body(1, MonsterKind::Flying, 5_500, 5_500), body(2, MonsterKind::Heavy, 5_500, 5_500)];
+        separate_monsters(&mut pair, &BTreeMap::new(), |_, _, _| false);
+        assert_eq!(gap(&pair[0], &pair[1]), 0.0);
+        let mut pair = vec![body(1, MonsterKind::Heavy, 5_900, 5_500), body(2, MonsterKind::Heavy, 5_950, 5_500)];
+        for _ in 0..240 {
+            separate_monsters(&mut pair, &BTreeMap::new(), |_, x, _| x >= 6);
+        }
+        assert!(pair.iter().all(|m| m.x <= 5), "a push never crosses a blocked tile");
     }
 }

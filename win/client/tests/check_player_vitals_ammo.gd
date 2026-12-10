@@ -1,4 +1,4 @@
-extends SceneTree
+﻿extends SceneTree
 
 const PlayerHud := preload("res://ui/player_hud.gd")
 
@@ -8,6 +8,7 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
+	Locale.set_locale("en-US")
 	var hud := PlayerHud.new()
 	root.add_child(hud)
 	hud.show_vitals(20, 100, "", "", 0)
@@ -30,21 +31,21 @@ func _run() -> void:
 	_check(hud._recovery_alpha == 0.0, "New life was announced as healing.")
 
 	hud.show_equipment("rifle", 12, 0)
-	_check(hud._equipment_status() == "无备弹" and hud._mag == 12, "No reserve was confused with an empty magazine.")
+	_check(hud._equipment_status() == "No spare ammo" and hud._mag == 12, "No reserve was confused with an empty magazine.")
 	hud.show_equipment("rifle", 0, 21)
-	_check(hud._equipment_status() == "R 换弹", "An empty magazine with reserve lost its reload hint.")
+	_check(hud._equipment_status() == "R Reload", "An empty magazine with reserve lost its reload hint.")
 	hud.show_equipment("rifle", 0, 0)
-	_check(hud._equipment_status() == "弹药耗尽", "Fully exhausted ammunition lost its distinct status.")
+	_check(hud._equipment_status() == "Out of ammo", "Fully exhausted ammunition lost its distinct status.")
 	hud.show_equipment("activity_engineer_laser", 38, 180)
 	_check(hud._equipment_status().is_empty(), "Loaded activity firearm showed an ammunition warning.")
 	hud.show_pending_weapon(2)
-	hud.show_reload_status("换弹中")
-	_check(hud._equipment_status() == "换弹中", "Awaiting a weapon switch replaced the verified reload status.")
+	hud.show_reload_status("Reloading")
+	_check(hud._equipment_status() == "Reloading", "Awaiting a weapon switch replaced the verified reload status.")
 	hud.show_reload_status("")
-	_check(hud._equipment_status() == "切换中", "The switch-in-progress feedback was lost.")
-	hud.show_equipment("activity_engineer_hammer", 0, 0)
+	_check(hud._equipment_status() == "zapping", "The switch-in-progress feedback was lost.")
+	hud.show_equipment("hammer", 0, 0)
 	hud.show_pending_weapon(0)
-	_check(hud._equipment_status() == "近战", "Melee showed an ammunition warning.")
+	_check(hud._equipment_status() == "Melee", "Melee showed an ammunition warning.")
 	hud.show_vitals(210, 200, "", "", 0)
 	hud.clear()
 	_check(hud._recovery_alpha == 0.0 and hud._hp == 0 and hud._weapon.is_empty(),

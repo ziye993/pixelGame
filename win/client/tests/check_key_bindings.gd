@@ -1,4 +1,4 @@
-extends SceneTree
+﻿extends SceneTree
 
 const Menu := preload("res://ui/pause_menu.gd")
 const Bindings := preload("res://input/key_bindings.gd")
@@ -13,6 +13,7 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
+	Locale.set_locale("en-US")
 	_check_data()
 	_settings_file = "user://pixdog-bindings-test-%d.cfg" % OS.get_process_id()
 	var viewport := SubViewport.new()
@@ -34,20 +35,20 @@ func _run() -> void:
 	await process_frame
 	_expect(menu._binding_scroll.scroll_vertical > 0, "Keyboard focus scrolls to the last action.")
 	menu._binding_buttons[&"interact"].pressed.emit()
-	_expect(menu._cancel.has_focus() and not menu._confirm.visible and menu._detail.text.contains("5 秒"), "Capture displays timing and keeps focus on Cancel.")
-	_expect(menu.consume_binding_input(_key(KEY_F11)) and menu._page == "binding_capture" and menu._detail.text.contains("显示试用"), "F11 is explained and consumed while capturing.")
+	_expect(menu._cancel.has_focus() and not menu._confirm.visible and menu._detail.text.contains("5 Seconds"), "Capture displays timing and keeps focus on Cancel.")
+	_expect(menu.consume_binding_input(_key(KEY_F11)) and menu._page == "binding_capture" and menu._detail.text.contains("Show Trial"), "F11 is explained and consumed while capturing.")
 	_expect(menu.consume_binding_input(_key(KEY_F11, false)), "Release of a rejected key does not escape to game controls.")
 	var windows_f11 := _key(KEY_F11)
 	windows_f11.keycode = KEY_F11
 	windows_f11.physical_keycode = KEY_PAUSE
-	_expect(menu.consume_binding_input(windows_f11) and menu._page == "binding_capture" and menu._detail.text.contains("显示试用"),
+	_expect(menu.consume_binding_input(windows_f11) and menu._page == "binding_capture" and menu._detail.text.contains("Show Trial"),
 		"An injected Windows F11 event without a scan code must stay reserved.")
 	var windows_release := windows_f11.duplicate() as InputEventKey
 	windows_release.pressed = false
 	_expect(menu.consume_binding_input(windows_release), "The release of the normalized key stays captured.")
 	var conflicting_logical := _key(KEY_I)
 	conflicting_logical.keycode = KEY_F11
-	_expect(bindings.capture_blocked_reason(&"interact", conflicting_logical).contains("显示试用"),
+	_expect(bindings.capture_blocked_reason(&"interact", conflicting_logical).contains("Show Trial"),
 		"A reserved logical action must stay reserved even when a different physical key is reported.")
 	var injected_interact := _key(KEY_F)
 	injected_interact.keycode = KEY_F
@@ -56,7 +57,7 @@ func _run() -> void:
 		"Missing scan codes should fall back to the intended letter without allowing physical Pause to be saved.")
 	_expect(not menu.consume_binding_input(InputEventMouseMotion.new()), "Capture leaves mouse navigation available.")
 	_expect(menu.consume_binding_input(_key(KEY_R)) and menu._page == "binding_swap", "An occupied editable key asks for confirmation.")
-	_expect(menu._detail.text.contains("交互将改用") and menu._detail.text.contains("换弹 / 旋转工事将改用"), "The swap explicitly shows the two affected actions.")
+	_expect(menu._detail.text.contains("The interaction will be changed to") and menu._detail.text.contains("Reloading / Rotating Fortifications will change to"), "The swap explicitly shows the two affected actions.")
 	_expect(bindings.key_for(&"interact") == KEY_F and _changes == 0, "A proposed swap changes neither active binding before confirmation.")
 	menu.handle_escape()
 	menu.consume_binding_input(_key(KEY_R, false))
@@ -91,16 +92,16 @@ func _run() -> void:
 	menu._binding_buttons[&"inventory"].pressed.emit()
 	menu._binding_deadline = Time.get_ticks_msec()
 	menu._process(0.0)
-	_expect(menu._page == "bindings" and menu._detail.text.contains("已到时") and bindings.key_for(&"inventory") == KEY_TAB, "Capture timeout returns with no change.")
+	_expect(menu._page == "bindings" and menu._detail.text.contains("Time's up") and bindings.key_for(&"inventory") == KEY_TAB, "Capture timeout returns with no change.")
 	menu._binding_buttons[&"inventory"].pressed.emit()
 	root.focus_exited.emit()
-	_expect(menu._page == "bindings" and menu._detail.text.contains("失焦"), "Losing focus cancels the capture.")
+	_expect(menu._page == "bindings" and menu._detail.text.contains("Out of Focus"), "Losing focus cancels the capture.")
 	var loaded := _create_menu(viewport)
 	_expect(loaded.key_bindings().key_for(&"move_up") == KEY_I and loaded.key_bindings().key_for(&"interact") == KEY_R, "Reopening from settings loads custom movement and the confirmed swap.")
 	_check_expanded_actions(menu)
 	_check_guide_mapping(viewport, bindings)
 	menu._binding_reset.pressed.emit()
-	_expect(menu._page == "binding_reset" and bindings.key_for(&"move_up") == KEY_I and menu._detail.text.contains("12 项"), "Default restore names the twelve actions and has an explicit confirmation.")
+	_expect(menu._page == "binding_reset" and bindings.key_for(&"move_up") == KEY_I and menu._detail.text.contains("12 Items"), "Default restore names the twelve actions and has an explicit confirmation.")
 	menu._confirm.pressed.emit()
 	_expect(bindings.movement_label() == "W / A / S / D" and bindings.key_for(&"interact") == KEY_F and bindings.key_for(&"jump") == KEY_SPACE and bindings.key_for(&"sprint") == KEY_SHIFT and bindings.weapon_slot_labels() == ["1", "2", "3"], "Confirmed restore reinstates all baseline bindings.")
 	menu.handle_escape()
@@ -118,7 +119,7 @@ func _check_data() -> void:
 	synthetic.physical_keycode = KEY_J
 	_expect(not bindings.matches(&"interact", synthetic), "Physical key overrides a different logical value.")
 	_expect(bindings.matches(&"move_up", _key(KEY_UP)) and not bindings.blocked_reason(&"interact", KEY_UP).is_empty(), "Arrows remain a movement alternate and cannot be assigned elsewhere.")
-	_expect(bindings.blocked_reason(&"move_left", KEY_A).is_empty() and bindings.blocked_reason(&"move_down", KEY_S).is_empty() and bindings.blocked_reason(&"interact", KEY_S).contains("守护者"), "Guardian A and S do not occupy any new bindable slot.")
+	_expect(bindings.blocked_reason(&"move_left", KEY_A).is_empty() and bindings.blocked_reason(&"move_down", KEY_S).is_empty() and bindings.blocked_reason(&"interact", KEY_S).contains("Guardian"), "Guardian A and S do not occupy any new bindable slot.")
 	_expect(not bindings.bind(&"interact", KEY_R) and bindings.key_for(&"interact") == KEY_F, "The model rejects unconfirmed overwrites.")
 	var malformed := ConfigFile.new()
 	malformed.set_value(Bindings.CONFIG_SECTION, "move_up", KEY_D)
@@ -128,8 +129,8 @@ func _check_data() -> void:
 	bindings.load_config(malformed)
 	_expect(bindings.key_for(&"move_up") == KEY_W and bindings.key_for(&"move_right") == KEY_D and bindings.key_for(&"inventory") == KEY_TAB and bindings.key_for(&"interact") == KEY_G, "Malformed or duplicate entries fall back without losing unrelated valid keys.")
 	_expect(bindings.key_for(&"jump") == KEY_SPACE and bindings.key_for(&"sprint") == KEY_SHIFT and bindings.weapon_slot_labels() == ["1", "2", "3"], "A saved seven-action configuration supplies all five new defaults.")
-	_expect(bindings.blocked_reason(&"inventory", KEY_SPACE).contains("守护者") and bindings.blocked_reason(&"jump", KEY_SHIFT).contains("翻越"), "Guardian Space and the contextual Shift modifier cannot become an unrelated binding.")
-	_expect(bindings.blocked_reason(&"weapon_slot_1", KEY_2).contains("编组") and bindings.blocked_reason(&"interact", KEY_KP_1).contains("小键盘"), "Top-row groups and the fixed keypad alternates stay protected.")
+	_expect(bindings.blocked_reason(&"inventory", KEY_SPACE).contains("Guardian") and bindings.blocked_reason(&"jump", KEY_SHIFT).contains("Climb over"), "Guardian Space and the contextual Shift modifier cannot become an unrelated binding.")
+	_expect(bindings.blocked_reason(&"weapon_slot_1", KEY_2).contains("Consists") and bindings.blocked_reason(&"interact", KEY_KP_1).contains("keypad"), "Top-row groups and the fixed keypad alternates stay protected.")
 	var assign := _key(KEY_1)
 	assign.ctrl_pressed = true
 	_expect(bindings.weapon_slot(assign, true) == 0 and bindings.weapon_slot(assign) == 1, "Guardian Ctrl+1 retains group assignment even with the default weapon binding.")
@@ -174,7 +175,7 @@ func _check_expanded_actions(menu: Menu) -> void:
 	shift.shift_pressed = true
 	shift.ctrl_pressed = true
 	menu.consume_binding_input(shift)
-	_expect(menu._page == "binding_capture" and menu._detail.text.contains("修饰键"), "Capture refuses a two-modifier chord.")
+	_expect(menu._page == "binding_capture" and menu._detail.text.contains("Modifier key"), "Capture refuses a two-modifier chord.")
 	menu.consume_binding_input(_key(KEY_SHIFT, false))
 	shift.ctrl_pressed = false
 	menu.consume_binding_input(shift)
@@ -187,7 +188,7 @@ func _check_guide_mapping(viewport: SubViewport, bindings: Bindings) -> void:
 	guide.set_binding_labels(bindings.movement_label(), bindings.label(&"interact"), bindings.label(&"reload"), bindings.label(&"inventory"),
 		bindings.label(&"jump"), bindings.label(&"sprint"), bindings.weapon_slot_labels())
 	guide.update_context(0.65, true, false, true)
-	_expect(guide._binding_hint.visible and guide._binding_hint.text.contains("攀爬 J") and guide._binding_hint.text.contains("奔跑 Shift"), "The movement guide derives Jump and Sprint text from the same preferences.")
+	_expect(guide._binding_hint.visible and guide._binding_hint.text.contains("Climbing J") and guide._binding_hint.text.contains("Run Shift"), "The movement guide derives Jump and Sprint text from the same preferences.")
 	guide.record(&"move")
 	guide.record(&"aim")
 	guide.record(&"interact")

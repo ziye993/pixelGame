@@ -1,4 +1,4 @@
-extends SceneTree
+﻿extends SceneTree
 
 const HOST := "127.0.0.1"
 const CREDENTIAL := "recover-fixture"
@@ -9,6 +9,7 @@ func _initialize() -> void:
 	run.call_deferred()
 
 func run() -> void:
+	Locale.set_locale("en-US")
 	var server := TCPServer.new()
 	if server.listen(0, HOST) != OK:
 		fail("Could not create a loopback listener.")
@@ -40,6 +41,13 @@ func run() -> void:
 	if not await until(func() -> bool: return game._world_ready):
 		fail("The first valid local actor did not finish bootstrap.")
 		return
+	# Quick play announces the picked character on entry (the lobby defaults it
+	# to Leader 03; this check enters without the lobby).
+	peer.poll()
+	var entry := peer.get_utf8_string(peer.get_available_bytes())
+	if not entry.contains("\"chooseSkin\"") or not entry.contains("\"skin\":%d" % game._skin_picker.selected):
+		fail("Quick play did not announce the picked character on entry: %s" % entry)
+		return
 	game._view.toggle_follow_view()
 	game._deployment_shoulder = game._view.third_person_view
 	game._held_fire_weapon = "rifle"
@@ -61,13 +69,13 @@ func run() -> void:
 		fail("A duplicate world update falsely cleared the stalled state.")
 		return
 	send(peer, snapshot(2, 24))
-	if not await until(func() -> bool: return not game._world_sync_delayed) or game._network_sync_status.visible or game._hud._action_notice.text != "战场同步已恢复":
+	if not await until(func() -> bool: return not game._world_sync_delayed) or game._network_sync_status.visible or game._hud._action_notice.text != "Battlefield sync has been restored":
 		fail("A fresh snapshot did not restore input on the same connection.")
 		return
 	if not await until(func() -> bool: return game._recovery_attempt == 1, 7_500):
 		fail("An established socket without fresh snapshots did not schedule a retry.")
 		return
-	if game._held_fire_weapon != "" or game._world_ready or game._network_sync_status.visible or game._hud._connection_return.text != "取消重连":
+	if game._held_fire_weapon != "" or game._world_ready or game._network_sync_status.visible or game._hud._connection_return.text != "Cancel Reconnection":
 		fail("Recovery must block input and have an explicit cancel action.")
 		return
 	peer = await accept(server)
@@ -84,7 +92,7 @@ func run() -> void:
 	if not await until(func() -> bool: return game._world_ready):
 		fail("Recovery failed to receive a complete battle snapshot.")
 		return
-	if game._hp != 62 or game._visual != Vector2(8.5, 10.5) or not game._view.first_person or game._view.third_person_view or game._hud._action_notice.text != "已恢复原角色":
+	if game._hp != 62 or game._visual != Vector2(8.5, 10.5) or not game._view.first_person or game._view.third_person_view or game._hud._action_notice.text != "Original role restored":
 		fail("Recovery did not use the verified position, health, and preferred camera.")
 		return
 

@@ -1,0 +1,319 @@
+{
+ "objects_before_import": [],
+ "objects": [
+  {
+   "name": "Icosphere",
+   "type": "MESH",
+   "parent": null,
+   "hidden": false
+  },
+  {
+   "name": "output_unwrapped",
+   "type": "MESH",
+   "parent": "SmartRigArmature",
+   "hidden": false
+  },
+  {
+   "name": "SmartRigArmature",
+   "type": "ARMATURE",
+   "parent": null,
+   "hidden": false
+  }
+ ],
+ "topology_welded": {
+  "verts_raw": 40510,
+  "verts_welded": 15578,
+  "faces": 31149,
+  "nonmanifold_edges": 9,
+  "boundary_edges": 6,
+  "islands": 1,
+  "islands_top": [
+   {
+    "verts": 15578,
+    "z": [
+     -0.0,
+     1.7
+    ],
+    "x": [
+     -0.626,
+     0.626
+    ],
+    "y": [
+     -0.245,
+     0.245
+    ]
+   }
+  ],
+  "valence_hist": {
+   "2": 3,
+   "3": 237,
+   "4": 1647,
+   "5": 4047,
+   "6": 4650,
+   "7": 2970,
+   "8": 1295,
+   "9": 526,
+   "10": 134,
+   "11": 49,
+   "12": 15,
+   "13": 3,
+   "14": 2
+  },
+  "degenerate_faces": 0,
+  "edge_len_p5_p50_p95_mm": [
+   4.38,
+   15.69,
+   48.89
+  ],
+  "faces_with_backfacing_neighbor_within_3mm": 42
+ },
+ "joint_weights": {
+  "LeftArm": {
+   "verts_r6cm": 0,
+   "blended_share": 0.0,
+   "dominant": {}
+  },
+  "LeftForeArm": {
+   "verts_r6cm": 28,
+   "blended_share": 1.0,
+   "dominant": {
+    "mixamorig:LeftArm": 28
+   }
+  },
+  "LeftHand": {
+   "verts_r6cm": 65,
+   "blended_share": 1.0,
+   "dominant": {
+    "mixamorig:LeftForeArm": 51,
+    "mixamorig:LeftHand": 14
+   }
+  },
+  "RightArm": {
+   "verts_r6cm": 0,
+   "blended_share": 0.0,
+   "dominant": {}
+  },
+  "RightForeArm": {
+   "verts_r6cm": 30,
+   "blended_share": 1.0,
+   "dominant": {
+    "mixamorig:RightArm": 30
+   }
+  },
+  "RightHand": {
+   "verts_r6cm": 64,
+   "blended_share": 1.0,
+   "dominant": {
+    "mixamorig:RightForeArm": 54,
+    "mixamorig:RightHand": 10
+   }
+  },
+  "LeftUpLeg": {
+   "verts_r6cm": 0,
+   "blended_share": 0.0,
+   "dominant": {}
+  },
+  "LeftLeg": {
+   "verts_r6cm": 4,
+   "blended_share": 1.0,
+   "dominant": {
+    "mixamorig:LeftLeg": 4
+   }
+  },
+  "LeftFoot": {
+   "verts_r6cm": 0,
+   "blended_share": 0.0,
+   "dominant": {}
+  },
+  "RightUpLeg": {
+   "verts_r6cm": 0,
+   "blended_share": 0.0,
+   "dominant": {}
+  },
+  "RightLeg": {
+   "verts_r6cm": 0,
+   "blended_share": 0.0,
+   "dominant": {}
+  },
+  "RightFoot": {
+   "verts_r6cm": 0,
+   "blended_share": 0.0,
+   "dominant": {}
+  },
+  "Neck": {
+   "verts_r6cm": 69,
+   "blended_share": 1.0,
+   "dominant": {
+    "mixamorig:Spine2": 54,
+    "mixamorig:Head": 15
+   }
+  },
+  "Spine1": {
+   "verts_r6cm": 0,
+   "blended_share": 0.0,
+   "dominant": {}
+  }
+ },
+ "extra_bone_regions_w>0.3": {
+  "Bone_024": {
+   "n": 318,
+   "z": [
+    1.001,
+    1.209
+   ],
+   "x": [
+    0.074,
+    0.199
+   ],
+   "y": [
+    0.042,
+    0.144
+   ]
+  },
+  "Bone_023": {
+   "n": 116,
+   "z": [
+    0.855,
+    1.009
+   ],
+   "x": [
+    0.125,
+    0.287
+   ],
+   "y": [
+    0.109,
+    0.178
+   ]
+  },
+  "Bone_022": {
+   "n": 1146,
+   "z": [
+    0.618,
+    0.903
+   ],
+   "x": [
+    0.11,
+    0.343
+   ],
+   "y": [
+    0.036,
+    0.226
+   ]
+  },
+  "Bone_027": {
+   "n": 205,
+   "z": [
+    1.005,
+    1.211
+   ],
+   "x": [
+    -0.182,
+    -0.053
+   ],
+   "y": [
+    0.047,
+    0.149
+   ]
+  },
+  "Bone_026": {
+   "n": 92,
+   "z": [
+    0.878,
+    1.007
+   ],
+   "x": [
+    -0.234,
+    -0.083
+   ],
+   "y": [
+    0.109,
+    0.153
+   ]
+  },
+  "Bone_025": {
+   "n": 720,
+   "z": [
+    0.619,
+    0.892
+   ],
+   "x": [
+    -0.286,
+    0.0
+   ],
+   "y": [
+    0.135,
+    0.207
+   ]
+  },
+  "Bone_010": {
+   "n": 874,
+   "z": [
+    0.74,
+    0.924
+   ],
+   "x": [
+    0.102,
+    0.24
+   ],
+   "y": [
+    -0.155,
+    -0.016
+   ]
+  },
+  "Bone_011": {
+   "n": 612,
+   "z": [
+    0.739,
+    0.924
+   ],
+   "x": [
+    -0.257,
+    -0.082
+   ],
+   "y": [
+    -0.203,
+    -0.044
+   ]
+  },
+  "Bone_012": {
+   "n": 314,
+   "z": [
+    0.823,
+    0.938
+   ],
+   "x": [
+    -0.228,
+    -0.063
+   ],
+   "y": [
+    -0.002,
+    0.158
+   ]
+  },
+  "Bone_013": {
+   "n": 535,
+   "z": [
+    0.802,
+    0.939
+   ],
+   "x": [
+    0.054,
+    0.23
+   ],
+   "y": [
+    -0.002,
+    0.171
+   ]
+  }
+ },
+ "weight_leak_verts(w>0.25, far from bone)": {
+  "mixamorig:Head": 2726,
+  "mixamorig:RightUpLeg": 619,
+  "Bone_011": 191,
+  "mixamorig:LeftUpLeg": 171,
+  "Bone_025": 105,
+  "Bone_012": 7,
+  "Bone_022": 6,
+  "mixamorig:LeftShoulder": 1
+ }
+}

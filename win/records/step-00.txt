@@ -1,36 +1,36 @@
-步骤 00 交接
-日期：2026-11-02
-阶段：基线与契约已写出。永久世界、恢复、兴趣区域都没有开始。
+Step 00 handoff
+Date: 2026-11-02
+Status: The baseline and contracts are written. The permanent world, recovery, and areas of interest have not started.
 
-已确认的目录决定
-新说明不放进 docs，也不放进 win/docs。
-玩法基线：win/baseline/rules.txt
-契约：win/shared/protocol.schema.json、win/shared/config.schema.json、win/shared/COMPATIBILITY.txt
-校验入口：win/tests/check_step00.py，命令写在 win/tests/RUN.txt
-本交接：win/records/step-00.txt
-win/client、win/server、win/tools、win/infra、win/assets 只有占位文件，没有实现。
+Confirmed directory decisions
+New notes do not go in docs, and they do not go in win/docs.
+Gameplay baseline: win/baseline/rules.txt
+Contracts: win/shared/protocol.schema.json, win/shared/config.schema.json, win/shared/COMPATIBILITY.txt
+Check entry point: win/tests/check_step00.py. The command is written in win/tests/RUN.txt.
+This handoff: win/records/step-00.txt
+win/client, win/server, win/tools, win/infra, and win/assets contain only placeholders. There is no implementation.
 
-证据
-在仓库根目录执行 py -3 win/tests/check_step00.py，退出码 0，输出 PASS。
-同一命令会拒绝 protocolVersion 2、过短 playerId、eventSeq 0，以及没有来源的基线小节。
-第一次把中文写成问号时，旧校验会误报通过。发现后重写了 UTF-8 文件，并让基线首行必须含「步骤 00」。上面的 PASS 是重写之后的结果。
-本机 python 命令退出 9009。没有用它当通过证据。
-没有运行旧 server 的 cargo test，也没有启动旧客户端。
+Evidence
+Ran py -3 win/tests/check_step00.py from the repository root. Exit code 0. Output PASS.
+The same command rejects protocolVersion 2, a playerId that is too short, eventSeq 0, and a baseline section with no source.
+The first time non-ASCII text was written as question marks, the old check falsely reported PASS. After that was found, the UTF-8 files were rewritten and the baseline's first line was required to contain the Step 00 title. The PASS above is from after that rewrite.
+The local python command exits 9009. It was not used as passing evidence.
+Did not run cargo test on the legacy server, and did not start the legacy client.
 
-限制
-协议 schema 只约束信封、版本和标识，没有逐字段重写旧 ServerMessage。
-config schema 不复制数值。现行数字仍在 assets/config 与 armor.rs 的 PIECES。
-tick 序号和 eventSeq 是新定义。旧 server_time_ms 仍是墙上时钟，旧服务端没有这些字段。
-同一个 worldId 内 entityId 不重复，是新约束。旧实现尚未执行。
-规则里的「未知」小节仍然未知。不能把它们当成已经查清。
+Limits
+The protocol schema constrains only the envelope, version, and identifiers. It does not rewrite the legacy ServerMessage field by field.
+The config schema does not copy numeric values. Current numbers remain in assets/config and in PIECES in armor.rs.
+Tick numbers and eventSeq are new definitions. The legacy server_time_ms is still a wall clock, and the legacy server does not have these fields.
+entityId values do not repeat inside one worldId. That is a new constraint. The legacy implementation does not enforce it yet.
+Sections marked unknown in the rules are still unknown. They cannot be treated as settled.
 
-已确认（2026-11-03）
-1. 空房按旧代码：无真人清空 Bot 计划；玩家表为空不再排再生；无连接超过 roomTtlSec 拆房；只有打开的自对弈房例外。
-2. 商店门格不可走入。近门按 F，引导 doorChannelSec，当前是 1 秒。否则静置 stillSec（当前 3 秒）后按 P，引导 stillChannelSec，当前是 3 秒。
-3. 吃苹果可以移动。移动或攻击打断进度，不锁位移。
-4. 食物以 food.rs 为准，读条完成才生效。
+Confirmed (2026-11-03)
+1. Empty rooms follow the legacy code: with no humans, clear the Bot plan; when the player table is empty, do not schedule regeneration; with no connections for longer than roomTtlSec, tear the room down; only an enabled self-play room is exempt.
+2. Shop doorway tiles are not walkable. Near the door, press F to channel for doorChannelSec, currently 1 second. Otherwise stand still for stillSec (currently 3 seconds), then press P to channel for stillChannelSec, currently 3 seconds.
+3. Eating an apple allows movement. Movement or an attack interrupts the progress bar and does not lock movement.
+4. Food follows food.rs. The effect applies only when the progress bar completes.
 
-2026-11-03 按确认改了文档，没有改玩法代码，也没有改 server.json。改动见 docs/DEV-CONVENTIONS.txt 当天条目。git status 里其余旧目录修改在此之前就已经存在。
+On 2026-11-03 the documents were updated to match these confirmations. Gameplay code was not changed, and server.json was not changed. The edits are in the same-day entry of docs/DEV-CONVENTIONS.txt. The other legacy-directory modifications already present in git status existed before this change.
 
-下一步
-空房策略和商店引导秒数已确认。步骤 01 可以按 win/docs/03-STEP-01-PERMANENT-WORLD-KERNEL.txt 开工。
+Next
+The empty-room policy and the shop channel durations are confirmed. Step 01 can start from win/docs/03-STEP-01-PERMANENT-WORLD-KERNEL.txt.

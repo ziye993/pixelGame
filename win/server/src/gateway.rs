@@ -22,6 +22,7 @@ const MESSAGE_TYPES: &[&str] = &[
     "reload",
     "useItem",
     "selectSpawn",
+    "chooseSkin",
     "shopToggle",
     "shopDoorEnter",
     "shopBuy",

@@ -1,108 +1,108 @@
-# PixDog 商业级品质审查与优化路线图
+# PixDog Business Level Quality Review and Optimization Route Figure
 
-审查日期 2026-11-30（UTC+8）  
-审查对象 `win/` 工作树，Git 基线 `f0299eb`，包含已有的本地改动与资源  
-发布目标 Windows 原生多人积木科幻射击游戏，从 Steam 安装并可独立完成首局
+Date of review 2026-11-30 (UTC+8)
+Review object`win/`working tree, Git baseline`f0299eb`, with available local changes and resources
+Launch target Windows original multi-person sci-fi shooting game from Steam installed and independently completed in the first round
 
-实施记录见 [第一批修复与游玩验收](18-PIXDOG-QUALITY-WAVE-1.md)、[第二批战斗与活动验收](19-PIXDOG-QUALITY-WAVE-2.md)、[第三批倒地与部署验收](20-PIXDOG-QUALITY-WAVE-3.md)、[第四批物资与交易验收](21-PIXDOG-QUALITY-WAVE-4.md)、[第五批战场 HUD 验收](22-PIXDOG-QUALITY-WAVE-5.md)、[第六批断线恢复与输入验收](23-PIXDOG-QUALITY-WAVE-6.md)、[第七批战斗反馈与多人视效验收](24-PIXDOG-QUALITY-WAVE-7.md)、[第八批同步恢复、活动界面与音频验收](25-PIXDOG-QUALITY-WAVE-8.md)、[第九批显示设置、首局引导与受击预算验收](26-PIXDOG-QUALITY-WAVE-9.md)、[第十批键位、材质落点与百人分发验收](27-PIXDOG-QUALITY-WAVE-10.md)、[第十一批出生视线、完整改键与近战反馈验收](28-PIXDOG-QUALITY-WAVE-11.md)、[第十二批战场可读性与换枪过渡验收](29-PIXDOG-QUALITY-WAVE-12.md) 、[第十三批低血、受击方向与护甲提示验收](30-PIXDOG-QUALITY-WAVE-13.md) 、[第十四批身份、步态与饱食验收](31-PIXDOG-QUALITY-WAVE-14.md) 、[第十五批选服真值、预览语义与曳光分色验收](32-PIXDOG-QUALITY-WAVE-15.md) 和 [第十六批出现、预警与大厅层级验收](33-PIXDOG-QUALITY-WAVE-16.md)。本页评分用于保留首次审查基线。
+The implementation record is as follows: [Assisting] [Asyms.] [Asyms.] [Asystems] [Asystems] [Asystems] [Asystems] [Asystems] [Asystems] [Asystems] [Asystems] [Asystems] [Asystems] [Asystems] [Asystems] [Asystems] [Asystemsysysysysysysysysysysys] [Asymsysysysysysysysysysysysysysysysysysysysysysysysysysysysysysysysymsysysysysysysysysysysy This page score is used to retain the baseline for the first review.
 
-## 1. 发行判断
+## 1. Issue judgement
 
-**当前是可运行的开发版，整体 4.1／10，商业发行门槛未通过。** 大厅首页已经有明确的视线焦点、快捷入口和青／粉／黄体素视觉。局内有角色与怪物动作、立体资产、建筑和活动系统，实测能从大厅进入固定开发房，选择出生，打开背包，进入战地商店，开火及换弹。首局链路在开发环境外尚未成立。战斗 HUD 仍以连接表单、技术状态行和长提示为主，开发快捷入口与活动操作混在一页，设置不可用。进图位置和肩后镜头组合让飞船遮住首次瞄准。当前音频素材和混音结构仍是原型规模，容量记录与回归检查也不足以给出发行通过结论。
+** Currently operational development version, overall 4.1/10, commercial distribution threshold not passed. ** A clear focus of vision, a shortcut and a cyanide/powder/yellogen vision already exist on the front page of the Hall. The Directorate has a system of role and monster movements, stereo assets, buildings and activities, from which it is measured to enter a fixed development room from the lobby, choose to be born, open a backpack, enter a field shop, open fire and switch bullets. The first round has not yet been established outside the development environment. The battle HUD is still dominated by connecting forms, technical status lines and long tips, and the development of shortcuts is mixed with active operations on a single page and settings are not available. The map's position and the back-of-shoulder lens combination allow the ship to cover its first aim. The current audio material and mixer structure is still prototype size, and capacity recording and regression checks are not sufficient to draw conclusions for distribution.
 
-最先交付一条能独立体验的垂直样板。用同一张地图串通启动、选服、出生、开火、装弹、战斗结果、撤出及重连。让真实游玩画面同时验证镜头、角色、HUD、声音和信息密度，再将通过的表现推广到全部武器、怪物、商店和活动状态。
+The first is to deliver a vertical template that can be experienced independently. The same map was used to initiate, select, birth, fire, load, combat results, evacuation and reconnection. Let real-life video at the same time verify lenses, roles, HUDs, sound and information density, which will then be extended to all weapons, monsters, shops and activities.
 
-### 模块评分
+### Module Rating
 
-评分维度统一考察覆盖与正确性、画面或音频表现、状态可读与操作闭环，以及可复验与稳定性。各模块分数为本轮审查判断，无证据的部分按现有证据保守计分。2 分表示技术占位，4 分表示开发流程可用，6 分表示核心链路具备产品化表现且覆盖常见状态，8 分表示达到内部发行验收，10 分表示发布候选在完整矩阵中持续达标。权重用于定位投入，P0 门槛独立于平均分。
+A uniform scoring dimension survey covers correctness, image or audio performance, state readability and operation closed loops, and reversibility and stability. The modules are judged by the current review cycle, and the unsupported parts are rated conservatively on the basis of available evidence. 2 Discrepancies indicate technological position, 4 indicates that the development process is available, 6 indicates that the core links are product-based and covered in a common state, 8 indicates internal distribution acceptance and 10 indicates that the published candidate continues to meet the target in a complete matrix. Weights are used to locate inputs, and the P0 threshold is independent of the average score.
 
-| 模块 | 权重 | 得分 | 评分依据 |
+|Module|Weights|Score|Rating basis|
 | --- | ---: | ---: | --- |
-| 战斗表现 | 20% | 4.6 | 激光开火及装弹的弹药变化实测，预测、轨迹、受击和动作路由有代码与测试证据。免伤只见技术串，伤害数字与闪白已离线采样。PVP 和连续高密度覆盖不足。R22–R27、V01–V03、[战斗专项](pixdog-quality/02-combat-character-audio.md) |
-| 角色与怪物 | 11% | 5.4 | 红黄士兵、骨犬和重装模型在实时场景可辨。商城剧照、英雄和模型展区的材质层级不同。第一人称工程锤占画面比例偏大。R03、R06、R15–R16、R27、V04 |
-| 地图与氛围 | 13% | 4.0 | 多种可辨材质、城市剪影、发光水面与投影已在场。地面重复、高亮区域、密集展区和飞船遮挡挤压战斗焦点。R01–R03、R06、R22 |
-| HUD 与局内面板 | 14% | 3.6 | 有背包、方向、快讯和库存状态。核心生命、弹药、威胁在调试字段与场景中找寻；活动操作超高，普通关闭与危险行动层级不平衡。R03–R05、R25 |
-| 大厅、选服与设置 | 11% | 5.0 | 首页和导航有完成度，武器矩形轮廓、角色或商城静态封面、默认本地地址和待同步档案弱化产品感。设置点击无反馈。R09–R21 |
-| 音频 | 8% | 2.0 | 临时合成音有七种离线原始 PCM 测量。现场未录系统音轨，混音／空间定位现场评分留待复测。[音频专项](pixdog-quality/02-combat-character-audio.md) |
-| 玩家流程与恢复 | 13% | 4.0 | 开发房选服、出生、进店、回大厅成立。公开首次登录／加载、错误恢复、活动参与资格与结果的体验尚未端到端验证。R01–R06、R11、R18–R25 |
-| 交付、性能与授权 | 10% | 3.0 | 有分层架构、测试和历史压力记录。历史 500 连接尝试仅 23 人入场、4 人存活。当前代码回归失败，未测多档硬件或干净 Steam 安装。[技术专项](pixdog-quality/04-world-flow-technical.md) |
+|Combat manifestations| 20% | 4.6 |The evolution of the laser-fired and loaded munitions is measured with code and test evidence for predicting, trajectorizing, receiving and moving routes. Only a technical string can be found, and the number of injuries and flash whites are taken offline. PVP and continuous high density coverage are inadequate. R22–R27, V01-V03, [combat-charat-udio.md]|
+|Roles and monsters.| 11% | 5.4 |Red and yellow soldiers, bone dogs and reloading models are visible in real time. There are different levels of material in the malls, heroes and model areas. The first person claimed that the project hammer was overrepresented. R03, R06, R15–R16, R27, V04|
+|Maps and atmosphere| 13% | 4.0 |A variety of identifiable materials, city clippings, glowing water surfaces and projectors were present. Ground repetition, high-lighted areas, intensive exhibition areas and spacecraft to shield the focus of the battle. R01-R03, R06, R22|
+|HUD & Inner Panel| 14% | 3.6 |There are backpacks, directions, alerts and stocks. Core life, munitions, threats are found in debug fields and scenes; activity is extremely high, and normal closures are uneven with the level of hazardous operations. R03-R05, R25|
+|Halls, selected uniforms and settings| 11% | 5.0 |The first page and navigation is complete, the rectangular contour of the weapon, the static cover of the role or the mall, the default local address and the perception of the product weakened to be synchronized. Sets to click without feedback. R09-R21|
+|Audio| 8% | 2.0 |Provisional synths have seven offline original PCM measurements. No system tracks were recorded on site, and the Mixing/Spatial Positioning On-Site Rating was left to be measured. [Pixdog-quality/02-combat-character-udio.md]|
+|Player Process and Restore| 13% | 4.0 |Development of house-selection suits, birth, shop and back in the lobby. The first public login/loading, error recovery, activity participation eligibility and outcome experience has not yet been end-to-end validated. R01-R06, R11, R18-R25|
+|Delivery, performance and authorization| 10% | 3.0 |There are layers of architecture, tests and historical stress records. History 500 tried to reach only 23 people and 4 people survived. The current code has failed to return, and multiple hardware or clean Steam installation has not been measured. [Technology-specific] (pixdog-quality/04-world-low-technology.md)|
 
-加权 4.07，按一位小数展示。本轮共列出 169 项，含 26 项 P0、111 项 P1、25 项 P2、4 项 P3、3 项 P4。发行候选须清零 P0，并完成范围内 P1 的签收。
+Weighted 4.07, presented in one decimal place. A total of 169 items were listed for this round, comprising 26 items P0, 111 items P1, 25 items P2, 4 items P3, 3 items P4. The distribution of the candidacy must be zero P0, and the signing of the range P1 must be completed.
 
-## 2. 审查口径和局限
+## 2. Review of calibre and limitations
 
-- **R 实测** 指当前运行的开发导出 `pixelgame-client-current-player.exe` 和固定开发房 `map_20260731_121503` 的观测。窗口 2560×1440，Windows 11 Pro 26200，i7-14700KF、RTX 4070 Ti、约 32 GiB RAM。Godot 编辑器版本 4.7.2，开发客户端导出时间 10:33:58，`main.gd` 修改时间 10:33:55，开发服务二进制修改时间 10:10:21。时间戳用于对照，未证明源、PCK 与服务端逐文件同构。
-- **S 源码** 指客户端、服务端、配置、契约及设计条目的直接证据。**A 资源／历史** 指既有模型预览、被确认的设计文档、历史日志或历史渲染，它们有各自的日期和构建边界。**T 检查** 指本轮执行的无界面测试。
-- **已实现待打磨** 需要注明具体路径及其观察类型。**占位／未接线** 需有可定位的界面或代码分支。**未验证** 明确说明缺的角色、视角、动作、硬件、并发、音轨或异常条件。单帧不能证明动画持续时间、事件时序或混音，脚本检查通过只证明其断言。
-- 采用当前用户约束 → 当前代码／实际行为 → 最新经确认的设计 → 迁移历史的用法。发生冲突时并列写出并标注待确认。常规自由混战和限时防御活动分开验收。架构早期文档的「俯视角」「无结算」与本轮肩后、F5 第一人称实测及活动规格存在版本差异。
-- DevTools 唯一正常开发入口。沿用已运行开发进程，期间在游戏内退出并从大厅再接入。后续本地服务不可用，采到原地断线及一次长于 17 秒的重试状态。未主动关闭或重启服务、清图或换地图。商店实机确认到店内空间，另有离线柜台和回执画面。公开冷启动、Steam 登录、远程弱网与重连恢复、多人音场和压力性能结论待候选包。
-- 运行时只保留游戏窗口画面。开发房地址、临时玩家 ID 与地图名可用于复核，不可作为发行可见信息。未复制历史资产到新目录。各专项引用的既有帧继续留在原路径。
+- **R Measurement** refers to observations from`pixelgame-client-current-player.exe`and fixed development room ZXXQPH1QXZ currently in operation. Window 2560 x 1440, Windows 11 Pro 26200, i7-1470KF, RTX 4070 Ti, approximately 32 GiB RAM. Godot Editor Version 4.7.2, develop client export time 10:33:58,`main.gd`modification time 10:33:55, development service binary modification time 10:10:21. Timetamps are used to compare, unproven source, PCK, and service side by file.
+- **S Source** means direct evidence of client, service, configuration, contract and design entries. **A Resources/History** refers to existing model previews, confirmed design documents, historical logs or historical renderings, which have respective dates and constructed boundaries. **T Inspection** refers to an interface-free test performed during this round.
+- ** To be polished ** Need to indicate specific paths and types of observations. ** Placed/unconnected** Requires a locationable interface or code branch. ** Unverified** clearly indicates missing roles, perspectives, actions, hardware, simultaneous hair, tracks or abnormal conditions. The single frame does not prove the duration of the animation, the sequence of events or the mix, and the script examination only supports its assertion.
+- Use the current user-constrained current code/real behavior latest confirmed design migration history usage. When there is a conflict, it is written together and marked to be confirmed. Regular free-mixing and time-limited defence activities are separated. The "overside perspective" of the early documents of the architecture differs from the version of the current shoulder, F5 first person's measurement and activity specifications.
+- DevTools is the only normal development portal. Repeats the active development process, during which you exit the game and re-enter it from the lobby. Follow-up local services are not available, with in situ cut-off lines and a retest status longer than 17 seconds. No voluntary closing or restarting of services, charting or change of maps. The shop owner confirmed access to the shop space, with off-line counters and back-up images. Open cold start, Steam login, long-range weak net and reconnection, multiplayer and pressure performance findings are pending.
+- Only game window images are kept while running. The development address, temporary player ID and map name can be used for review and may not be used as visible information. Could not close temporary folder: %s The existing frame of each special reference continues to remain on its path.
 
-### 阅读与核查入口
+### Reading and verification portal
 
-| 层 | 核查内容 | 入口 |
+|Layer|Verification|Entry|
 | --- | --- | --- |
-| 玩家状态与玩法 | 移动碰撞、开火预测、物品、商店、活动阶段、AOI／视野、持久化 | [主入口](../client/main.gd)、[玩法基线](../baseline/rules.txt)、[活动设计](12-PLANET-DEFENSE-DESIGN.md)、[服务端世界](../server/src/slice.rs)、[活动模拟](../server/src/activity.rs) |
-| 客户端表现 | 摄像机、角色骨架和挂点、射击与命中 FX、地形与地物、音频、HUD 和大厅 | [呈现入口](../client/presentation/temporary_view.gd)、[命中反馈](../client/presentation/hit_feel.gd)、[音频](../client/audio/temporary_audio.gd)、[大厅](../client/ui/home_lobby.gd)、[HUD](../client/ui/temporary_hud.gd) |
-| 资源与美术 | `win/assets` 固定地图与色表，`win/mold` 与 `win/client/mold` 模型及导入，`win/client/ui/home` 大厅资产，体素模型、着色器与动作库 | [场景色表](../assets/config/colors.json)、[正式开发入口](13-DEVELOPMENT-ENTRYPOINT-AND-BUILD.md)、[模型尺度](14-MODEL-DIMENSIONS.md)、[模型风格](15-MINECRAFT-STYLE-MODELS.md)、[霓虹体素交接](16-NEON-VOXEL-ART.md) |
-| 契约与发布 | `hello`/本地身份、差量快照、预测确认、历史压测、Windows 打包 | [架构](01-TARGET-ARCHITECTURE.txt)、[网络契约](../shared/protocol.schema.json)、[压测记录](10-STEP-08-LOAD-TESTING-AND-OPERATIONS.txt)、[发布边界](11-STEP-09-RELEASE-BOUNDARY.txt) |
+|Player Status and Play|Mobile collisions, firing predictions, items, stores, activity phase, AOI/View, sustainability|[Main entrance] (../client/main.gd), [playing baseline] (../baseline/rules.txt), [activity design] (12-PLANET-DEFENSE-DESIGN.md), [service-end world] (../server/src/slice.rs), [activity simulation] (./server/src/activity.rs)|
+|Client Performance|Cameras, role skeletons and hangers, shots and hits FX, terrain and features, audio, HUD and lobby|[A presentation entry] (../client/presentation/temporary_view.gd), [cutback] (../client/presentation/hit_feel.gd), [audio] (.../client/audio/temporary_audio.gd), [house] (../client/ui/home_lobby.gd), [HUD] (../client/ui/temporary_hud.gd)|
+|Resources and Fine Arts|`win/assets`Fixed Maps and Colour Tables, ZXXQPH1QXZ Models and Imports, ZXXQPH3QXZ Hall Assets, Body Models, Colours and Actions Library|[Provision table] (../assets/config/colors.json), [official development portal] (13-DEVELOPMENT-ENTRYPOINT-AND-BUILD.md), [model scale] (14-MODEL-DIMENSIONS.md), [model style] (15-MINECRAFT-STYLE-MODES.md), [NEON-VOXEL-ART.md]|
+|Contract and publication|`hello`/local identity, differential snapshot, prediction confirmation, historical pressure measurement, Windows package|[Structure] (01-TARGET-ARCHITECTURE.txt), [network contract] (../shared/protocol.schema.json), [pressure record] (10-STEP-08-LOAD-TESTING-AND-OPERATIONS.txt), [publication of boundary] (11-STEP-09-RELEASE-BOUUNDARY.txt)|
 
-### 审查交付索引
+### Review delivery index
 
-1. [运行画面、逐状态／逐事件清单与复测记录](pixdog-quality/01-runtime-evidence.md)
-2. [战斗、角色与音频独立优化项](pixdog-quality/02-combat-character-audio.md)
-3. [大厅、战斗 HUD 和局内功能面板独立优化项](pixdog-quality/03-interface-hud.md)
-4. [世界、玩法流程、性能和发行独立优化项](pixdog-quality/04-world-flow-technical.md)
-5. [全局排序与批次索引](pixdog-quality/05-global-backlog.md)
+1. [run video, state-by-state/incident-by-incident list and repeat record] (pixdog-quality/01-runtime-evendence.md)
+2. [Pixdog-equality/02-compat-character-udio.md]
+3. [Pixdog-quality/03-interface-hud.md]
+4. [World, play processes, performance and issuance of independent optimization items] (pixdog-quality/04-world-flow-technology.md)
+5. [global sorting and batch index] (pixdog-quality/05-global-backlog.md)
 
-## 3. 共用设计体系与技术依赖
+## 3. Shared design systems and technology dependence
 
-所有效果参数以首轮制作目标给出。像素以 1920×1080 为基准，随后由 UI 安全区与字号缩放矩阵校准。下文的热量、生命阈值、爆点长度只驱动表现。生命、弹药、冷却、规则、地图坐标和多人同步继续取既有数据。对未确认的暴击、武器配件、全局结算、收费能力及正式在线接入只登记依赖和可用反馈。
+All effect parameters are given in the first generation target. Pixels are benchmarked at 1920 x 1080, which is then calibrated by the UI safety zone and the zoom matrix. The calorie below, life threshold, blast point length only drive performance. Life, ammunition, cooling, rules, map coordinates and multiple synchronization continue to capture existing data. Unidentified raids, arms accessories, global settlements, fee-paying capabilities and formal online access only depend on and available feedback.
 
-| 依赖 | 启动设计与交付 | 共享方与验收 |
+|Dependency|Start design and delivery|Sharers and Acceptances|
 | --- | --- | --- |
-| SYS-01 界面主题与焦点 | 深靛 `#0B1526`，正文 `#EDF6FF`，操作青 `#55DFF0`，首选／目标黄 `#FFD85E`，危险珊瑚 `#F66D68`，选中另有边线或图标。默认正文 16–18 px、提示 14–16 px、面板标头 24–32 px，保留 4／8 px 网格。中文 Noto Sans SC 400/600/700，数值 Chakra Petch 600/700，数字标签用稳定宽度。 | 登录、选服、设置、HUD、商店、职业、结算。中英文字符回退、125/150% UI 与键鼠焦点统一。随包保留字体版权、版本、OFL；裁剪中文子集前核对 Reserved Font Name。 [Chakra Petch OFL](https://raw.githubusercontent.com/google/fonts/main/ofl/chakrapetch/OFL.txt) · [Noto Sans SC OFL](https://raw.githubusercontent.com/google/fonts/main/ofl/notosanssc/OFL.txt) |
-| SYS-02 表现事件与事务状态 | 以当前快照、输入序号、本地预测和现有权威确认事件映射本机动作、目标反馈、失败原因。每个分支输出出现、保持、完成、取消和超时状态，有相关 ID 的事件按其去重。当前字段不足的任务先提交设计确认。 | 武器、受击、补给、商店、活动、掉落、HUD。验收一项玩家操作只出现一个最终结果，重连重放和迟到结果不触发重复反馈。 |
-| SYS-03 体素材质与光照基线 | 战斗主体、世界地物、场景背景三个亮度层。高亮青／黄／粉集中在可交互点、阵营标志与关键瞬态。模块化地块保留玩法格，做远距缝线衰减。以一段水岸、一道墙、飞船入口、一个柜台作为首批标准件。 | 地图、角色、特效、封面生产。室外／商店、近／远、白／暗材质四个背景上均可辨红蓝黄和三怪物轮廓。灰度图仍读得出通路。 |
-| SYS-04 骨架、动作与摄像机 | 保存现有骨架、世界单位和右手挂点，统一武器接触帧、移动步态、动作层与第一／肩后近景构图。至少评审走、跑、停、跳、攀爬、挥击、换弹、受击、死、游泳／水面通过的过渡帧。 | 动画、武器、怪物、移动、出生、商店和低动效。第一人称自模型与肩后环境遮挡分别测试；显示层不改碰撞／瞄准结果。 |
-| SYS-05 FX 层级与预算 | 池化 GPU 或复用 Godot 兼容渲染器可用的节点与网格。重要性按本机危险、目标命中、本机武器、邻近声音／火力、远景装饰排序。首轮 24 个近景独立命中、48 条可见曳光、3 个短动态高亮，总预算实测后再收紧，禁止以全图频闪表达火力。 | 枪口、曳光、弹壳、颜料、受击、爆炸、火区、维修、建筑。越 AOI、视野、楼层或安全区时保持既有可见性结论。 |
-| SYS-06 音频事件与总线 | Master、Music、Weapons、World、UI 至少五总线。枪声分瞬态、机件、尾音三层，听辨优先近威胁、玩家自己开火／确认、交互、环境。首轮混音 -1 dBTP 峰值上限，终值按实际响度与听觉矩阵签收。 | 独立设置持久化、2D UI 与 3D 世界声、播放并发上限、关键提示单声道可识别。素材交付无损母版、循环点、录音来源、许可证及署名。 |
-| SYS-07 检查与复验基线 | 维护可回放的 QA 场景脚本或本地测试入口，导出哈希、地图哈希、配置、角色、状态、相机、事件顺序、截图、短视频和帧时间。QA 固定回放与正常玩家版实测配对。 | 设计、美术、客户端、服务端、QA。当前失败项有修复归属与可覆盖的复现条件；历史数据带硬件、工作负载及日期。 |
-| SYS-08 发布包与权利登记 | 区分公开导出、开发工具和 QA 诊断，既有连接／部署约束需设计批准后再接入。资产登记到实际导出路径并核查重名版本、衍生源、生成工具许可和第三方声明。 | 发行、项目所有者、音视频制作。干净机器无本地开发依赖即可进入批准的在线路径，未具备的产品特性不出现在发行承诺。 [Steamworks 构建审查](https://partner.steamgames.com/doc/store/review_process) |
+|SYS-01 Interface Theme and Focus|Deep beryllium ZXXQPH0QXZ, body ZXXQPH1QXZ, operating a green ZXXQPH2QXZ, preferred/target yellow ZXXXPH3QXZ, hazardous coral ZXXXQPH4QXZ, with other edges or icons selected. Default body 16-18 px, hint 14-16 px, panel header 24-32 px, and 4/8 px grid. In Chinese, noto Sans SC 400/600/700, value Chakra Petch 600/7000, with a stable width for digital labels.|Login, selection, setting, HUD, shop, profession, settlement. The Chinese character retreats, 125/1550% UI aligns with the mouse focus. Keep font copyrights, versions, OFLs with the package; check Reserved Font before cropping the Chinese subset. [Chakra Petch OFL] (https://raw.githubusercontent.com/google/fonts/main/ofl/chakrapetch/OFL.txt) . [Noto Sans SC OFL] (https://raw.githubusercontent.com/google/fonts/main/ofl/notosanssc/OFL.txt)|
+|SYS-02 Representing Event and Service Status|Map the event dynamics with current snapshots, input serial numbers, local forecasts and existing authorities, target feedback, cause of failure. Each branch output appears, maintains, completes, cancels and overtime, and the events with the relevant ID weighs it. The task of the current field is submitted for design confirmation.|Weapons, assault, supplies, shops, activities, fall, HUD. Only one final result emerges from the acceptance of a player operation, and repeat and late results do not trigger duplicate feedback.|
+|SYS-03 Body material and light baseline|Three bright layers of battle theme, world features, scene background. High-light green/yellow/powder concentrates on interactive points, camp signs and key transients. Modular parcels are kept to play with their styles and perform long-range suture decay. A water bank, a wall, an entrance to the ship and a counter were used as the first standard.|Maps, role, special effects, cover production. The profiles of the red blue yellow and the three monsters can be identified in four backgroundes: outdoors/shops, near/distant, white/dark materials. The grey scale map can still read the path.|
+|SYS-04 Bones, motion and camera|Preservation of existing skeletons, world units and right hand hangers, unified weapons contact frames, mobile pacing, action layers and first/backer proximate profiles. At a minimum, the transition frames for walking, running, stopping, jumping, climbing, swinging, changing bullets, being hit, dying, swimming/water passage are assessed.|Animations, weapons, monsters, movement, birth, shops and low mobility. The first person states that the self-model is tested separately from the background of the shoulder; the layer is shown not to alter the collision/target results.|
+|SYS-05 FX Level and Budget|Pooled GPU or reuses the node and grid available for Godot compatible rendering. The importance is sequenced according to the hazard of the machine, the target's hit, the weapon, the sound/fire, the vision decoration. The first round of 24 peri-species hits, 48 visible tracers, 3 short-activity flashes, and the total budget is measured to tighten, prohibiting the expression of fire in full-map flashes.|Gunshots, tracer, cartridges, paint, hit, explosion, fire zone, maintenance, construction. AOI, Vision, Floor or Safety Zone maintains already visible conclusions.|
+|SYS-06 Audio Event and bus|Master, Music, Weapons, World, UI at least five buss. The shots are transient, machine and tailings in three layers, with priority for near threat, player firing/confirmation, interaction, environment. First round mix -1 dBTP peak cap, with final values signed on the basis of actual sound and hearing matrix.|Independent settings are sustainable, 2D UIs with 3D Universal Voice, play-time caps, and key alerts are uniquely visible. The material is delivered without prejudice to the master, circulation point, audio source, licence and signature.|
+|SYS-07 Check and check baseline|Maintains retrievable QA scenario scripts or local test portals to export Hashi, Map Hashi, configuration, role, state, camera, event sequence, transect, short video and frame time. QA fixes relay pairs with normal player versions.|Design, art, client, service, QA. The current failure item has the condition of restoring attribution and replicability that can be covered; historical data with hardware, load and date.|
+|SYS-08 Publication of packages and registration of rights|Distinguishing open export, development of tools and QA diagnostics, with connection/deployment constraints subject to design approval before access. Assets are registered to the actual export path and verify renamed versions, derivatives, generation tool licences and third party declarations.|Distribution, project owner, audio and video production. Clean machines have access to approved online routes without local development dependence, and the lack of product characteristics does not appear in the distribution commitments. [Steamworks Build Review] (https://partner.steamgames.com/doc/store/review_process)|
 
-## 4. 美术、动画、音频采购与制作清单
+## 4. List of fine arts, animation, audio procurement and production
 
-这里列出首批生产数量和规格估算，专项卡给出逐项需求和复用范围。资产来源优先核验并沿用项目内已授权素材，可从一套标准件复制到其他类目。
+An estimate of the first production volumes and specifications is provided here, with a specific card that gives an item-by-item needs and a re-use range. The origin of the assets is prioritized and the authorized material within the project is replicated from a standard set to other categories.
 
-| 批次 | 需要新增或替换 | 现有复用／资产验收 |
+|Batch|Need new or replaced|Existing reuses/assets acceptances|
 | --- | --- | --- |
-| 品牌与界面 | 1 套 PixDog 主标、深浅版与 32–256 px 图标，1 套开场／加载模板，4 张可核对的真实场景画面，约 35–50 个统一 HUD／物品／交互符号，三套现有士兵的选择预览 | 延续首页构图与调色色块。道具、地标、武器均从本游戏导出版本制作预览。出小屏黑白稿和中英文备选。 |
-| 地图标准件 | 绿地／砖石／工业板／木桥四类地表变体，5–8 套垂直配件，飞船服务面与基地统一标记，商店分区和柜台识别，2–3 种背景建筑轮廓组，出生／危险／施工区提示材质 | 保留固定地图、格子与规则。方块边线继续从场景近处可见；水、火、颜料和危险边界先做对照环带。 |
-| 角色与怪物 | 现有红／蓝／黄三个轮廓与材质校准、07／03／残次品统一材质校准，工程锤和主要枪械第一人称挂点姿态，三怪物待机／移动／攻击／受击／死亡过渡，商人及飞船服务简单动作 | 已有 GLB、原地动作与骨挂点优先校正。每套至少正／侧／背和远距轮廓图；同步导出授权与原始可编辑文件。 |
-| 战斗特效 | 机械火药、能量、霰弹、近战四个枪口／打击家族，护甲与破甲、免伤反馈、地表接触、枪械弹壳、活动爆炸与预警、建筑修复及完成 | 先配一把机械、一把能量、一种近战和两类目标反应。光源、烟、碎片、贴地颜料各有 LOD 与数目限制。 |
-| 声音 | 机械与能量主枪的瞬态／机械／尾音，补弹、空仓、命中、护甲、击倒、失败提示，地表脚步每类 4–6 样本、商店／水岸／基地环境床、3–4 个主题段落、关键事件约 8 个提示 | 无损 48 kHz/24 bit 母版，游戏导入格式按短长音选择；导出峰值、声道、循环点与许可证随文件。合成临时提示优先作为开发占位与 A/B 参考。 |
+|Brand and interface|1 PixDog Main, Deep and Light with 32–256 px icons, 1 opening/loading template, 4 verifiable real scenes, approximately 35–50 unified HUD/objects/interact symbols, 3 sets of options previews for existing soldiers|Continues the first page of the diagram and the color block. Proofs, landmarks and weapons are previewed from the game guide. A small screen in black and white and a Chinese and English option.|
+|Map standard|Greenfield/Brick/Industry Panel/Winbridge four types of surface variant, 5-8 sets of vertical fittings, unified space surface and base marking, shop partitions and counter identification, 2-3 background building profiles, birth/dangerous/construction area tips|Keeps fixed maps, grids and rules. The edges of the squares continue to be visible from close proximity to the scene; water, fire, paint and dangerous borders are first cross-referenced.|
+|Roles and monsters.|The current three profiles of red/blue/yellow and material calibration, 07/03/matrix uniform material calibration, a stand-up posture of the first person of engineering hammers and major firearms, a readiness/mobile/attack/killed/death transition of the three monsters, simple movements of merchants and spacecraft services|GLB, action in situ and bone-mounted priority correction. Each set of at least positive/side/back and long-range contour maps; synchronize the export authorization with the original editable file.|
+|Combat effects|Mechanical gunpowder, energy, shotguns, four close-to-war guns/hit families, armour and armour decapitation, injury-free feedback, surface contact, gun casings, activity explosions and early warning, building repairs and completion|It is accompanied by a machine, an energy, a near-war and two types of target response. Light sources, smoke, fragments, and paste have LOD and number limits.|
+|Sound|Ambulance/mechanical/tail sound of machine and energy main guns, patches, empty silos, hit, armored, knock-down, failure alerts, 4-6 samples per class of surface footstep, shop/shore/base environment bed, 3-4 subject paragraphs, approximately 8 tips for critical events|48 kHz/24 bit master, game import format selected by short long sound; peaks, acoustics, circulation points and licences exported with files. Synthetic interim alerts are prioritized as development ranking and A/B references.|
 
-## 5. 分阶段路线图
+## 5. Phased route Figure
 
-时间是依赖与验证批次的排程初值。按 1 名客户端／技术美术、1 名玩法与服务端开发、1 名美术／动画制作以及音频与 QA 分段投入估计。首周实测吞吐后更新，验收覆盖决定是否进下一批。
+Time is the start of the schedule that relies on and validates the batch. Estimates based on 1 client/technical art, 1 play and service development, 1 art/image production and audio and QA sub-sections. The first week, after a physical assessment, was updated and the acceptance coverage decided whether or not to enter the next batch.
 
-| 阶段 | 估计 | 工作和交接条件 |
+|Phase|estimate|Work and handover conditions|
 | --- | --- | --- |
-| A 当前基线与阻塞 | 1–2 周 | 确认正式入口方案和镜头默认、固定一张基准地图、跑通测试矩阵、归因当前 Rust 和 Godot 失败。定义登录／连接／重连错误词汇、预算、能力边界、授权台账与候选包构建命令。 |
-| B 发行链路与游玩样板 | 3–5 周 | 局内调试层隔离，基础生命／弹药／交互 HUD、设置与退出、出生与镜头遮挡、进服反馈、音频总线、输入状态。用一把机械枪、工程激光和近战在出生→开火→确认→装弹→撤出链路签收。 |
-| C 推广到地图／内容 | 4–7 周 | 扩展到全部已发行武器、角色、活动怪物、地图地标和商店；处理职业和设施的动作与状态，补资源与音频。集中检验眼前对象的语义、准确性与视觉焦点。 |
-| D 异常与规模 | 3–5 周，可和 C 并行 | 实测高延迟、重连、过时状态、活动切换、简中／英文、宽屏／低档设备，监控 60 分钟表现与资源。定义并复验真实入场／活跃及本地同屏上限。 |
-| E 候选构建与回归 | 2–3 周 | 清洁机器安装与升级、完整玩家链路、2 个候选构建跑完整验证矩阵，确认第三方许可和公开图文能力。依据关闭证据和项目负责人批准进入 Steam 构建审查。 |
+|A. Current baseline and obstruction|1-2 weeks|Confirms that the official access program and lens default, fixes a baseline map, runs the run-through test matrix, attributes the current Rust and Godot failure. Defines the login/connect/reconnector error vocabulary, budget, capability boundary, authorized desk account and candidate package build command.|
+|B Distribution link and play model|3-5 weeks|Internal debugging layers, basic life/ammunition/interactive HUD, setting and exit, birth and lens blocking, in-service feedback, audio bus, input status. A machine gun, engineering laser and close combat were fired at the birth of the child to confirm the loading of the bullet and the withdrawal of the link.|
+|C. Extension to maps/content|4-7 weeks|Extension to all issued weapons, roles, live monsters, map signs and shops; handling the movements and state of occupations and facilities, supplementing resources and audio. Focus on semantics, accuracy and visual focus of the subject.|
+|D anomalies and size|3-5 weeks in parallel with C|(c) The monitoring of 60 minutes of performance and resources by means of measured high delay, reconnection, obsolescence, activity switching, simple/English, wide screen/low-end equipment. Defines and double-checks the upper limit for real entry/active and local co-screens.|
+|E. Candidates and returns|2-3 weeks|Cleaning machine installation and upgrading, complete player link, 2 candidate complete running validation matrix, confirmation of third-party clearance and open graphic capability. Build review based on closing evidence and approval by project manager to access Steam.|
 
-## 6. 商业级签收标准
+## Commercial-level sign-off standards
 
-以下是 PixDog 的建议内部质量目标。Steam 官方另有构建和商店页审查，安装、正常启动、退出、实际在线可访问及已声明功能的验证独立签收。无障碍支持仅选择实际在候选版本完成验证的能力。 [Steamworks 构建及商店页审查](https://partner.steamgames.com/doc/store/review_process) · [Steamworks 无障碍功能](https://partner.steamgames.com/doc/accessibility_features)
+The following is the recommended internal quality target for PixDog. Steam Officially has a separate build and shop page review, installation, normal start-up, exit, physical online access and authentication of independent signing and receipt of declared functions. Accessibility supports only the ability to actually complete the validation in the candidate version. [Steamworks Build and Shop Page Review] (https://partner.steamgames.com/doc/store/review_process) . [Steamworks Accessibility] (https://partner.steamgames.com/doc/accessibility_features)
 
-1. **首局与状态。** 干净 Windows 11 标准用户，可从正式入口完成开始、首局、退出，第二次不依赖 DevTools。两台机器各 10 次，进入成功率 100%。握手／读图具有 100 ms 内可见“已收到”反馈，超时与失败提供同一位置的下一步。至少 12 位未玩过的体验者，不经讲解 ≥10 位在 90 秒内读懂首局目标和主要输入，在 3 分钟内完成首次有效操作。记录设备、构建和个体失败原因。
-2. **战斗逐帧。** 本机已接收的合法开火动作及可见射击反馈在渲染 2 帧内开始。60 或 120 fps 录像按前 2 帧、发生帧、+1、+3、+6、+12 帧及消失帧标记，不变更游戏等待或伤害。各模式至少检查空放、命中、免伤、护甲、接触地表、空仓、换弹取消、击倒及远距。10 名体验者辨认生命／护甲／免伤／击倒 ≥90%，战斗画面中心和危险提示保持可读；确认类提示匹配实际伤害结果。
-3. **静态构图。** 截取出生、低墙、水岸、商店、飞船、三怪物、爆炸高峰、掉落、结算等地图标记，四个方向、低／中／高档和 16:9／16:10／21:9。每张对照主体、通路、材质、光色、危险与交互指示逐项签收。出生和门槛上，正常可见路径不会被摄像机近处几何长期遮挡。关键文字对比目标 4.5:1，符号与边界 3:1。
-4. **交互与可访问性。** 首页、菜单、商店、设置、职业、背包、结算逐状态录制或截图。鼠标悬停、键盘聚焦、按下、选中、禁用原因、提交中、成功、取消、连接异常均有可辨变化。支持简中与英文候选时，1280×720、1080p、1440p、2560×1600、3440×1440 采集 100／125／150% 比例，零裁切关键按钮。低动效保持瞄准结果及关键信号。
-5. **音频。** 录制 48 kHz 立体声与游戏总线峰值，实测普通开火、连发、重武器、受伤、免伤、倒下、拾取及退出各 20 次。单事件最多一个确认音，能判断近中远、左右方向和威胁等级。目标峰值 ≤−1 dBTP，持续自动武器时提示可懂，静音／独立音量重启后保持。以普通耳机、扬声器与单声道各完成一轮盲听。
-6. **多人和性能。** 先确认最低配置，初始基准取 4 核 8 线程、16 GB、入门独显，设定 1080p 低画质 1% low ≥45 fps，中档基准 1% low ≥55 fps 及 p95 帧时 ≤16.7 ms。分别做 10 分钟房间加载、30 分钟战斗、60 分钟活动，记录 CPU／GPU 帧时、内存／VRAM 坡度与峰值、事件密度与同步延迟。人数用连接、进入、活跃、同屏四项记录；以达成的档位作为公开描述。
-7. **异常与回归。** 分别在 0／80／150／250 ms 延迟、短断线、跨既定期限重连、双设备边界动作、权限禁用、驱动切换、窗口失焦与分辨率回退中记录操作与恢复。确认命中／库存／轮次结果无重放双计；防御活动完成与自由世界恢复都要采集。开发调试输出与正式玩家提示各自可追踪。
-8. **发行候选与知识产权。** 发行构建所有 P0 有关闭证据、P1 有签收记录；阻断、误导性网络提示、不可操作菜单、未授权资源、可稳定复现崩溃数量为零。两种干净配置使用 Steam 安装并运行实际候选，确认已声明的平台、语言、在线能力、控制方式与候选一致。公司内部的单机、历史导出和预览帧只用于追踪相同项目缺口。 [Steamworks 发行流程](https://partner.steamgames.com/doc/store/releasing)
+1. ** First round and state. ** Clean Windows 11 standard users, starting with the official entrance, starting with the first round, leaving without DevTools for the second time. The two machines had a success rate of 100%. The handshake/reading diagram has 100 ms visible feedback "received" and overtime provides the next step in the same position as failure. At least 12 unplayed experientials, without speaking thorium 10 in 90 seconds to read the goals and main input of the first round, complete their first effective operation in 3 minutes. Recording of equipment, construction and individual failures.
+2. ** Combat by frame. ** The legitimate firing actions and visible firing feedback received by this aircraft began within 2 frames of rendering. 60 or 120 fps video clicks the front 2 frame, occurrence frame, +1, +3, +6, +12 frame and disappear frame tag, without changing the game waiting or hurting. At a minimum, all models check empty, hit, unharmed, armour, surface contact, empty silos, reloading, knock-down and distance. 10 Empirical recognition of life / armor / immunity from injury / defeat 90 per cent, combat video centres and hazard alerts remain readable; confirmation of type tips match actual injury outcomes.
+3. ** Static figure.** Intercept maps of births, low walls, water banks, shops, spacecraft, three monsters, blast peaks, fall, settlement, etc., in four directions, low/medium/high and 16:9/16:10/21:9. Each control item, route, material, light colour, hazard and interactive instruction is signed up. At birth and at the threshold, normal visible paths will not be prolonged by geometry close to the camera. Key text against target 4.5:1, symbol versus boundary 3:1.
+4. ** Interactive and accessible. ** Front page, menu, shop, set-up, occupation, backpack, settlement-by-state recording or cut-off. Mouse suspension, keyboard focus, press, select, cause of disablement, submission, success, cancellation, connection abnormality can vary. 1280 x 720, 1080p, 1440p, 2560 x 1600, 3440 x 1440 collect 100/1255/1 50% ratio, zero-cut key buttons in support of the short and English candidate. Keep the target results and key signals low.
+5. ** Audio. ** The 48 kHz stereo and game bus peaks are recorded and are measured 20 times each for ordinary firing, re-emerging, heavy weapons, injury, injury-free, fall, pick-up and exit. A single event, with a maximum of one confirmed sound, can determine the distance, direction, direction and level of threat. Target peak ≤1 dBTP, understood when continuing automatic weapons, silent/independent volume maintained after restarting. One round of blinding is done with ordinary headphones, loudspeakers and mono-channels.
+6. **Multiple and performance. ** First confirm the minimum configuration, initial benchmark takes 4 core 8 threads, 16 GB, entry is unique, setting 1080p low quality 1% low ≥45 fps, medium base 1% low ≥ 55 fps and p95 frame 16.7 ms. 10 minutes of room loading, 30 minutes of combat, 60 minutes of activity, recording CPU/GPU frames, memory/VRAM slopes and peaks, event density and synchronized delay. The number of persons is recorded as four connected, entered, active, side-screened; the reached slots are used as a public description.
+7. ** Unusual with return. ** Records of operations and restorations in 0/80/1550 ms delay, short cut-off lines, reconnection across established deadlines, dual-equipment boundary actions, disablement, driver switch, window loss of focus and resolution retreat, respectively. Confirms that the hit/stock/wheel results are double-counted; both the completion of defence activities and the restoration of the free world. Develop debug output and formal player tips to track each.
+8. ** Candidates for publication and intellectual property rights. ** Issued all P0 build-up with closed evidence, P1 signed-in records; blocked, misleading web alerts, unoperable menus, unauthorized resources, stable recovery crash to zero. The two clean configurations use Steam to install and run the actual candidates, confirming that the declared platforms, languages, online capabilities, controls are consistent with the candidates. Single machines, historical export and preview frames within the company are used only to track the same project gaps. [Steamworks Distribution Process]

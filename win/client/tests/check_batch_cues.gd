@@ -1,4 +1,4 @@
-extends SceneTree
+﻿extends SceneTree
 
 const Lobby := preload("res://ui/home_lobby.gd")
 const View := preload("res://presentation/temporary_view.gd")
@@ -12,6 +12,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	Locale.set_locale("en-US")
 	_check_appear_and_bombs()
 	_check_attack_tints()
 	_check_lobby_cues()
@@ -40,13 +41,13 @@ func _check_lobby_cues() -> void:
 	lobby.build()
 	_check(lobby._footer_hint.text.is_empty(), "The home footer repeated the planet call to action.")
 	var copy := _texts(lobby)
-	_check(copy.has("计划时段 09:00–10:00") and copy.has("当前阶段未知"), "The activity panel presented a local clock as the live phase.")
+	_check(copy.has("09:00 AM– 10:00 AM") and copy.has("Current stage unknown"), "The activity panel presented a local clock as the live phase.")
 	var upcoming := 0
 	var playable := 0
 	for panel in _panels(lobby):
 		if bool(panel.get_meta("playable", false)):
 			playable += 1
-		elif str(_texts(panel)).contains("敬请期待"):
+		elif str(_texts(panel)).contains("Coming Soon"):
 			upcoming += 1
 			_check(panel.mouse_filter == Control.MOUSE_FILTER_IGNORE and panel.mouse_default_cursor_shape == Control.CURSOR_ARROW, "An unreleased planet card looked clickable.")
 	_check(playable == 1 and upcoming == 2, "Planet cards did not keep one playable map and two previews.")

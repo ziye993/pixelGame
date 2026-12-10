@@ -1,7 +1,7 @@
-步骤 09：未来发布边界
+Step 09: Future Release Boundary
 
-开发：可复现 Windows 构建，分离开发、测试与正式配置，导出物不得含秘密。
-确认身份及传输适配器可替换，世界核心独立于 Steam，保留本地测试。
-列出未来 Steam 工作等待授权。
-约束：不创建应用、不上传、不接 SDK、不做成就或商店素材，不声称满足平台审核。
-验收：原生游戏可构建测试，世界服务端保持平台无关。
+Development: Produce reproducible Windows builds, separate development, test, and production configuration, and ensure exports contain no secrets.
+Confirm that identity and transport adapters are replaceable, keep the world core independent of Steam, and preserve local testing.
+List future Steam work pending authorization.
+Constraints: Do not create an app, upload anything, integrate an SDK, create achievements or store assets, or claim platform-review compliance.
+Acceptance: The native game can be built and tested, and the world server remains platform-independent.

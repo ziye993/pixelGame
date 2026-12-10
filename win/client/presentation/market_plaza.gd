@@ -1,6 +1,11 @@
 extends Node3D
 
-const NAMES := ["武器与弹药", "护甲", "医疗", "食品与合成"]
+const NAME_KEYS := [
+	"shop.weapons.and.ammunition.4e4bb5",
+	"shop.armor.b958ca",
+	"shop.medical.7e5c5a",
+	"shop.food.and.synthesis.00251e",
+]
 const NPCS := ["market_mercenary", "market_engineer", "market_nurse", "market_chef"]
 const STALLS := ["", "armor", "medical", "food"]
 const COLORS := [Color("#ffbc54"), Color("#a4ce57"), Color("#51caff"), Color("#ff6356")]
@@ -75,7 +80,7 @@ static func build_merchant(id: int, models: ModelCatalog) -> Node3D:
 	_banner(group, Vector3(-side * 1.65, 0, 0.50), color)
 	_planter(group, Vector3(side * 2.15, 0, -0.55))
 	var label := Label3D.new()
-	label.text = NAMES[id]
+	label.text = Locale.tr_key(NAME_KEYS[id])
 	label.modulate = color.lightened(0.33)
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.font_size = 42

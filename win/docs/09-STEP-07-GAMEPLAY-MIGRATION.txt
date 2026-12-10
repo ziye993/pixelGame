@@ -1,6 +1,6 @@
-步骤 07：逐项迁移玩法
+Step 07: Incremental Gameplay Migration
 
-顺序：远程武器与破坏；掉落背包、食物护甲合成；商店；资源再生经济；Bot 与无人运行；地图导入及编辑校验。
-每项独立验证后再进入下一项。先写来源与拟变更，玩法改变先请求确认。
-补充服务端、协议、回放和客户端联调测试；契约变化版本化，tick 系统增加耗时观测。
-验收：每项验证权威、恢复一致性、视野过滤和客户端表现，不以局部演示宣布整体完成。
+Order: ranged weapons and destruction; drops, inventory, food, armor, and crafting; shops; resource-regeneration economy; Bots and operation without players; map import and editing validation.
+Validate each item independently before proceeding to the next. Document sources and proposed changes first, and request confirmation before changing gameplay.
+Add server, protocol, replay, and client-integration tests. Version contract changes and add duration metrics to the tick system.
+Acceptance: Each item verifies authority, recovery consistency, visibility filtering, and client presentation. Do not claim overall completion based on a partial demonstration.

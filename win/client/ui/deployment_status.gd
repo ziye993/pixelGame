@@ -1,4 +1,4 @@
-extends Control
+﻿extends Control
 
 const PAPER := Color("#f2f7ff")
 const MUTED := Color("#b3c5d5")
@@ -7,17 +7,17 @@ const AMBER := Color("#ffca69")
 const DANGER := Color("#ff7480")
 const EDGE := Color("#426273")
 const SURFACE := Color("#0b1524f2")
-const PRESENTATION := {
-	"select": ["选择部署位置", "左键点击地图上的空地。", MINT],
-	"downed": ["你已倒地", "左键点击空地选择重生点。", DANGER],
-	"pending": ["正在申请部署", "等待服务器确认此落点。", AMBER],
-	"countdown": ["正在部署", "部署完成后即可移动。", MINT],
-	"cooldown": ["等待重新部署", "战场尚未开放部署。", AMBER],
-	"rejected": ["无法部署", "请重新选择空地。", DANGER],
-	"interrupted": ["部署已中断", "原落点已不可用，请另选空地。", DANGER],
-	"print_queue": ["已加入打印队列", "等待飞船启动下一批打印。", MINT],
-	"printing": ["飞船正在打印", "等待飞船完成复活。", MINT],
-	"guardian": ["守护者已倒地", "等待传送阵复活。", DANGER],
+var PRESENTATION := {
+	"select": [Locale.tr_key("deployment.select.deployment.location.a2a1d8"), Locale.tr_key("deployment.left.click.on.an.empty.space.on.the.map.623eba"), MINT],
+	"downed": [Locale.tr_key("deployment.you.ve.fallen.to.the.ground.75ff7a"), Locale.tr_key("deployment.left.click.on.an.empty.space.to.select.a.r.1b162b"), DANGER],
+	"pending": [Locale.tr_key("deployment.requesting.deployment.c1ee4f"), Locale.tr_key("deployment.waiting.for.the.server.to.confirm.this.dro.b95ad3"), AMBER],
+	"countdown": [Locale.tr_key("deployment.deploying.835366"), Locale.tr_key("deployment.it.can.be.moved.once.deployment.is.complet.e7a2f4"), MINT],
+	"cooldown": [Locale.tr_key("deployment.waiting.for.redeployment.8f3a3f"), Locale.tr_key("deployment.the.battlefield.is.not.yet.open.for.deploy.9a449b"), AMBER],
+	"rejected": [Locale.tr_key("deployment.failed.to.deploy.flow.65ba5f"), Locale.tr_key("deployment.please.select.an.empty.space.again.e0d67f"), DANGER],
+	"interrupted": [Locale.tr_key("deployment.deployment.interrupted.ba0ef8"), Locale.tr_key("deployment.the.original.landing.spot.is.no.longer.ava.57e14d"), DANGER],
+	"print_queue": [Locale.tr_key("deployment.added.to.the.print.queue.1cfd0b"), Locale.tr_key("deployment.waiting.for.the.spaceship.to.start.the.nex.18b047"), MINT],
+	"printing": [Locale.tr_key("deployment.the.spaceship.is.being.printed.64d52a"), Locale.tr_key("deployment.wait.for.the.starship.to.complete.its.revi.421761"), MINT],
+	"guardian": [Locale.tr_key("deployment.the.guardian.has.fallen.d1427a"), Locale.tr_key("deployment.waiting.for.the.teleportation.circle.to.re.cb3375"), DANGER],
 }
 
 var _shell: PanelContainer
@@ -42,7 +42,7 @@ func _ready() -> void:
 	name = "DEPLOYMENT_STATUS"
 	mouse_filter = MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	_font.font_names = PackedStringArray(["Microsoft YaHei UI", "Noto Sans SC", "Microsoft YaHei"])
+	_font.font_names = PackedStringArray(["Segoe UI", "Yu Gothic UI", "Meiryo UI", "Microsoft YaHei UI", "Noto Sans CJK JP"])
 	_build_card()
 	_timer.one_shot = true
 	_timer.timeout.connect(_finish_feedback)
@@ -116,7 +116,7 @@ func _selection_mode(activity: Dictionary, player_id: String) -> String:
 		var elapsed := int(activity.get("elapsedMs", -1))
 		if completes > 0 and elapsed >= 0:
 			var remaining := ceili((completes - elapsed) / 1000.0)
-			_base_detail = "约 %d 秒后完成打印。" % remaining if remaining > 0 else "正在等待飞船确认复活。"
+			_base_detail = Locale.tr_key("deployment.printing.will.be.completed.in.about.second.fd5c1e") % remaining if remaining > 0 else Locale.tr_key("deployment.waiting.for.the.starship.to.confirm.resurr.2fa406")
 		return "printing"
 	if player_id in printer.get("queue", []):
 		return "print_queue"
@@ -171,13 +171,13 @@ func _update_candidate() -> void:
 	if can_show:
 		match _candidate_state:
 			"open":
-				message = "候选落点 · 以服务器确认结果为准"
+				message = Locale.tr_key("deployment.candidate.landing.point.subject.to.confirm.b8be19")
 				tint = MINT
 			"blocked":
-				message = "当前指向不可用 · 移向空地"
+				message = Locale.tr_key("deployment.current.direction.unavailable.move.to.an.o.3aad62")
 				tint = AMBER
 			"unknown":
-				message = "移向可见地面以选择落点"
+				message = Locale.tr_key("deployment.move.to.visible.ground.to.select.the.landi.82f797")
 	if _candidate.text == message:
 		return
 	_candidate.visible = not message.is_empty()

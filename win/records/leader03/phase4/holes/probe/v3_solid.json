@@ -1,0 +1,704 @@
+{
+ "label": "v3_solid",
+ "objects": {
+  "LP_belt_gear": {
+   "faces": 2600,
+   "boundary_edges": 0
+  },
+  "LP_body": {
+   "faces": 11000,
+   "boundary_edges": 0
+  },
+  "LP_cape": {
+   "faces": 951,
+   "boundary_edges": 0
+  },
+  "LP_goggles": {
+   "faces": 1800,
+   "boundary_edges": 0
+  },
+  "LP_hair": {
+   "faces": 4990,
+   "boundary_edges": 0
+  },
+  "LP_hand_L": {
+   "faces": 368,
+   "boundary_edges": 0
+  },
+  "LP_hand_R": {
+   "faces": 368,
+   "boundary_edges": 0
+  },
+  "LP_head": {
+   "faces": 1552,
+   "boundary_edges": 0
+  },
+  "LP_knee_pads": {
+   "faces": 998,
+   "boundary_edges": 0
+  },
+  "LP_scarf": {
+   "faces": 850,
+   "boundary_edges": 0
+  },
+  "LP_thigh_gear": {
+   "faces": 1800,
+   "boundary_edges": 0
+  }
+ },
+ "lines": {
+  "torso_x_shoulder": [
+   [
+    0.091,
+    "LP_hand_R",
+    "in"
+   ],
+   [
+    0.1361,
+    "LP_hand_R",
+    "in"
+   ],
+   [
+    0.1377,
+    "LP_hand_R",
+    "out"
+   ],
+   [
+    0.178,
+    "LP_body",
+    "in"
+   ],
+   [
+    0.187,
+    "LP_hand_R",
+    "out"
+   ],
+   [
+    0.499,
+    "LP_body",
+    "out"
+   ],
+   [
+    0.5528,
+    "LP_body",
+    "in"
+   ],
+   [
+    0.5571,
+    "LP_head",
+    "in"
+   ],
+   [
+    0.6443,
+    "LP_head",
+    "out"
+   ],
+   [
+    0.9427,
+    "LP_body",
+    "out"
+   ],
+   [
+    0.9544,
+    "LP_body",
+    "in"
+   ],
+   [
+    1.013,
+    "LP_hand_L",
+    "in"
+   ],
+   [
+    1.0333,
+    "LP_body",
+    "out"
+   ],
+   [
+    1.0623,
+    "LP_hand_L",
+    "in"
+   ],
+   [
+    1.0639,
+    "LP_hand_L",
+    "out"
+   ],
+   [
+    1.109,
+    "LP_hand_L",
+    "out"
+   ]
+  ],
+  "torso_y_shoulder": [
+   [
+    0.4532,
+    "LP_scarf",
+    "in"
+   ],
+   [
+    0.5439,
+    "LP_body",
+    "in"
+   ],
+   [
+    0.5445,
+    "LP_head",
+    "in"
+   ],
+   [
+    0.5508,
+    "LP_scarf",
+    "out"
+   ],
+   [
+    0.6397,
+    "LP_scarf",
+    "in"
+   ],
+   [
+    0.6577,
+    "LP_head",
+    "out"
+   ],
+   [
+    0.6591,
+    "LP_body",
+    "out"
+   ],
+   [
+    0.7252,
+    "LP_scarf",
+    "out"
+   ]
+  ],
+  "torso_x_chest": [
+   [
+    0.4727,
+    "LP_body",
+    "in"
+   ],
+   [
+    0.7279,
+    "LP_body",
+    "out"
+   ]
+  ],
+  "torso_y_chest": [
+   [
+    0.47,
+    "LP_body",
+    "in"
+   ],
+   [
+    0.6818,
+    "LP_body",
+    "out"
+   ],
+   [
+    0.6869,
+    "LP_cape",
+    "in"
+   ],
+   [
+    0.7011,
+    "LP_cape",
+    "out"
+   ]
+  ],
+  "torso_x_abdomen": [
+   [
+    0.3822,
+    "LP_belt_gear",
+    "in"
+   ],
+   [
+    0.4493,
+    "LP_belt_gear",
+    "out"
+   ],
+   [
+    0.4647,
+    "LP_body",
+    "in"
+   ],
+   [
+    0.7407,
+    "LP_body",
+    "out"
+   ]
+  ],
+  "torso_y_abdomen": [
+   [
+    0.433,
+    "LP_body",
+    "in"
+   ],
+   [
+    0.6755,
+    "LP_body",
+    "out"
+   ],
+   [
+    0.7298,
+    "LP_cape",
+    "in"
+   ],
+   [
+    0.7444,
+    "LP_cape",
+    "out"
+   ]
+  ],
+  "torso_x_waist": [
+   [
+    0.3568,
+    "LP_belt_gear",
+    "in"
+   ],
+   [
+    0.4309,
+    "LP_belt_gear",
+    "out"
+   ],
+   [
+    0.4501,
+    "LP_body",
+    "in"
+   ],
+   [
+    0.7557,
+    "LP_body",
+    "out"
+   ]
+  ],
+  "torso_y_waist": [
+   [
+    0.4473,
+    "LP_body",
+    "in"
+   ],
+   [
+    0.7038,
+    "LP_body",
+    "out"
+   ]
+  ],
+  "armL_z_x0.17": [
+   [
+    0.0161,
+    "LP_hair",
+    "in"
+   ],
+   [
+    0.0173,
+    "LP_goggles",
+    "in"
+   ],
+   [
+    0.0182,
+    "LP_goggles",
+    "out"
+   ],
+   [
+    0.0924,
+    "LP_hair",
+    "out"
+   ],
+   [
+    0.2908,
+    "LP_body",
+    "in"
+   ],
+   [
+    0.3998,
+    "LP_body",
+    "out"
+   ],
+   [
+    0.5838,
+    "LP_body",
+    "in"
+   ],
+   [
+    0.6431,
+    "LP_body",
+    "out"
+   ]
+  ],
+  "armL_y_x0.17": [
+   [
+    0.3454,
+    "LP_body",
+    "in"
+   ],
+   [
+    0.4808,
+    "LP_body",
+    "out"
+   ]
+  ],
+  "armL_z_x0.22": [
+   [
+    0.0611,
+    "LP_hair",
+    "in"
+   ],
+   [
+    0.0903,
+    "LP_hair",
+    "out"
+   ],
+   [
+    0.3042,
+    "LP_body",
+    "in"
+   ],
+   [
+    0.3857,
+    "LP_body",
+    "out"
+   ]
+  ],
+  "armL_y_x0.22": [
+   [
+    0.3721,
+    "LP_body",
+    "in"
+   ],
+   [
+    0.474,
+    "LP_body",
+    "out"
+   ]
+  ],
+  "armL_z_x0.28": [
+   [
+    0.2986,
+    "LP_body",
+    "in"
+   ],
+   [
+    0.3904,
+    "LP_body",
+    "out"
+   ]
+  ],
+  "armL_y_x0.28": [
+   [
+    0.3644,
+    "LP_body",
+    "in"
+   ],
+   [
+    0.4879,
+    "LP_body",
+    "out"
+   ]
+  ],
+  "armL_z_x0.35": [],
+  "armL_y_x0.35": [
+   [
+    0.3864,
+    "LP_body",
+    "in"
+   ],
+   [
+    0.4836,
+    "LP_body",
+    "out"
+   ]
+  ],
+  "armL_z_x0.42": [
+   [
+    0.2799,
+    "LP_hand_L",
+    "in"
+   ],
+   [
+    0.2975,
+    "LP_body",
+    "in"
+   ],
+   [
+    0.3358,
+    "LP_hand_L",
+    "out"
+   ],
+   [
+    0.3938,
+    "LP_body",
+    "out"
+   ]
+  ],
+  "armL_y_x0.42": [
+   [
+    0.3537,
+    "LP_hand_L",
+    "in"
+   ],
+   [
+    0.3665,
+    "LP_body",
+    "in"
+   ],
+   [
+    0.4417,
+    "LP_hand_L",
+    "out"
+   ],
+   [
+    0.503,
+    "LP_body",
+    "out"
+   ]
+  ],
+  "armL_z_x0.47": [
+   [
+    0.2868,
+    "LP_hand_L",
+    "in"
+   ],
+   [
+    0.3289,
+    "LP_hand_L",
+    "out"
+   ]
+  ],
+  "armL_y_x0.47": [
+   [
+    0.3576,
+    "LP_hand_L",
+    "in"
+   ],
+   [
+    0.3657,
+    "LP_hand_L",
+    "in"
+   ],
+   [
+    0.3697,
+    "LP_hand_L",
+    "out"
+   ],
+   [
+    0.438,
+    "LP_hand_L",
+    "out"
+   ]
+  ],
+  "armR_z_x0.17": [
+   [
+    0.0358,
+    "LP_hair",
+    "out"
+   ],
+   [
+    0.0384,
+    "LP_hair",
+    "in"
+   ],
+   [
+    0.1125,
+    "LP_hair",
+    "out"
+   ],
+   [
+    0.2875,
+    "LP_body",
+    "in"
+   ],
+   [
+    0.4084,
+    "LP_body",
+    "out"
+   ],
+   [
+    0.5586,
+    "LP_belt_gear",
+    "in"
+   ],
+   [
+    0.6524,
+    "LP_belt_gear",
+    "out"
+   ]
+  ],
+  "armR_y_x0.17": [
+   [
+    0.3415,
+    "LP_body",
+    "in"
+   ],
+   [
+    0.4701,
+    "LP_body",
+    "out"
+   ]
+  ],
+  "armR_z_x0.22": [
+   [
+    0.2974,
+    "LP_body",
+    "in"
+   ],
+   [
+    0.3968,
+    "LP_body",
+    "out"
+   ],
+   [
+    0.5747,
+    "LP_belt_gear",
+    "in"
+   ]
+  ],
+  "armR_y_x0.22": [
+   [
+    0.3538,
+    "LP_body",
+    "in"
+   ],
+   [
+    0.4606,
+    "LP_body",
+    "out"
+   ]
+  ],
+  "armR_z_x0.28": [
+   [
+    0.2834,
+    "LP_body",
+    "in"
+   ],
+   [
+    0.3973,
+    "LP_body",
+    "out"
+   ]
+  ],
+  "armR_y_x0.28": [
+   [
+    0.3464,
+    "LP_body",
+    "in"
+   ],
+   [
+    0.4714,
+    "LP_body",
+    "out"
+   ]
+  ],
+  "armR_z_x0.35": [
+   [
+    0.2925,
+    "LP_body",
+    "in"
+   ],
+   [
+    0.3846,
+    "LP_body",
+    "out"
+   ]
+  ],
+  "armR_y_x0.35": [
+   [
+    0.3542,
+    "LP_body",
+    "in"
+   ],
+   [
+    0.3585,
+    "LP_body",
+    "out"
+   ],
+   [
+    0.3648,
+    "LP_body",
+    "in"
+   ],
+   [
+    0.4612,
+    "LP_body",
+    "out"
+   ]
+  ],
+  "armR_z_x0.42": [
+   [
+    0.2764,
+    "LP_body",
+    "in"
+   ],
+   [
+    0.2799,
+    "LP_hand_R",
+    "in"
+   ],
+   [
+    0.3358,
+    "LP_hand_R",
+    "out"
+   ],
+   [
+    0.4087,
+    "LP_body",
+    "out"
+   ]
+  ],
+  "armR_y_x0.42": [
+   [
+    0.3395,
+    "LP_body",
+    "in"
+   ],
+   [
+    0.3537,
+    "LP_hand_R",
+    "in"
+   ],
+   [
+    0.4417,
+    "LP_hand_R",
+    "out"
+   ],
+   [
+    0.4812,
+    "LP_body",
+    "out"
+   ]
+  ],
+  "armR_z_x0.47": [
+   [
+    0.2868,
+    "LP_hand_R",
+    "in"
+   ],
+   [
+    0.3289,
+    "LP_hand_R",
+    "out"
+   ]
+  ],
+  "armR_y_x0.47": [
+   [
+    0.3578,
+    "LP_hand_R",
+    "in"
+   ],
+   [
+    0.3657,
+    "LP_hand_R",
+    "in"
+   ],
+   [
+    0.3698,
+    "LP_hand_R",
+    "out"
+   ],
+   [
+    0.4381,
+    "LP_hand_R",
+    "out"
+   ]
+  ]
+ }
+}

@@ -20,6 +20,7 @@ var _material := StandardMaterial3D.new()
 func _ready() -> void:
 	_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_material.vertex_color_use_as_albedo = true
+	_material.vertex_color_is_srgb = RenderingServer.get_current_rendering_method() != "gl_compatibility"
 	_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material_override = _material
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -27,7 +28,7 @@ func _ready() -> void:
 	set_process(false)
 
 
-static func candidate_status(tile: Vector2i, size: Vector2i, terrain: String, cells: Array, actors: Dictionary, self_id: String, shops: Array) -> String:
+static func candidate_status(tile: Vector2i, size: Vector2i, terrain, cells: Array, actors: Dictionary, self_id: String, shops: Array) -> String:
 	if tile.x < 0 or tile.y < 0 or tile.x >= size.x or tile.y >= size.y:
 		return ""
 	var index := tile.y * size.x + tile.x

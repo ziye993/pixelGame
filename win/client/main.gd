@@ -8,27 +8,46 @@ const LocalCombatScript = preload("res://prediction/local_combat.gd")
 const LocalCollisionScript = preload("res://prediction/local_collision.gd")
 const ViewScript = preload("res://presentation/temporary_view.gd")
 const AudioScript = preload("res://audio/temporary_audio.gd")
+const MusicScript = preload("res://audio/neon_music.gd")
 const ActivityMinimapScript = preload("res://ui/activity_minimap.gd")
 const HudScript = preload("res://ui/temporary_hud.gd")
 const HealthBarsScript = preload("res://ui/health_bars.gd")
 const AimReticleScript = preload("res://ui/aim_reticle.gd")
+const RtsOverlayScript = preload("res://ui/rts_overlay.gd")
 const WorldActionHintScript = preload("res://ui/world_action_hint.gd")
 const ActivityHitFeedback = preload("res://presentation/activity_hit_feedback.gd")
 const HitFeelScript = preload("res://presentation/hit_feel.gd")
 const LobbyScript = preload("res://ui/home_lobby.gd")
+const SkinPickerScript = preload("res://ui/respawn_character_picker.gd")
 const MenuScript = preload("res://ui/pause_menu.gd")
 const ResourceGainsScript = preload("res://ui/resource_gains.gd")
+## DEVELOPMENT ONLY (flat world from Dev Tools): F7 free-fly camera.
+const DevFlyScript = preload("res://presentation/dev_fly_camera.gd")
+const FlatLiftScript = preload("res://presentation/flat_world_lift.gd")
+var _dev_fly: Node3D
+var _flat_lift := FlatLiftScript.new()
 
 var _view: TemporaryView
 var _hud: CanvasLayer
 var _health_bars: Control
 var _reticle := AimReticleScript.new()
 var _lobby: CanvasLayer
+var _skin_picker: Control
+var _sent_skin := -1
+var _last_pose := {}
+# Debug fire drill (PIXELGAME_FIRE_DRILL=1): hold the trigger at the weapon's
+# real rate, reload when empty, optionally strafe, and trace every shot.
+var _fire_drill := false
+var _drill_strafe := false
+var _drill_last_mag := -1
+var _drill_seen_shots := {}
+var _drill_old_launch := OS.get_environment("PIXELGAME_DRILL_OLD_LAUNCH") == "1"
 var _menu
 var _key_bindings: RefCounted
 var _interact_key := "F"
 var _reload_key := "R"
 var _audio: Node
+var _music: NeonMusic
 var _link: DevLink
 var _predictor: Predictor
 var _combat := LocalCombatScript.new()
@@ -61,7 +80,7 @@ var _shop_pose_sync_tick := -1
 var _shop := ""
 var _shops: Array = []
 var _phase := ""
-var _weapon := "knife"
+var _weapon := ""
 var _mag := 0
 var _reserve := 0
 var _apple := 0
@@ -86,6 +105,7 @@ var _recovery_timer := Timer.new()
 var _recovery_attempt := 0
 var _resume_player_id := ""
 var _resume_shoulder := true
+var _resume_top_down := false
 var _spawn_confirmed := false
 const NO_DEPLOYMENT_TILE := Vector2i(-1, -1)
 const DEPLOYMENT_PAN_SPEED := 8.0
@@ -94,6 +114,7 @@ var _deployment_tile := NO_DEPLOYMENT_TILE
 var _deployment_rejected_until := 0
 var _recovering_from_death := false
 var _deployment_shoulder := true
+var _deployment_top_down := false
 var _frame_showcase_on_entry := false
 var _attack := false
 const FIRE_INTERVAL_MS := {
@@ -104,17 +125,17 @@ const FIRE_INTERVAL_MS := {
 }
 const FIRE_FEEDBACK_WINDOW_MS := 350
 const FIRE_FEEDBACK_LIMIT := 8
-const FIRE_CEASEFIRE_TEXT := "全图免伤期间不可攻击"
-const FIRE_SUPPRESSED_TEXT := "你正被机器狗压制"
+var FIRE_CEASEFIRE_TEXT := Locale.tr_key("status.cannot.attack.during.map.wide.damage.immun.c09894")
+var FIRE_SUPPRESSED_TEXT := Locale.tr_key("status.you.re.being.overpowered.by.the.robot.dog.ae8ede")
 var _held_fire_weapon := ""
 var _unsettled_fire_feedback: Array[int] = []
 var _reload_weapon := ""
 var _reload_mag := 0
 var _reload_reserve := 0
 var _reload_deadline_ms := 0
-const MOUNTED_GUNS := {
-	"machineGun": ["固定机枪", 250, 10], "closeDefenseGun": ["近防炮", 250, 12],
-	"armorPiercingCannon": ["穿甲固定炮", 4000, 14], "antiAirGun": ["防空炮", 500, 14],
+var MOUNTED_GUNS := {
+	"machineGun": [Locale.tr_key("activity.controls.fixed.machine.gun.aeddd8"), 250, 10], "closeDefenseGun": [Locale.tr_key("activity.controls.ciws.7da837"), 250, 12],
+	"armorPiercingCannon": [Locale.tr_key("status.armor.piercing.fixed.cannon.9efd77"), 4000, 14], "antiAirGun": [Locale.tr_key("activity.controls.anti.aircraft.gun.bd57d7"), 500, 14],
 }
 var _requested_mount := -1
 var _mounted_gun := {}
@@ -124,7 +145,7 @@ var _world_input_epoch := 0
 var _next_turret_shot := 0
 var _last_turret_look := Vector2.ZERO
 var _next_turret_aim := 0
-var _hammer_target := -1
+var _build_target := -1
 var _next_melee_ms := 0
 var _package_target := -1
 var _package_started := 0
@@ -141,6 +162,10 @@ var _visual := Vector2.ZERO
 var _visual_ready := false
 var _client_pose := false
 const WALK_SPEED_RATIO := 0.6
+## Sprint ground speed over the base mover speed (the run clip keeps its playback rate).
+const RUN_SPEED_RATIO := 1.3
+## Ground-speed multiplier for this frame's step: RUN_SPEED_RATIO while sprinting, else 1.
+var _gait_speed := 1.0
 var _movement_scale := 1.0
 var _surface_tile := Vector2i(-1, -1)
 var _elevation := 0.0
@@ -154,9 +179,14 @@ var _climb_target_height := 0.0
 var _climb_entry := Vector2.ZERO
 var _vault_step := Vector2i.ZERO
 var _jump_elapsed := -1.0
+var _stride_distance := 0.0
+const WALK_STRIDE := 0.62
+## Footstep sound spacing; the run spacing grows with RUN_SPEED_RATIO so the cadence still matches the run clip.
+const RUN_STRIDE := 0.95 * RUN_SPEED_RATIO
 var _climb_facing := Vector2.ZERO
 var _camera_correction := Vector2.ZERO
-var _terrain := ""
+## Terrain codes: the classic tile String, or a BakedWorldTiles for baked worlds.
+var _terrain: Variant = ""
 var _map_width := 0
 var _map_height := 0
 var _last_fire_damage_ms := 0
@@ -174,6 +204,16 @@ var _group_tap_ms := 0
 var _last_monster_click_id := -1
 var _last_monster_click_ms := 0
 var _guardian_route_edit := {}
+## RTS mode: Guardian in the top-down camera presses ` to free the cursor and
+## command monsters StarCraft-style. See _handle_rts_input.
+const RTS_PAN_SPEED := 1100.0
+const RTS_EDGE := 6.0
+const RTS_PICK_PIXELS := 30.0
+var _rts_mode := false
+var _rts_target := &""
+var _rts_box_start := Vector2.INF
+var _rts_middle_drag := false
+var _rts_overlay: Control
 var _building_blueprint := ""
 var _displayed_placement: Dictionary = {}
 var _building_quarter_turns := 0
@@ -182,7 +222,9 @@ var _building_wheel_had_selection := false
 var _next_medic_channel_ms := 0
 var _activity_structure_completion := {}
 
-const JUMP_DURATION := 0.48
+# Same apex as before (about half a body height) with less extreme gravity,
+# so jumps no longer snap up and down.
+const JUMP_DURATION := 0.62
 const SURFACE_EDGE := 0.20
 const LEDGE_PROBE_DISTANCE := 0.95
 const LEDGE_PROBE_STEP := 0.05
@@ -222,8 +264,17 @@ func _ready() -> void:
 	_hud.add_child(_activity_minimap)
 	_activity_minimap.build()
 	_activity_minimap.focus_requested.connect(_focus_guardian_camera)
+	_rts_overlay = RtsOverlayScript.new()
+	_rts_overlay.project = _view.world_to_screen
+	_rts_overlay.hide()
+	_hud.add_child(_rts_overlay)
 	_hud.add_child(_network_sync_status)
 	_hud.add_child(_first_match_guide)
+	_skin_picker = SkinPickerScript.new()
+	_hud.add_child(_skin_picker)
+	_skin_picker.build()
+	_skin_picker.visible = false
+	_skin_picker.skin_chosen.connect(func(_skin: int) -> void: _audio.play_ui("menu_confirm"))
 	_hud.visible = false
 	_hud.connect_requested.connect(_on_connect_requested)
 	_hud.reconnect_requested.connect(_reconnect)
@@ -238,11 +289,17 @@ func _ready() -> void:
 	_audio = AudioScript.new()
 	add_child(_audio)
 	_audio.build()
+	_music = MusicScript.new()
+	add_child(_music)
+	_music.build()
+	_lobby.visibility_changed.connect(_sync_music)
+	_sync_music()
 	_audio.set_world_impact_gate(func(point: Vector3, eye: Vector3) -> bool:
 		return _view.combat_target_clear("", point + Vector3.UP * 0.9, point + Vector3.UP * 0.55, eye))
 	_loot_panel.transfer_feedback.connect(_on_loot_feedback)
 	_hud.bag.weapon_slot_feedback.connect(_on_weapon_slot_feedback)
 	_view.monster_impact.connect(_audio.play_world_impact)
+	_view.reload_beat.connect(_audio.play_combat)
 	_view.combat_feedback().melee_swing.connect(_audio.play_melee_motion)
 	_hud.activity_cue_requested.connect(_audio.play_ui)
 	_predictor = PredictorScript.new()
@@ -278,11 +335,14 @@ func _enter_from_lobby(quick_preview := false) -> void:
 	if _menu != null and _menu.visible:
 		return
 	if OS.get_environment("PIXELGAME_CANONICAL_DEV_LAUNCH") != "1":
-		_lobby.show_entry_error("请从 PixelGameDevTools 打开客户端后进入本地战场。")
+		_lobby.show_entry_error(Locale.tr_key("status.please.open.the.client.from.pixelgamedevto.94b3e3"))
 		return
 	_lobby.visible = false
 	_hud.visible = true
-	_view.use_local_role(ViewScript.CharacterArt.RED if quick_preview else _lobby.selected_skin())
+	_view.use_local_role(_lobby.selected_skin())
+	_hud.set_player_skin(_lobby.selected_skin())
+	_skin_picker.set_selected(_lobby.selected_skin())
+	_sent_skin = -1
 	var port_text := OS.get_environment("PIXELGAME_DEV_PORT")
 	if port_text == "":
 		port_text = "17660"
@@ -296,6 +356,8 @@ func _enter_from_lobby(quick_preview := false) -> void:
 	if world_id == "":
 		world_id = "map_20260731_121503"
 	_attack = OS.get_environment("PIXELGAME_ATTACK") == "1"
+	_fire_drill = OS.get_environment("PIXELGAME_FIRE_DRILL") == "1"
+	_drill_strafe = OS.get_environment("PIXELGAME_DRILL_STRAFE") == "1"
 	_frame_showcase_on_entry = quick_preview
 	_aim = float(OS.get_environment("PIXELGAME_AIM"))
 	_move = Vector2(float(OS.get_environment("PIXELGAME_MOVE_X")), float(OS.get_environment("PIXELGAME_MOVE_Y")))
@@ -323,9 +385,13 @@ func _leave_match() -> void:
 	_visual = Vector2.ZERO
 	_clear_world_presentation()
 	_hud.clear_connection_state()
-	_hud.set_status("未连接")
+	_hud.set_status(Locale.tr_key("hud.not.connected.f2f3e9"))
 	_hud.visible = false
 	_lobby.visible = true
+
+func _sync_music() -> void:
+	if _music != null and _lobby != null:
+		_music.play(&"lobby" if _lobby.visible else &"match")
 
 func _quit_game() -> void:
 	get_tree().quit()
@@ -354,6 +420,7 @@ func _bound_action(event: InputEvent, action: StringName) -> bool:
 	return event is InputEventKey and _key_bindings.matches(action, event)
 
 func _process(_delta: float) -> void:
+	_hud.set_top_down(_view.first_person and _view.top_down_view)
 	if not _hud.visible or not _world_ready or _world_sync_delayed:
 		_combat_conditions.refresh(false, 0)
 		_first_match_guide.update_context(0.0, false, true, false)
@@ -368,19 +435,23 @@ func _process(_delta: float) -> void:
 		return
 	if _hud.build_wheel.visible and (not _has_engineer_build_mode() or _hp <= 0 or _inside or _player_id.is_empty() or _hud._activity_state.is_empty() or _menu.visible or not get_window().has_focus()):
 		_hud.hide_build_wheel()
-	if not _has_engineer_build_mode() and not _building_blueprint.is_empty():
-		_building_blueprint = ""
+	# Putting the build tool away hides the preview but keeps the chosen blueprint:
+	# switching back to slot 2 resumes placing it (see _active_blueprint).
+	if not _has_engineer_build_mode() and not _displayed_placement.is_empty():
 		_displayed_placement = {}
 		_view.hide_build_preview()
 	if _view.free_look and (_hp <= 0 or _player_id.is_empty() or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED or not get_window().has_focus()):
 		_view.set_free_look(false)
-	if _held_fire_weapon != "" and (not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or not get_window().has_focus() or _weapon != _held_fire_weapon or _hp <= 0 or _inside or _dog_suppressed or _climb_direction != 0 or not _building_blueprint.is_empty()):
+	if _fire_drill:
+		_run_fire_drill()
+	if _held_fire_weapon != "" and not _fire_drill and (not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or not get_window().has_focus() or _weapon != _held_fire_weapon or _hp <= 0 or _inside or _dog_suppressed or _climb_direction != 0 or not _active_blueprint().is_empty()):
 		_held_fire_weapon = ""
 	var ui_open := _world_modal_open()
 	var can_receive_world_input := not ui_open and _world_input_has_focus()
 	_view.combat_feedback().set_numbers_visible(can_receive_world_input)
 	if _view.first_person:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if can_receive_world_input else Input.MOUSE_MODE_VISIBLE
+		var world_mouse := Input.MOUSE_MODE_CONFINED if _rts_mode else Input.MOUSE_MODE_CAPTURED
+		Input.mouse_mode = world_mouse if can_receive_world_input else Input.MOUSE_MODE_VISIBLE
 	var battle_hud := _phase == "Alive" and _hp > 0 and not _inside and can_receive_world_input
 	_combat_conditions.refresh(battle_hud, Time.get_ticks_msec())
 	_first_match_guide.reserve_vitals_space(_combat_conditions.reservation())
@@ -389,12 +460,12 @@ func _process(_delta: float) -> void:
 	guide_blocked = guide_blocked or (_combat_conditions.visible and get_viewport().get_visible_rect().size.y < 435.0)
 	var magazine: Vector2 = ViewScript.SoldierPose.RELOAD.get(_weapon, Vector2.ZERO)
 	_first_match_guide.update_context(_delta, guide_allowed, guide_blocked, _reserve > 0 and magazine != Vector2.ZERO)
-	_hud.shop_prompt.visible = can_receive_world_input and not _first_match_guide.visible
+	_hud.shop_prompt.visible = can_receive_world_input and not _first_match_guide.visible and not _rts_mode
 	var interact := false
 	if not can_receive_world_input:
 		_view.set_free_look(false)
 		_held_fire_weapon = ""
-		_hammer_target = -1
+		_build_target = -1
 		_package_target = -1
 		_turret_trigger = false
 		_medic_trigger = false
@@ -405,6 +476,7 @@ func _process(_delta: float) -> void:
 	else:
 		_use_hint.clear_hint()
 	_update_battle_indicators(battle_hud, interact)
+	_view.set_build_beam(_build_target if _weapon == BUILD_TOOL and _hp > 0 else -1)
 	_update_deployment_preview(_delta, can_receive_world_input)
 	if _dog_suppressed:
 		if _visual_ready:
@@ -431,12 +503,15 @@ func _process(_delta: float) -> void:
 		var shots := _remote_shots.duplicate()
 		shots.merge(owned_shots)
 		_view.show_projectiles(shots, Time.get_ticks_msec(), _combat.velocities())
-	if not can_receive_world_input:
+	# The build wheel is the one panel the player can walk with: movement keeps
+	# running under it (aim, fire and world clicks stay with the wheel).
+	var walk_under_wheel := not can_receive_world_input and _build_wheel_only_open() and _world_input_has_focus()
+	if not can_receive_world_input and not walk_under_wheel:
 		return
 	if _link == null or _player_id == "":
 		return
 	if _dog_suppressed:
-		_hud.set_status("你正被机器狗压制，无法移动、攻击或使用技能。")
+		_hud.set_status(Locale.tr_key("status.you.are.being.suppressed.by.the.robot.dog.5c6e59"))
 		get_viewport().set_input_as_handled()
 		return
 	if _hp <= 0:
@@ -450,29 +525,43 @@ func _process(_delta: float) -> void:
 		step = step.normalized()
 	var running := step != Vector2.ZERO and InputScript.read_sprint(_key_bindings)
 	var travel := step if running else step * WALK_SPEED_RATIO
+	_gait_speed = RUN_SPEED_RATIO if running else 1.0
 	if _visual_ready:
 		var before := _visual
-		_move_player(travel, _delta)
+		_flat_lift.terrain = _view.get("_flat_terrain")
+		var lift_point: Variant = _flat_lift.update(_visual, _delta) if _climb_direction == 0 and _jump_elapsed < 0.0 and not _inside else null
+		if lift_point is Vector2:
+			_visual = lift_point
+			step = Vector2.ZERO
+			travel = Vector2.ZERO
+			running = false
+		else:
+			_move_player(travel, _delta)
 		if travel != Vector2.ZERO:
 			_first_match_guide.note_motion(before.distance_to(_visual))
+		_advance_footsteps(before.distance_to(_visual), running)
 		_camera_correction = _camera_correction.lerp(Vector2.ZERO, 1.0 - exp(-CORRECTION_SPEED * _delta))
 		_view.place(_local_draw_point())
 		if _climb_direction != 0 and not _walking_across:
-			_view.set_local_climb(_climb_direction, _climb_facing)
+			_view.set_local_climb(_climb_direction, _climb_facing, ViewScript.CharacterArt.climb_up_duration(absf(_climb_target_height - _climb_origin_height)))
 		else:
 			var pace := _movement_scale
+			if not running:
+				pace *= _view.local_walk_pace()
 			if travel != Vector2.ZERO:
 				pace *= _activity_ground_movement_factor(travel, _delta)
 			_view.set_local_player_motion(step, running, pace)
 	_update_guardian_camera(_delta)
-	_aim = _mouse_aim()
-	_update_build_preview()
-	if _held_fire_weapon != "" and _mag > 0:
-		_fire_trigger(now)
+	_update_rts(_delta, can_receive_world_input)
+	if not walk_under_wheel:
+		_aim = _mouse_aim()
+		_update_build_preview()
+		if _held_fire_weapon != "" and _mag > 0:
+			_fire_trigger(now)
 	if now >= _next_input:
 		_input_seq += 1
 		if _client_pose:
-			_send_type("clientPose", {
+			_last_pose = {
 				"x": _visual.x,
 				"y": _visual.y,
 				"aim": _aim,
@@ -482,7 +571,8 @@ func _process(_delta: float) -> void:
 				"elevation": _elevation,
 				"climb": 0 if _walking_across else _climb_direction,
 				"inputSeq": _input_seq,
-			})
+			}
+			_send_type("clientPose", _last_pose)
 		else:
 			_predictor.note_input(_input_seq, travel, 0.05)
 			_send_type("input", {"moveX": travel.x, "moveY": travel.y, "aim": _aim, "inputSeq": _input_seq})
@@ -496,24 +586,28 @@ func _process(_delta: float) -> void:
 		_medic_heal_under_cursor()
 		_next_medic_channel_ms = now + 250
 
+## Only the build wheel is up (no menu, bag, loot, shop, activity panel or diagnostics).
+func _build_wheel_only_open() -> bool:
+	return _hud.build_wheel.visible and not (_menu.visible or _hud.diagnostics_visible() or _hud.activity_panel.visible or _hud.shop_panel.visible or _bag or _loot_panel.visible)
+
 func _world_modal_open() -> bool:
 	return _menu.visible or _hud.diagnostics_visible() or _hud.activity_panel.visible or _hud.shop_panel.visible or _bag or _loot_panel.visible or _hud.build_wheel.visible
 
 func _world_input_has_focus() -> bool:
-	return get_window().has_focus()
+	return _fire_drill or get_window().has_focus()
 
 func _world_pointer_is_captured() -> bool:
 	return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 
 func _world_pointer_waits_for_capture(event: InputEvent) -> bool:
-	return event is InputEventMouseButton and event.pressed and _view.first_person and not _world_pointer_is_captured()
+	return event is InputEventMouseButton and event.pressed and _view.first_person and not _rts_mode and not _world_pointer_is_captured()
 
 func _cancel_world_gestures() -> void:
 	_world_input_epoch += 1
 	_view.combat_feedback().cancel_melee_trail()
 	_combat_conditions.refresh(false, 0)
 	_held_fire_weapon = ""
-	_hammer_target = -1
+	_build_target = -1
 	_package_target = -1
 	_turret_trigger = false
 	_medic_trigger = false
@@ -533,7 +627,7 @@ func _on_world_sync_delayed(delayed: bool) -> void:
 	_world_sync_delayed = delayed
 	_network_sync_status.visible = delayed
 	if not delayed:
-		_hud.show_action_notice("战场同步已恢复", &"network_sync")
+		_hud.show_action_notice(Locale.tr_key("status.battlefield.sync.has.been.restored.9ffde2"), &"network_sync")
 		return
 	_cancel_world_gestures()
 	_hud.hide_build_wheel()
@@ -564,7 +658,7 @@ func _update_deployment_preview(delta: float, can_interact: bool) -> void:
 	if _hud.spawn_request_pending():
 		_view.show_spawn_preview(_deployment_tile, "pending")
 		return
-	var direction := InputScript.read_move(_key_bindings).limit_length(1.0)
+	var direction := Vector2.ZERO if _dev_flying() else InputScript.read_move(_key_bindings).limit_length(1.0)
 	if direction != Vector2.ZERO:
 		_pan += direction * DEPLOYMENT_PAN_SPEED * delta
 		_pan = _pan.clamp(Vector2(0.5, 0.5), Vector2(_map_width - 0.5, _map_height - 0.5))
@@ -587,13 +681,19 @@ func _request_spawn(screen: Vector2) -> void:
 		return
 	var tile := _view.spawn_tile_at(screen)
 	if tile.x < 0 or tile.y < 0 or tile.x >= _map_width or tile.y >= _map_height:
-		_hud.show_spawn_rejected("请选择地图范围内的空地")
+		_hud.show_spawn_rejected(Locale.tr_key("status.please.select.an.empty.space.within.the.ma.7f6b3d"))
 		return
 	_deployment_tile = tile
 	_deployment_rejected_until = 0
 	_errors.clear()
 	_hud.show_spawn_pending()
 	_view.show_spawn_preview(tile, "pending")
+	# The character picked on the respawn panel travels with the spawn click.
+	if _skin_picker.selected != _sent_skin:
+		_sent_skin = _skin_picker.selected
+		_send_type("chooseSkin", {"skin": _sent_skin})
+	_view.use_local_role(_skin_picker.selected)
+	_hud.set_player_skin(_skin_picker.selected)
 	_send_type("selectSpawn", {"x": tile.x, "y": tile.y})
 
 func _mark_rejected_deployment() -> void:
@@ -610,7 +710,7 @@ func _handle_local_down(server_pos: Vector2) -> void:
 	_view.show_local_fall()
 	_pan = server_pos
 	_held_fire_weapon = ""
-	_hammer_target = -1
+	_build_target = -1
 	_package_target = -1
 	_turret_trigger = false
 	_guardian_selection_start = Vector2(-1, -1)
@@ -629,10 +729,48 @@ func _handle_local_down(server_pos: Vector2) -> void:
 	_resource_gains.clear()
 
 func _read_movement() -> Vector2:
+	if _dev_flying():
+		# The fly camera owns WASD; the character holds still.
+		return Vector2.ZERO
+	if _rts_mode:
+		# RTS mode: the body stands still; A/S/H/M/P are commands, not movement.
+		return Vector2.ZERO
+	if _drill_strafe:
+		return Vector2.RIGHT.rotated(-_view.first_person_yaw) * (1.0 if int(Time.get_ticks_msec() / 1200) % 2 == 0 else -1.0)
 	var direction := InputScript.read_move(_key_bindings)
+	if _view.first_person and _view.top_down_view and _view.mounted_id < 0:
+		# Top-down moves along fixed screen axes (W = screen up) while the body
+		# turns toward the cursor, the standard twin-stick convention.
+		return direction
 	if _view.first_person:
 		return direction.rotated(-_view.first_person_yaw)
 	return _move if direction == Vector2.ZERO else direction
+
+## Squad roster for the HUD: activity participants who are not guardians.
+## Health is only shown for players currently in this client's vision.
+func _squad_rows(activity: Variant, caps: Dictionary) -> Array:
+	var rows: Array = []
+	if not (activity is Dictionary) or (activity as Dictionary).is_empty():
+		return rows
+	var guardians := {}
+	for guardian in activity.get("guardians", []):
+		guardians[str(guardian.get("playerId", ""))] = true
+	for id in caps.keys():
+		var player_id := str(id)
+		if guardians.has(player_id):
+			continue
+		var hp := -1
+		if player_id == _player_id:
+			hp = _hp
+		elif _actors.has(player_id):
+			hp = int((_actors[player_id] as Dictionary).get("hp", -1))
+		var shown := player_id
+		if shown.begins_with("dev-"):
+			shown = "Player-" + shown.substr(4, 4).to_upper()
+		elif shown.length() > 14:
+			shown = shown.substr(0, 14)
+		rows.append({"id": player_id, "name": shown, "hp": hp, "maxHp": int(caps.get(id, 100)), "local": player_id == _player_id})
+	return rows
 
 func _is_local_guardian(activity: Dictionary) -> bool:
 	for guardian in activity.get("guardians", []):
@@ -655,6 +793,9 @@ func _camera_focus_point() -> Vector2:
 	return _visual if _guardian_camera_focus.x < 0 else _guardian_camera_focus
 
 func _focus_guardian_camera(tile: Vector2) -> void:
+	if _rts_mode:
+		_view.focus_rts_tile(tile)
+		return
 	if _view.first_person:
 		return
 	var activity: Dictionary = _hud._activity_state
@@ -714,9 +855,9 @@ func _sync_guardian_selection() -> void:
 func _report_guardian_selection() -> void:
 	_sync_guardian_selection()
 	if _selected_guardian_monsters.is_empty():
-		_hud.set_status("未选中己方怪物；指令将作用于全部己方怪物。")
+		_hud.set_status(Locale.tr_key("status.no.allied.monsters.selected.the.command.wi.d2d12a"))
 	else:
-		_hud.set_status("已选中 %d 只己方怪物。" % _selected_guardian_monsters.size())
+		_hud.set_status(Locale.tr_key("status.of.your.own.monsters.have.been.selected.fb41e0") % _selected_guardian_monsters.size())
 
 func _monster_on_screen(monster: Dictionary) -> bool:
 	var camera := _view.get_node_or_null("TEMPORARY_CAMERA") as Camera3D
@@ -846,7 +987,7 @@ func _issue_guardian_order(kind: String, from_screen: Vector2, to_screen: Vector
 	var activity: Dictionary = _hud._activity_state
 	var ids := _selected_or_owned_monsters(activity)
 	if ids.is_empty():
-		_hud.set_status("当前没有可指挥的己方怪物。")
+		_hud.set_status(Locale.tr_key("status.there.are.currently.no.friendly.monsters.t.41f780"))
 		return
 	var start_tile: Vector2i = _view.tile_at(from_screen)
 	var end_tile: Vector2i = start_tile if to_screen.x < 0 else _view.tile_at(to_screen)
@@ -857,39 +998,39 @@ func _issue_guardian_order(kind: String, from_screen: Vector2, to_screen: Vector
 			payload["y"] = start_tile.y
 			payload["holdMs"] = 0
 			_send_type("activityMonsterWaypoint", payload)
-			_hud.set_status("已追加路线点。")
+			_hud.set_status(Locale.tr_key("status.waypoint.added.95b83b"))
 		"area":
 			payload["x"] = int((start_tile.x + end_tile.x) / 2)
 			payload["y"] = int((start_tile.y + end_tile.y) / 2)
 			payload["halfExtent"] = clampi(maxi(absi(start_tile.x - end_tile.x), absi(start_tile.y - end_tile.y)) / 2, 1, 10)
 			_send_type("activityMonsterAttackArea", payload)
-			_hud.set_status("已设置攻击区域。")
+			_hud.set_status(Locale.tr_key("status.attack.zone.has.been.set.da06df"))
 		"attackMove":
 			payload["order"] = "attackMove"
 			_send_type("activityMonsterCommand", payload)
-			_hud.set_status("攻击前进至 (%d, %d)。" % [end_tile.x, end_tile.y])
+			_hud.set_status(Locale.tr_key("status.attack.and.advance.to.ee07ab") % [end_tile.x, end_tile.y])
 		"attackPlayer":
 			payload["order"] = "attackPlayer"
 			payload["targetId"] = target_id
 			_send_type("activityMonsterCommand", payload)
-			_hud.set_status("已命令攻击该敌人。")
+			_hud.set_status(Locale.tr_key("status.an.order.has.been.given.to.attack.this.ene.1ccd67"))
 		"attackStructure":
 			payload["order"] = "attackStructure"
 			payload["structureId"] = structure_id
 			_send_type("activityMonsterCommand", payload)
-			_hud.set_status("已命令攻击该工事。")
+			_hud.set_status(Locale.tr_key("status.an.order.has.been.given.to.attack.this.for.f425fe"))
 		"stop":
 			payload["order"] = "stop"
 			_send_type("activityMonsterCommand", payload)
-			_hud.set_status("已停下。附近敌人会被追击。")
+			_hud.set_status(Locale.tr_key("status.stopped.nearby.enemies.will.be.pursued.2c91ab"))
 		"hold":
 			payload["order"] = "hold"
 			_send_type("activityMonsterCommand", payload)
-			_hud.set_status("原地坚守，只攻击贴身敌人。")
+			_hud.set_status(Locale.tr_key("status.stand.your.ground.and.only.attack.enemies.786bee"))
 		_:
 			payload["order"] = "move"
 			_send_type("activityMonsterCommand", payload)
-			_hud.set_status("已命令移动至 (%d, %d)。" % [end_tile.x, end_tile.y])
+			_hud.set_status(Locale.tr_key("status.ordered.to.move.to.6d7dcf") % [end_tile.x, end_tile.y])
 
 func _order_at_cursor(kind_screen: Vector2) -> void:
 	var tile: Vector2i = _view.tile_at(kind_screen)
@@ -901,16 +1042,16 @@ func _order_at_cursor(kind_screen: Vector2) -> void:
 		_issue_guardian_order("attackStructure", kind_screen, kind_screen, "", structure)
 	elif _click_hits_ship(tile):
 		_issue_guardian_order("move", kind_screen, kind_screen)
-		_hud.set_status("已命令攻击飞船。")
+		_hud.set_status(Locale.tr_key("status.an.attack.on.the.starship.has.been.ordered.ffa55a"))
 	else:
 		_issue_guardian_order("move", kind_screen, kind_screen)
 
 func _assign_control_group(index: int) -> void:
 	if _selected_guardian_monsters.is_empty():
-		_hud.set_status("先选中己方怪物，再按 Ctrl+数字编组。")
+		_hud.set_status(Locale.tr_key("status.first.select.your.own.monsters.then.press.410b2f"))
 		return
 	_control_groups[index] = _selected_guardian_monsters.duplicate()
-	_hud.set_status("编组 %d 已保存，共 %d 只。" % [index, _selected_guardian_monsters.size()])
+	_hud.set_status(Locale.tr_key("status.group.has.been.saved.with.a.total.of.items.5f0d7c") % [index, _selected_guardian_monsters.size()])
 
 func _recall_control_group(index: int) -> void:
 	var activity: Dictionary = _hud._activity_state
@@ -931,20 +1072,26 @@ func _recall_control_group(index: int) -> void:
 	_group_tap_index = index
 	_group_tap_ms = now
 
+## Guardian commands (select, order, A/S/H, groups, Space to re-centre) belong to
+## the released cursor. With the cursor locked the guardian is an ordinary player:
+## WASD, Space, LMB and RMB drive the body and the weapon (Leader 03 by default).
+func _guardian_commands_active(activity: Dictionary) -> bool:
+	return not activity.is_empty() and _is_local_guardian(activity) and not _world_pointer_is_captured()
+
 func _guardian_command_key(key: InputEventKey) -> bool:
 	var activity: Dictionary = _hud._activity_state
-	if activity.is_empty() or not _is_local_guardian(activity):
+	if not _guardian_commands_active(activity):
 		return false
 	if key.keycode == KEY_ESCAPE and _attack_move_armed:
 		_attack_move_armed = false
-		_hud.set_status("已取消攻击前进。")
+		_hud.set_status(Locale.tr_key("status.attack.advance.canceled.690057"))
 		return true
 	if key.keycode == KEY_A and not key.ctrl_pressed and not key.alt_pressed:
 		_attack_move_armed = not _attack_move_armed
 		if _attack_move_armed:
-			_hud.set_status("攻击前进：左键点地面或敌人。再按 A 取消。")
+			_hud.set_status(Locale.tr_key("status.attack.and.advance.left.click.on.the.groun.6c59df"))
 		else:
-			_hud.set_status("已取消攻击前进。")
+			_hud.set_status(Locale.tr_key("status.attack.advance.canceled.690057"))
 		return true
 	if key.keycode == KEY_S and not key.ctrl_pressed:
 		_attack_move_armed = false
@@ -964,16 +1111,366 @@ func _guardian_command_key(key: InputEventKey) -> bool:
 			return true
 	return false
 
+## --- RTS mode -------------------------------------------------------------
+## A Guardian in the top-down camera presses ` (backquote) to release the cursor
+## and command monsters the StarCraft way; ` again restores mouse-locked play.
+## The body stands still meanwhile. Camera switching (F5/F6) is untouched and
+## still needs the locked cursor, so it works once ` has been pressed again.
+##   LMB click / drag box: select (Shift add/toggle, Ctrl or double-click: same kind on screen)
+##   RMB: smart order (enemy / structure: attack, ground: move; Shift+RMB: queue a move)
+##   A / M / P then LMB: attack(-move) / move / patrol (Shift keeps the command armed; RMB or Esc cancels)
+##   S stop, H hold, F2 whole army, Ctrl+# set group, # select, ## centre, Shift+# add, Alt+# steal
+##   Camera: screen edge, arrow keys, middle-drag, minimap click; Space / Backspace centre on the body
+func _rts_allowed() -> bool:
+	return _view != null and _view._top_down_active() and _hp > 0 and not _inside and _is_local_guardian(_hud._activity_state)
+
+func _set_rts_mode(enabled: bool) -> void:
+	if enabled == _rts_mode:
+		return
+	if not enabled:
+		# Hand the aim cursor back at the spot the OS cursor was left at.
+		var resume := get_viewport().get_mouse_position()
+		_view.set_rts_mode(false)
+		_view._top_down_cursor = resume
+	_rts_mode = enabled
+	_rts_target = &""
+	_rts_box_start = Vector2.INF
+	_rts_middle_drag = false
+	_held_fire_weapon = ""
+	_attack_move_armed = false
+	# Releasing the cursor stops everything the body was doing at once.
+	_build_target = -1
+	_package_target = -1
+	_medic_trigger = false
+	_turret_trigger = false
+	_guardian_selection_start = Vector2(-1, -1)
+	_guardian_order_start = Vector2(-1, -1)
+	_rts_overlay.clear_all()
+	_rts_overlay.visible = enabled
+	if enabled:
+		var cursor: Vector2 = _view.reticle_position(get_viewport().get_visible_rect().size * 0.5)
+		_view.set_rts_mode(true)
+		Input.mouse_mode = Input.MOUSE_MODE_CONFINED
+		Input.warp_mouse(cursor)
+		_hud.set_status(Locale.tr_key("rts.status.on"))
+	else:
+		_hud.set_status(Locale.tr_key("rts.status.off"))
+	_rts_refresh_banner()
+
+func _rts_refresh_banner() -> void:
+	if _rts_overlay == null:
+		return
+	_rts_overlay.banner = "" if not _rts_mode else Locale.tr_key("rts.banner" if _rts_target == &"" else "rts.armed." + String(_rts_target))
+	_rts_overlay.queue_redraw()
+
+func _update_rts(delta: float, has_world_input: bool) -> void:
+	if not _rts_mode:
+		return
+	if not _rts_allowed():
+		_set_rts_mode(false)
+		return
+	if not has_world_input or _rts_middle_drag:
+		return
+	var size := get_viewport().get_visible_rect().size
+	var pointer := get_viewport().get_mouse_position()
+	var pan := Vector2.ZERO
+	var over_minimap := _activity_minimap != null and _activity_minimap.visible and _activity_minimap.get_global_rect().has_point(pointer)
+	if not over_minimap and Rect2(Vector2.ZERO, size).has_point(pointer):
+		if pointer.x <= RTS_EDGE:
+			pan.x -= 1.0
+		elif pointer.x >= size.x - RTS_EDGE:
+			pan.x += 1.0
+		if pointer.y <= RTS_EDGE:
+			pan.y -= 1.0
+		elif pointer.y >= size.y - RTS_EDGE:
+			pan.y += 1.0
+	if Input.is_physical_key_pressed(KEY_LEFT):
+		pan.x -= 1.0
+	if Input.is_physical_key_pressed(KEY_RIGHT):
+		pan.x += 1.0
+	if Input.is_physical_key_pressed(KEY_UP):
+		pan.y -= 1.0
+	if Input.is_physical_key_pressed(KEY_DOWN):
+		pan.y += 1.0
+	if pan != Vector2.ZERO:
+		_view.pan_rts(pan.normalized() * RTS_PAN_SPEED * delta)
+
+## Returns true when the event belongs to RTS mode (the caller marks it handled).
+func _handle_rts_input(event: InputEvent) -> bool:
+	if event is InputEventKey and event.pressed and not event.echo and (event.physical_keycode == KEY_QUOTELEFT or event.keycode == KEY_QUOTELEFT):
+		if _rts_mode:
+			_set_rts_mode(false)
+		elif _view == null or not _view._top_down_active():
+			_hud.set_status(Locale.tr_key("rts.status.need.top.down"))
+		elif not _rts_allowed():
+			_hud.set_status(Locale.tr_key("rts.status.need.guardian"))
+		else:
+			_set_rts_mode(true)
+		return true
+	if not _rts_mode:
+		return false
+	if event is InputEventMouseButton:
+		return _rts_mouse_button(event)
+	if event is InputEventMouseMotion:
+		if _rts_middle_drag:
+			_view.pan_rts(-event.relative)
+		if _rts_box_start.is_finite():
+			_rts_overlay.set_box(_rts_box_start, event.position)
+		return true
+	if event is InputEventKey:
+		return _rts_key(event)
+	return false
+
+func _rts_mouse_button(event: InputEventMouseButton) -> bool:
+	if event.button_index == MOUSE_BUTTON_MIDDLE:
+		_rts_middle_drag = event.pressed
+		return true
+	var over_minimap := _activity_minimap != null and _activity_minimap.visible and _activity_minimap.get_global_rect().has_point(event.position)
+	if over_minimap and not _rts_box_start.is_finite():
+		return false # The minimap's own click-to-focus.
+	match event.button_index:
+		MOUSE_BUTTON_RIGHT:
+			if not event.pressed:
+				return true
+			if _rts_target != &"":
+				_rts_target = &""
+				_rts_refresh_banner()
+			else:
+				_rts_smart_order(event.position, event.shift_pressed)
+		MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				if _rts_target != &"":
+					_rts_targeted_order(event.position, event.shift_pressed)
+					if not event.shift_pressed:
+						_rts_target = &""
+						_rts_refresh_banner()
+				else:
+					_rts_box_start = event.position
+					_rts_overlay.set_box(event.position, event.position)
+			elif _rts_box_start.is_finite():
+				var from := _rts_box_start
+				_rts_box_start = Vector2.INF
+				_rts_overlay.clear_box()
+				_rts_select(from, event.position, event.shift_pressed, event.ctrl_pressed)
+	return true
+
+func _rts_key(key: InputEventKey) -> bool:
+	if key.physical_keycode in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]:
+		return true # Held arrows pan in _update_rts.
+	if not key.pressed or key.echo:
+		return false
+	var plain := not key.ctrl_pressed and not key.alt_pressed and not key.meta_pressed
+	var code := key.physical_keycode if key.physical_keycode != KEY_NONE else key.keycode
+	if code == KEY_ESCAPE:
+		if _rts_target == &"":
+			return false # Pause menu, as usual.
+		_rts_target = &""
+		_rts_refresh_banner()
+		return true
+	if plain and code in [KEY_A, KEY_M, KEY_P]:
+		if _rts_selection().is_empty():
+			_hud.set_status(Locale.tr_key("rts.status.no.selection"))
+		else:
+			_rts_target = {KEY_A: &"attack", KEY_M: &"move", KEY_P: &"patrol"}[code]
+			_rts_refresh_banner()
+		return true
+	if plain and code == KEY_S:
+		_rts_order("stop", Vector2.INF, &"")
+		return true
+	if plain and code == KEY_H:
+		_rts_order("hold", Vector2.INF, &"")
+		return true
+	if code == KEY_F2:
+		_selected_guardian_monsters.clear()
+		for monster in _rts_owned():
+			_selected_guardian_monsters.append(int(monster.get("id", 0)))
+		_report_guardian_selection()
+		return true
+	if code == KEY_SPACE or code == KEY_BACKSPACE:
+		_view.focus_rts_tile(_visual)
+		return true
+	var group: int = _key_bindings.guardian_group_number(key)
+	if group > 0:
+		_rts_control_group(group, key)
+		return true
+	return false
+
+func _rts_control_group(index: int, key: InputEventKey) -> void:
+	if key.ctrl_pressed:
+		_assign_control_group(index)
+		return
+	if key.shift_pressed or key.alt_pressed:
+		if _selected_guardian_monsters.is_empty():
+			_hud.set_status(Locale.tr_key("status.first.select.your.own.monsters.then.press.410b2f"))
+			return
+		if key.alt_pressed:
+			# Steal: the selection leaves every other group and becomes this one.
+			for other in _control_groups.keys():
+				var kept: Array = (_control_groups[other] as Array).filter(func(id): return not _selected_guardian_monsters.has(int(id)))
+				_control_groups[other] = kept
+			_control_groups[index] = _selected_guardian_monsters.duplicate()
+		else:
+			var merged: Array = (_control_groups.get(index, []) as Array).duplicate()
+			for id in _selected_guardian_monsters:
+				if not merged.has(id):
+					merged.append(id)
+			_control_groups[index] = merged
+		_hud.set_status(Locale.tr_key("status.group.has.been.saved.with.a.total.of.items.5f0d7c") % [index, (_control_groups[index] as Array).size()])
+		return
+	if not (_control_groups.get(index, []) as Array).is_empty():
+		_recall_control_group(index)
+
+func _rts_owned() -> Array:
+	var owned := []
+	for monster in _hud._activity_state.get("monsters", []):
+		if str(monster.get("ownerId", "")) == _player_id and int(monster.get("hp", 0)) > 0:
+			owned.append(monster)
+	return owned
+
+## The selected monsters that are still alive and ours. Unlike the legacy
+## Guardian orders there is no fallback to the whole army: no selection, no order.
+func _rts_selection() -> Array:
+	var ids := []
+	for monster in _rts_owned():
+		var id := int(monster.get("id", 0))
+		if _selected_guardian_monsters.has(id):
+			ids.append(id)
+	return ids
+
+func _rts_screen_of(monster: Dictionary) -> Vector2:
+	var fallback := Vector3(float(monster.get("x", 0)) + 0.5, 0.5, float(monster.get("y", 0)) + 0.5)
+	return _view.world_to_screen(_view.monster_world(int(monster.get("id", -1)), fallback))
+
+func _rts_monster_at(screen: Vector2) -> Dictionary:
+	var best := {}
+	var best_distance := RTS_PICK_PIXELS
+	for monster in _rts_owned():
+		var at := _rts_screen_of(monster)
+		if at.is_finite() and at.distance_to(screen) < best_distance:
+			best_distance = at.distance_to(screen)
+			best = monster
+	return best
+
+func _rts_select(from: Vector2, to: Vector2, shift: bool, ctrl: bool) -> void:
+	if from.distance_to(to) >= 8.0:
+		var box := Rect2(from, Vector2.ZERO).expand(to).grow(4.0)
+		if not shift:
+			_selected_guardian_monsters.clear()
+		for monster in _rts_owned():
+			var id := int(monster.get("id", 0))
+			if box.has_point(_rts_screen_of(monster)) and not _selected_guardian_monsters.has(id):
+				_selected_guardian_monsters.append(id)
+		_report_guardian_selection()
+		return
+	var monster := _rts_monster_at(to)
+	if monster.is_empty():
+		_last_monster_click_id = -1
+		if not shift and not _selected_guardian_monsters.is_empty():
+			_selected_guardian_monsters.clear()
+			_sync_guardian_selection()
+		return
+	var id := int(monster.get("id", 0))
+	var now := Time.get_ticks_msec()
+	if ctrl or (id == _last_monster_click_id and now - _last_monster_click_ms <= 350):
+		var kind := str(monster.get("kind", ""))
+		var screen := get_viewport().get_visible_rect()
+		if not shift:
+			_selected_guardian_monsters.clear()
+		for other in _rts_owned():
+			var other_id := int(other.get("id", 0))
+			if str(other.get("kind", "")) == kind and screen.has_point(_rts_screen_of(other)) and not _selected_guardian_monsters.has(other_id):
+				_selected_guardian_monsters.append(other_id)
+	elif shift:
+		if _selected_guardian_monsters.has(id):
+			_selected_guardian_monsters.erase(id)
+		else:
+			_selected_guardian_monsters.append(id)
+	else:
+		_selected_guardian_monsters = [id] as Array[int]
+	_report_guardian_selection()
+	_last_monster_click_id = id
+	_last_monster_click_ms = now
+
+## Right click: attack what is under the cursor, otherwise move there and stop.
+func _rts_smart_order(screen: Vector2, shift: bool) -> void:
+	var tile: Vector2i = _view.tile_at(screen)
+	var enemy := _enemy_at(tile)
+	var structure := _structure_at(tile)
+	if enemy != "":
+		_rts_order("attackPlayer", screen, &"attack", {"targetId": enemy})
+	elif structure >= 0:
+		_rts_order("attackStructure", screen, &"attack", {"structureId": structure})
+	elif _click_hits_ship(tile):
+		_rts_order("move", screen, &"attack")
+	elif shift:
+		_rts_order("queueMove", screen, &"move")
+	else:
+		_rts_order("move", screen, &"move", {"idle": true})
+
+func _rts_targeted_order(screen: Vector2, shift: bool) -> void:
+	match _rts_target:
+		&"attack":
+			var tile: Vector2i = _view.tile_at(screen)
+			var enemy := _enemy_at(tile)
+			var structure := _structure_at(tile)
+			if enemy != "":
+				_rts_order("attackPlayer", screen, &"attack", {"targetId": enemy})
+			elif structure >= 0:
+				_rts_order("attackStructure", screen, &"attack", {"structureId": structure})
+			else:
+				_rts_order("attackMove", screen, &"attack")
+		&"move":
+			if shift:
+				_rts_order("queueMove", screen, &"move")
+			else:
+				_rts_order("move", screen, &"move", {"idle": true})
+		&"patrol":
+			_rts_order("patrol", screen, &"patrol")
+
+func _rts_order(order: String, screen: Vector2, marker: StringName, extra := {}) -> void:
+	var ids := _rts_selection()
+	if ids.is_empty():
+		_hud.set_status(Locale.tr_key("rts.status.no.selection"))
+		return
+	var tile := Vector2i(_visual.floor()) if not screen.is_finite() else _view.tile_at(screen)
+	var payload := {"monsterIds": ids, "x": tile.x, "y": tile.y, "order": order}
+	payload.merge(extra)
+	_send_type("activityMonsterCommand", payload)
+	if screen.is_finite() and marker != &"":
+		_rts_overlay.add_marker(_view.rts_ground_point(screen), marker)
+	match order:
+		"stop":
+			_hud.set_status(Locale.tr_key("status.stopped.nearby.enemies.will.be.pursued.2c91ab"))
+		"hold":
+			_hud.set_status(Locale.tr_key("status.stand.your.ground.and.only.attack.enemies.786bee"))
+		"attackPlayer":
+			_hud.set_status(Locale.tr_key("status.an.order.has.been.given.to.attack.this.ene.1ccd67"))
+		"attackStructure":
+			_hud.set_status(Locale.tr_key("status.an.order.has.been.given.to.attack.this.for.f425fe"))
+		"attackMove":
+			_hud.set_status(Locale.tr_key("status.attack.and.advance.to.ee07ab") % [tile.x, tile.y])
+		"queueMove":
+			_hud.set_status(Locale.tr_key("rts.status.queued") % [tile.x, tile.y])
+		"patrol":
+			_hud.set_status(Locale.tr_key("rts.status.patrol") % [tile.x, tile.y])
+		_:
+			_hud.set_status(Locale.tr_key("status.ordered.to.move.to.6d7dcf") % [tile.x, tile.y])
+
+
 func _select_building_blueprint(structure: String) -> void:
 	if not _has_engineer_build_mode():
 		return
 	_building_blueprint = structure
 	_building_quarter_turns = 0
 	_update_build_preview()
-	_hud.set_status("已选择%s蓝图：左键放置，%s 顺时针旋转 90°，B 切换吸附，右键退出。" % [structure, _reload_key])
+	_hud.set_status(Locale.tr_key("status.blueprint.selected.left.click.to.place.to.da5614") % [structure, _reload_key])
 
 func _has_engineer_build_mode() -> bool:
-	return _weapon == "activity_engineer_hammer"
+	return _weapon == BUILD_TOOL
+
+## The blueprint being placed: the chosen one, but only while the build tool is in hand.
+func _active_blueprint() -> String:
+	return _building_blueprint if _has_engineer_build_mode() else ""
 
 func _is_activity_primary_weapon() -> bool:
 	return _weapon in ["activity_engineer_laser", "activity_medic_smg", "activity_heavy_gatling", "activity_technician_grenade"]
@@ -1025,20 +1522,35 @@ func _aimed_activity_id(packages: bool) -> int:
 			best_id = id if packages or not bool(row.get("complete", false)) else -1
 	return best_id
 
-func _hammer_strike() -> void:
+## One pulse of the engineer's build tool: while the beam holds on an
+## unfinished blueprint it feeds it the same 20 supply per 0.85 s the hammer
+## strikes did. The tool never deals damage and never reports an attack.
+const BUILD_TOOL := "activity_engineer_builder"
+const BUILD_PULSE_MS := 850
+func _build_pulse() -> void:
 	if int(_hud._activity_state.get("supply", 0)) <= 0:
-		_hud.set_status("飞船补给不足，靠近补给箱并对准长按 %s 可拆包。" % _interact_key)
-		_hammer_target = -1
+		_hud.set_status(Locale.tr_key("status.the.starship.is.running.low.on.supplies.ap.f5ed79") % _interact_key)
+		_build_target = -1
 		return
-	_start_melee(_hammer_target)
+	var now := Time.get_ticks_msec()
+	if now < _next_melee_ms:
+		return
+	_next_melee_ms = now + BUILD_PULSE_MS
+	for row in _hud._activity_state.get("structures", []):
+		if int(row.id) == _build_target and int(row.hp) > 0 and not row.complete:
+			_activity_action("activityConstruct", {"structureId": _build_target, "amount": 20})
+			_view.pulse_build_beam()
+			_audio.play_build_pulse()
+			return
 
-func _start_melee(construction_id := -1) -> void:
+## The Leader's hammer: the overhead smash, struck against players, blocks
+## and structures alike.
+func _start_melee() -> void:
 	var now := Time.get_ticks_msec()
 	if now < _next_melee_ms:
 		return
 	var weapon := _weapon
-	var hammer := weapon == "activity_engineer_hammer"
-	_next_melee_ms = now + (850 if hammer else 500)
+	_next_melee_ms = now + 850
 	var connection := _link
 	var input_epoch := _world_input_epoch
 	_view.play_local_weapon_fire(weapon, _mouse_aim())
@@ -1046,40 +1558,32 @@ func _start_melee(construction_id := -1) -> void:
 	var previous := _view.melee_points()
 	while input_epoch == _world_input_epoch and is_instance_valid(connection) and _link == connection and _hp > 0 and not _inside and _weapon == weapon and _climb_direction == 0 and not _dog_suppressed and _mounted_gun.is_empty() and not _world_modal_open() and motion == _view._weapon_action and motion.is_valid():
 		var current := _view.melee_points()
-		var structure_hit := _view.melee_structure_contact(previous, current, hammer)
+		var structure_hit := _view.melee_structure_contact(previous, current, true)
 		if not structure_hit.is_empty():
-			var structure_id := int(structure_hit["structure_id"])
 			_present_melee_contact(weapon, structure_hit, structure_hit["body"], structure_hit["material"])
-			if hammer and construction_id in [-1, structure_id] and int(_hud._activity_state.get("supply",0)) > 0:
-				for row in _hud._activity_state.get("structures", []):
-					if int(row.id) == structure_id and int(row.hp) > 0 and not row.complete:
-						_activity_action("activityConstruct", {"structureId":structure_id,"amount":20})
-						break
 			return
-		if not hammer:
-			var aim := _mouse_aim()
-			var hit := _combat.melee(_visual,aim,_actors,_cells,_player_id,_melee_damage)
-			var actor: Node3D = _view._others.get(hit.get("target",""))
-			var cell: Node3D
-			if hit.has("cell"):
-				cell = _view._cells.get("%d,%d" % hit.cell)
-			var actor_contact := _view.melee_body_contact(actor, previous, current, 0.017)
-			var cell_contact := _view.melee_body_contact(cell, previous, current, 0.017)
-			if actor_contact.is_empty():
-				hit.erase("target")
-			if cell_contact.is_empty():
-				hit.erase("cell")
-			if hit.has("target") or hit.has("cell"):
-				if not _is_protected_hit_feedback(hit):
-					if hit.has("target"):
-						_present_melee_contact(weapon, actor_contact, actor, "actor")
-					else:
-						_present_melee_contact(weapon, cell_contact, cell, str(cell.get_meta("contact_material", "solid")))
-				_report_weapon_attack(aim,true,hit)
-				return
-		if motion.get_total_elapsed_time() >= (0.39 if hammer else 0.175):
-			if not hammer:
-				_report_weapon_attack(_mouse_aim(),true,{"aim":_mouse_aim(),"damage":0})
+		var aim := _mouse_aim()
+		var hit := _combat.melee(_visual,aim,_actors,_cells,_player_id,_melee_damage)
+		var actor: Node3D = _view._others.get(hit.get("target",""))
+		var cell: Node3D
+		if hit.has("cell"):
+			cell = _view._cells.get("%d,%d" % hit.cell)
+		var actor_contact := _view.melee_body_contact(actor, previous, current, 0.017)
+		var cell_contact := _view.melee_body_contact(cell, previous, current, 0.017)
+		if actor_contact.is_empty():
+			hit.erase("target")
+		if cell_contact.is_empty():
+			hit.erase("cell")
+		if hit.has("target") or hit.has("cell"):
+			if not _is_protected_hit_feedback(hit):
+				if hit.has("target"):
+					_present_melee_contact(weapon, actor_contact, actor, "actor")
+				else:
+					_present_melee_contact(weapon, cell_contact, cell, str(cell.get_meta("contact_material", "solid")))
+			_report_weapon_attack(aim,true,hit)
+			return
+		if motion.get_total_elapsed_time() >= 0.39:
+			_report_weapon_attack(_mouse_aim(),true,{"aim":_mouse_aim(),"damage":0})
 			return
 		previous = current
 		await get_tree().process_frame
@@ -1092,7 +1596,7 @@ func _present_melee_contact(weapon: String, contact: Dictionary, body: Node3D, m
 func _update_battle_indicators(enabled: bool, interact: bool) -> void:
 	_view.set_health_bars_suppressed(not enabled)
 	_hud.compass.set_enabled(enabled)
-	if not enabled:
+	if not enabled or _rts_mode:
 		_reticle.set_aim_state(false)
 		return
 	var mode := &"firearm"
@@ -1106,11 +1610,11 @@ func _update_battle_indicators(enabled: bool, interact: bool) -> void:
 				status = &"empty"
 		elif int(_mounted_gun.get("ammo", 0)) == 0:
 			status = &"empty"
-	elif interact or not _building_blueprint.is_empty():
+	elif interact or not _active_blueprint().is_empty():
 		mode = &"interact"
 	elif _weapon == "activity_medic_heal_pistol":
 		mode = &"support"
-	elif _weapon in ["knife", "activity_engineer_hammer"]:
+	elif _weapon == "hammer":
 		mode = &"melee"
 	elif FIRE_INTERVAL_MS.has(_weapon):
 		if not _firearm_block_reason().is_empty():
@@ -1128,67 +1632,67 @@ func _update_use_hint() -> bool:
 		_use_hint.clear_hint()
 		return false
 	if not _mounted_gun.is_empty():
-		var ammo := "%d 发" % int(_mounted_gun.ammo) if _mounted_gun.kind != "armorPiercingCannon" else "每发 10 补给"
+		var ammo := Locale.tr_key("status.pieces.24344b") % int(_mounted_gun.ammo) if _mounted_gun.kind != "armorPiercingCannon" else Locale.tr_key("status.10.supplies.per.shot.5cf03d")
 		if int(_mounted_gun.get("reloadingUntilMs", 0)) > int(_hud._activity_state.get("elapsedMs", 0)):
-			ammo = "换弹中"
-		_use_hint.show_hint("退出%s · %s" % [MOUNTED_GUNS[_mounted_gun.kind][0], ammo], _interact_key)
+			ammo = Locale.tr_key("status.reloading.6a8d4d")
+		_use_hint.show_hint(Locale.tr_key("status.exit.5915df") % [MOUNTED_GUNS[_mounted_gun.kind][0], ammo], _interact_key)
 		return false
 	if not _view.aimed_loot(_nearby_loot).is_empty():
-		_use_hint.show_hint("打开装备箱", _interact_key)
+		_use_hint.show_hint(Locale.tr_key("status.open.the.equipment.box.eace3c"), _interact_key)
 		return true
 	if _hud._activity_state.is_empty():
 		_use_hint.clear_hint()
 		return false
 	if _package_target >= 0:
-		_use_hint.show_hint("正在拆补给箱 · %.1f 秒" % (maxi(0, 5000 - (Time.get_ticks_msec() - _package_started)) / 1000.0), "长按 %s" % _interact_key)
+		_use_hint.show_hint(Locale.tr_key("status.dismantling.supply.crate.1f.sec.e698cc") % (maxi(0, 5000 - (Time.get_ticks_msec() - _package_started)) / 1000.0), Locale.tr_key("status.long.press.f61ea2") % _interact_key)
 		return true
 	if _aimed_activity_id(true) >= 0:
-		_use_hint.show_hint("拆补给箱 · 5 秒", "长按 %s" % _interact_key)
+		_use_hint.show_hint(Locale.tr_key("status.dismantle.supply.crate.5.sec.de047b"), Locale.tr_key("status.long.press.f61ea2") % _interact_key)
 		return true
 	var turret := _interaction_structure()
 	if not turret.is_empty() and turret.complete and MOUNTED_GUNS.has(turret.kind):
 		var operator_id: String = _hud._activity_state.get("turretOperators", {}).get(str(int(turret.id)), "")
 		if not operator_id.is_empty() and operator_id != _player_id:
-			_use_hint.show_hint("炮台有人操控", "", true)
+			_use_hint.show_hint(Locale.tr_key("status.the.turret.is.being.operated.by.someone.ef52fa"), "", true)
 			return false
-		_use_hint.show_hint("操控%s" % MOUNTED_GUNS[turret.kind][0], _interact_key)
+		_use_hint.show_hint(Locale.tr_key("status.control.8c88a2") % MOUNTED_GUNS[turret.kind][0], _interact_key)
 		return true
-	elif _weapon == "activity_engineer_hammer":
+	elif _weapon == BUILD_TOOL:
 		var target := _aimed_activity_id(false)
 		if target >= 0:
 			for row in _hud._activity_state.get("structures", []):
 				if int(row["id"]) == target:
 					var has_supply := int(_hud._activity_state.get("supply", 0)) > 0
 					if not has_supply:
-						_use_hint.show_hint("基地补给不足", "", true)
+						_use_hint.show_hint(Locale.tr_key("status.insufficient.base.supplies.a1d0ac"), "", true)
 						return false
-					_use_hint.show_hint("施工 · 已投入 %d 补给" % int(row.get("supplied", 0)), "长按左键")
+					_use_hint.show_hint(Locale.tr_key("status.construction.supplies.have.been.used.da8914") % int(row.get("supplied", 0)), Locale.tr_key("status.press.and.hold.the.left.button.4760db"))
 					return true
 	_use_hint.clear_hint()
 	return false
 
 func _tick_world_interactions() -> void:
-	if _hammer_target < 0 and _package_target < 0:
+	if _build_target < 0 and _package_target < 0:
 		return
 	if _hp <= 0 or _inside or _dog_suppressed or _climb_direction != 0 or not get_window().has_focus() or _link == null or _bag or _loot_panel.visible or _menu.visible or _hud.shop_panel.visible or _hud.activity_panel.visible or _hud.build_wheel.visible:
-		_hammer_target = -1
+		_build_target = -1
 		_package_target = -1
 		return
-	if _hammer_target >= 0:
-		if _weapon != "activity_engineer_hammer" or not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or _aimed_activity_id(false) != _hammer_target:
-			_hammer_target = -1
+	if _build_target >= 0:
+		if _weapon != BUILD_TOOL or not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or _aimed_activity_id(false) != _build_target:
+			_build_target = -1
 		elif Time.get_ticks_msec() >= _next_melee_ms:
-			_hammer_strike()
+			_build_pulse()
 	if _package_target >= 0:
 		if not _key_bindings.is_pressed(&"interact") or _aimed_activity_id(true) != _package_target:
 			_package_target = -1
-			_hud.set_status("拆包已取消")
+			_hud.set_status(Locale.tr_key("status.unpacking.canceled.1d7d39"))
 			return
 		var remaining := 5000 - (Time.get_ticks_msec() - _package_started)
 		if remaining <= 0:
 			_activity_action("activityClaimSupply", {"packageId": _package_target})
 			_package_target = -1
-			_hud.set_status("拆包完成，已请求入库")
+			_hud.set_status(Locale.tr_key("status.unpacking.completed.warehousing.requested.3041f9"))
 
 
 func _interaction_structure() -> Dictionary:
@@ -1315,7 +1819,7 @@ func _blueprint_target() -> Dictionary:
 
 func _update_build_preview() -> void:
 	var activity: Dictionary = _hud._activity_state
-	if _building_blueprint.is_empty() or activity.is_empty() or _hp <= 0:
+	if _active_blueprint().is_empty() or activity.is_empty() or _hp <= 0:
 		_displayed_placement = {}
 		_view.hide_build_preview()
 		return
@@ -1368,7 +1872,17 @@ func _update_selected_route_point(screen_point: Vector2 = Vector2(-1, -1), hold_
 		return
 	_guardian_route_edit["holdMs"] = hold_ms
 	_send_type("activityUpdateMonsterWaypoint", {"monsterId": monster_id, "waypointIndex": waypoint_index, "x": x, "y": y, "holdMs": hold_ms})
-	_hud.set_status("路线点已更新：停留 %.1f 秒。" % (float(hold_ms) / 1000.0))
+	_hud.set_status(Locale.tr_key("status.waypoint.updated.stop.for.1f.seconds.1323a3") % (float(hold_ms) / 1000.0))
+
+func _advance_footsteps(distance: float, running: bool) -> void:
+	if _jump_elapsed >= 0.0 or _climb_direction != 0 or distance <= 0.0 or distance > 2.0:
+		_stride_distance = 0.0
+		return
+	_stride_distance += distance
+	var stride := RUN_STRIDE if running else WALK_STRIDE
+	if _stride_distance >= stride:
+		_stride_distance = fmod(_stride_distance, stride)
+		_audio.play_footstep(running)
 
 func _move_player(step: Vector2, delta: float) -> void:
 	if _jump_elapsed >= 0.0:
@@ -1379,6 +1893,8 @@ func _move_player(step: Vector2, delta: float) -> void:
 			_jump_elapsed = -1.0
 			_next_input = 0
 			_view.play_local_pose("land")
+			_audio.play_land()
+			_stride_distance = 0.0
 		_move_on_ground(step, delta)
 		return
 	if _elevation > 0.0 or _climb_direction > 0:
@@ -1386,18 +1902,25 @@ func _move_player(step: Vector2, delta: float) -> void:
 			_vault_step = Vector2i.ZERO
 			_begin_climb(-1, _visual, 0.0, _climb_facing)
 	if _climb_direction != 0:
-		var duration := 0.55 if _climb_direction > 0 else 0.45
+		var rise := absf(_climb_target_height - _climb_origin_height)
+		# Mantles scale with the ledge and follow the climb take's own hip curve;
+		# drops step off the edge and then fall under gravity.
+		var duration := ViewScript.CharacterArt.climb_up_duration(rise) if _climb_direction > 0 else ViewScript.CharacterArt.drop_duration(rise)
 		if _walking_across:
 			duration = maxf(0.1, _climb_origin.distance_to(_climb_target) / LocalCollisionScript.SPEED)
 		_climb_elapsed += delta
 		var t := minf(_climb_elapsed / duration, 1.0)
-		var travel := smoothstep(0.20, 1.0, t) if _climb_direction > 0 else smoothstep(0.0, 0.8, t)
-		var height := smoothstep(0.0, 0.78, t) if _climb_direction > 0 else smoothstep(0.22, 1.0, t)
+		var travel := smoothstep(0.45, 1.0, t) if _climb_direction > 0 else smoothstep(0.0, 0.7, t)
+		var height := ViewScript.CharacterArt.climb_rise(t) if _climb_direction > 0 else 1.0 - ViewScript.CharacterArt.drop_remaining(t, rise)
 		_visual = _climb_origin.lerp(_climb_target, t if _walking_across else travel)
 		_elevation = lerpf(_climb_origin_height, _climb_target_height, t if _walking_across else height)
 		if t >= 1.0:
 			if _climb_target_height == 0.0:
 				_surface_tile = Vector2i(-1, -1)
+			if _climb_direction < 0 and not _walking_across and _vault_step == Vector2i.ZERO:
+				_view.play_local_pose("land")
+				_audio.play_land()
+				_stride_distance = 0.0
 			_climb_direction = 0
 			_walking_across = false
 			_next_input = 0
@@ -1415,13 +1938,13 @@ func _move_on_ground(step: Vector2, delta: float) -> void:
 	var activity_factor := _activity_ground_movement_factor(step, delta)
 	if activity_factor <= 0.0:
 		return
-	_visual = LocalCollisionScript.move(_visual, step, delta * _movement_scale * activity_factor, _terrain, _map_width, _map_height, _visible_cells(), _actors, _player_id, _inside, _shop, _shops, _view.obstacle_footprints)
+	_visual = LocalCollisionScript.move(_visual, step, delta * _movement_scale * _gait_speed * activity_factor, _terrain, _map_width, _map_height, _visible_cells(), _actors, _player_id, _inside, _shop, _shops, _view.obstacle_footprints, _view)
 
 func _activity_ground_movement_factor(step: Vector2, delta: float) -> float:
 	var activity: Dictionary = _hud._activity_state
 	if _inside or activity.is_empty() or step == Vector2.ZERO:
 		return 1.0
-	var target := _visual + step * (LocalCollisionScript.SPEED * _movement_scale * delta)
+	var target := _visual + step * (LocalCollisionScript.SPEED * _movement_scale * _gait_speed * delta)
 	var slowed := false
 	for structure in activity.get("structures", []):
 		if not bool(structure.get("complete", false)) or int(structure.get("hp", 0)) <= 0:
@@ -1472,7 +1995,7 @@ func _eject_or_lift_from_completed_structure(structure: Dictionary, view_id: Str
 		_reset_climb()
 		_surface_tile = player_tile
 		_begin_climb(1, _tile_center(player_tile), height, Vector2.ZERO)
-		_hud.set_status("建筑已完成：自动登上顶部。")
+		_hud.set_status(Locale.tr_key("status.building.completed.automatically.ascend.to.f09d81"))
 		return
 	# Tall constructions are not climbable. Move the player to the nearest
 	# adjacent tile so their next movement input is never trapped by the new wall.
@@ -1488,7 +2011,7 @@ func _eject_or_lift_from_completed_structure(structure: Dictionary, view_id: Str
 			_reset_climb()
 			_visual = candidate
 			_next_input = 0
-			_hud.set_status("建筑过高：已自动移到建筑旁。")
+			_hud.set_status(Locale.tr_key("status.building.too.high.automatically.moved.next.496f72"))
 			return
 
 func _move_on_surface(step: Vector2, delta: float) -> void:
@@ -1496,7 +2019,7 @@ func _move_on_surface(step: Vector2, delta: float) -> void:
 		return
 	var center := Vector2(_surface_tile) + Vector2(0.5, 0.5)
 	var edge := Vector2.ONE * SURFACE_EDGE
-	var target := _visual + step * (LocalCollisionScript.SPEED * _movement_scale * delta)
+	var target := _visual + step * (LocalCollisionScript.SPEED * _movement_scale * _gait_speed * delta)
 	var on_top := target.clamp(center - edge, center + edge)
 	if _climb_path_clear(on_top, [_surface_tile]):
 		_visual = on_top
@@ -1623,7 +2146,7 @@ func _cardinal(direction: Vector2) -> Vector2i:
 
 func _climb_path_clear(target: Vector2, surfaces: Array[Vector2i], origin := Vector2.INF) -> bool:
 	var start := _visual if origin == Vector2.INF else origin
-	return LocalCollisionScript.can_climb_between(start, target, surfaces, _terrain, Vector2i(_map_width, _map_height), _cells, _actors, _player_id, _shops, _view.obstacle_footprints)
+	return LocalCollisionScript.can_climb_between(start, target, surfaces, _terrain, Vector2i(_map_width, _map_height), _cells, _actors, _player_id, _shops, _view.obstacle_footprints, _view)
 
 func _begin_climb(direction: int, target: Vector2, height: float, facing: Vector2) -> void:
 	_climb_direction = direction
@@ -1660,6 +2183,9 @@ func _captured_mouse_motion(event: InputEventMouseMotion) -> Vector2:
 func _input(event: InputEvent) -> void:
 	if not _world_input_has_focus():
 		return
+	if _dev_flying() and not (event is InputEventKey and event.keycode in [KEY_F7, KEY_L, KEY_ESCAPE, KEY_F11, KEY_F3]):
+		# The fly camera reads its own input; the character takes none.
+		return
 	if event is InputEventKey:
 		_key_bindings.observe_key(event)
 	if _menu.consume_binding_input(event):
@@ -1668,6 +2194,12 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
 		_medic_trigger = false
 	if event is InputEventKey and event.pressed and not event.echo:
+		# F7, or L for keyboards whose F-row sends media keys without Fn.
+		if event.keycode in [KEY_F7, KEY_L] and _dev_fly != null and _world_ready and not _menu.visible:
+			_cancel_world_gestures()
+			_dev_fly.toggle()
+			get_viewport().set_input_as_handled()
+			return
 		if event.keycode == KEY_F11:
 			_cancel_world_gestures()
 			_hud.hide_build_wheel()
@@ -1709,8 +2241,13 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if _hud.build_wheel.visible:
+		var wheel_slot: int = _key_bindings.weapon_slot(event, _is_local_guardian(_hud._activity_state)) if event is InputEventKey and event.pressed and not event.echo and _hp > 0 else 0
 		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 			_hud.hide_build_wheel()
+		elif wheel_slot > 0:
+			# Switching weapons closes the wheel; the choice it showed is dropped.
+			_hud.hide_build_wheel()
+			_hud.bag.request_weapon_slot(wheel_slot)
 		else:
 			_handle_build_input(event)
 		get_viewport().set_input_as_handled()
@@ -1745,6 +2282,9 @@ func _input(event: InputEvent) -> void:
 			_hud.activity_panel.hide()
 			get_viewport().set_input_as_handled()
 		return
+	if _handle_rts_input(event):
+		get_viewport().set_input_as_handled()
+		return
 	if _world_pointer_waits_for_capture(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -1765,7 +2305,7 @@ func _input(event: InputEvent) -> void:
 			_turret_trigger = event.pressed
 		get_viewport().set_input_as_handled()
 		return
-	if _hp > 0 and not _inside and _shop_pose_sync_tick < 0 and _bound_action(event, &"interact") and event.pressed and not event.echo and not _nearby_loot.is_empty():
+	if _hp > 0 and not _inside and not _rts_mode and _shop_pose_sync_tick < 0 and _bound_action(event, &"interact") and event.pressed and not event.echo and not _nearby_loot.is_empty():
 		var target: String = _view.aimed_loot(_nearby_loot)
 		if not target.is_empty():
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -1784,7 +2324,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
-		_hammer_target = -1
+		_build_target = -1
 		_held_fire_weapon = ""
 	if _view != null and _view.first_person and event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var before := Vector2(_view.first_person_yaw, _view.first_person_pitch)
@@ -1805,10 +2345,17 @@ func _input(event: InputEvent) -> void:
 	if key.pressed and not key.echo and key.keycode == KEY_F5 and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_view.toggle_follow_view()
 		_deployment_shoulder = _view.third_person_view
+		_deployment_top_down = _view.top_down_view
+		get_viewport().set_input_as_handled()
+	if key.pressed and not key.echo and key.keycode == KEY_F6 and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		_view.toggle_top_down()
+		_deployment_top_down = _view.top_down_view
+		if not _view.top_down_view:
+			_deployment_shoulder = _view.third_person_view
 		get_viewport().set_input_as_handled()
 
 func _handle_build_input(event: InputEvent) -> bool:
-	if _inside or (_menu != null and _menu.visible):
+	if _inside or _rts_mode or (_menu != null and _menu.visible):
 		return false
 	if _link == null or _player_id == "" or _hp <= 0:
 		return false
@@ -1825,7 +2372,7 @@ func _handle_build_input(event: InputEvent) -> bool:
 		return true
 	if event is InputEventKey and event.keycode == KEY_B and event.pressed and not event.echo and not _building_blueprint.is_empty() and not _hud.build_wheel.visible:
 		_building_snap = not _building_snap
-		_hud.set_status(("吸附摆放 · 朝向对齐地图，%s 旋转" if _building_snap else "自由摆放 · 朝向跟随角色，%s 旋转") % _reload_key)
+		_hud.set_status((Locale.tr_key("status.snap.placement.align.with.the.map.rotate.21295c") if _building_snap else Locale.tr_key("status.free.placement.orientation.follows.the.cha.5410c4")) % _reload_key)
 		_update_build_preview()
 		get_viewport().set_input_as_handled()
 		return true
@@ -1845,7 +2392,7 @@ func _handle_build_input(event: InputEvent) -> bool:
 				_building_blueprint = ""
 				_displayed_placement = {}
 				_view.hide_build_preview()
-				_hud.set_status("已退出连续建造。")
+				_hud.set_status(Locale.tr_key("status.continuous.construction.has.been.canceled.f42d99"))
 		get_viewport().set_input_as_handled()
 		return true
 	if event is InputEventMouseMotion and _hud.build_wheel.visible:
@@ -1855,11 +2402,17 @@ func _handle_build_input(event: InputEvent) -> bool:
 	return false
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _dev_flying():
+		return
 	if not _world_ready or _world_sync_delayed or _shop_pose_sync_tick >= 0 or _world_modal_open() or not _world_input_has_focus() or _world_pointer_waits_for_capture(event):
 		return
 	if _inside and event is InputEventMouseButton:
 		return
 	if _link == null or _player_id == "":
+		return
+	# Released cursor (RTS control): _input already took the commands it wants.
+	# The body does nothing: no attack, jump, reload, interact or weapon swap.
+	if _rts_mode and _phase not in ["Selecting", "Countdown"]:
 		return
 	if _phase in ["Selecting", "Countdown"]:
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
@@ -1875,7 +2428,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_next_medic_channel_ms = Time.get_ticks_msec() + 250
 			get_viewport().set_input_as_handled()
 			return
-		if _hp > 0 and not order_activity.is_empty() and _is_local_guardian(order_activity) and not _has_engineer_build_mode():
+		if _hp > 0 and _guardian_commands_active(order_activity) and not _has_engineer_build_mode():
 			if event.pressed:
 				_attack_move_armed = false
 				_guardian_order_start = event.position
@@ -1894,13 +2447,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		var activity: Dictionary = _hud._activity_state
 		if event.pressed and _hp > 0 and not activity.is_empty():
-			if _weapon == "activity_engineer_hammer":
-				_hammer_target = _aimed_activity_id(false)
-				if _hammer_target >= 0:
-					_hammer_strike()
+			if _weapon == BUILD_TOOL:
+				_build_target = _aimed_activity_id(false)
+				if _build_target >= 0:
+					_build_pulse()
 					get_viewport().set_input_as_handled()
 					return
-			if not _building_blueprint.is_empty():
+			if not _active_blueprint().is_empty():
 				_activity_action("activityBlueprint", {"structure": _building_blueprint})
 				get_viewport().set_input_as_handled()
 				return
@@ -1910,12 +2463,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				return
 		# Guardians select with the left button even while holding a profession
 		# gun. A click that hits no monster still fires that gun.
-		if _hp > 0 and not activity.is_empty() and _is_local_guardian(activity) and not _has_engineer_build_mode():
+		if _hp > 0 and _guardian_commands_active(activity) and not _has_engineer_build_mode():
 			if event.pressed:
 				_guardian_selection_start = event.position
 				_guardian_route_edit = {} if _attack_move_armed else _route_point_at(event.position)
 				if not _guardian_route_edit.is_empty():
-					_hud.set_status("已选中路线点：拖动可移动，PageUp/PageDown 调整停留，Del 删除。")
+					_hud.set_status(Locale.tr_key("status.selected.waypoint.drag.to.move.pageup.page.50e0a3"))
 			else:
 				if _guardian_selection_start.x >= 0:
 					if _attack_move_armed:
@@ -1947,12 +2500,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if _hp <= 0:
 		return
-	var guardian := _is_local_guardian(_hud._activity_state)
+	var guardian := _guardian_commands_active(_hud._activity_state)
+	var guardian_role := _is_local_guardian(_hud._activity_state)
 	var slot: int = _key_bindings.weapon_slot(key, guardian)
 	if guardian and (key.physical_keycode == KEY_SPACE or key.keycode == KEY_SPACE):
 		_guardian_camera_focus = Vector2(-1, -1)
 		_view.follow_local_player()
-		_hud.set_status("已定位到角色。")
+		_hud.set_status(Locale.tr_key("status.positioned.to.the.character.26081b"))
 		get_viewport().set_input_as_handled()
 	elif not guardian and _bound_action(key, &"jump"):
 		_try_jump_or_climb(key.shift_pressed, key.ctrl_pressed)
@@ -1974,12 +2528,12 @@ func _unhandled_input(event: InputEvent) -> void:
 					return
 				_requested_mount = int(turret.id)
 				_held_fire_weapon = ""
-				_hammer_target = -1
+				_build_target = -1
 				_send_type("activityMountTurret", {"structureId": _requested_mount})
 				get_viewport().set_input_as_handled()
 				return
 			var ship := Vector2(float(activity.get("shipX", -1000)) + 0.5, float(activity.get("shipY", -1000)) + 0.5)
-			if _hud.toggle_activity_panel(_visual.distance_to(ship) <= 1.75, guardian):
+			if _hud.toggle_activity_panel(_visual.distance_to(ship) <= 1.75, guardian_role):
 				_first_match_guide.record(&"interact")
 				get_viewport().set_input_as_handled()
 				return
@@ -1999,17 +2553,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif key.keycode == KEY_V:
 		_guardian_camera_focus = Vector2(-1, -1)
 		_view.follow_local_player()
-		_hud.set_status("已返回跟随角色视角。")
+		_hud.set_status(Locale.tr_key("status.returned.to.the.character.s.point.of.view.908b8c"))
 	elif key.keycode == KEY_DELETE:
 		var activity: Dictionary = _hud._activity_state
 		if not activity.is_empty() and _is_local_guardian(activity):
 			if not _guardian_route_edit.is_empty():
 				_send_type("activityRemoveMonsterWaypoint", {"monsterId": int(_guardian_route_edit.get("monsterId", 0)), "waypointIndex": int(_guardian_route_edit.get("waypointIndex", -1))})
 				_guardian_route_edit = {}
-				_hud.set_status("已删除所选路线点。")
+				_hud.set_status(Locale.tr_key("status.the.selected.waypoint.has.been.deleted.fc2d14"))
 			else:
 				_send_type("activityClearMonsterOrders", {"monsterIds": _selected_or_owned_monsters(activity)})
-				_hud.set_status("已清除选中怪物的路线与攻击区域。")
+				_hud.set_status(Locale.tr_key("status.the.path.and.attack.area.of.the.selected.m.196c98"))
 	elif key.keycode == KEY_PAGEUP:
 		_update_selected_route_point(Vector2(-1, -1), 1_000)
 	elif key.keycode == KEY_PAGEDOWN:
@@ -2017,7 +2571,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _on_connect_requested(host: String, port_text: String, key: String, world_id: String) -> void:
 	if port_text == "" or world_id == "":
-		_hud.set_status("端口和世界不能为空。")
+		_hud.set_status(Locale.tr_key("status.port.and.world.cannot.be.empty.559ee7"))
 		return
 	if key == "":
 		key = _key
@@ -2039,8 +2593,8 @@ func _reset_recovery() -> void:
 
 func _connection_stage(title: String, detail: String) -> void:
 	if _recovery_attempt > 0:
-		detail += " · 第 %d/%d 次重试" % [_recovery_attempt, RECONNECT_BACKOFF.size()]
-	_hud.show_connection_state(title, detail, false, true, "取消重连" if _retrying else "返回大厅")
+		detail += Locale.tr_key("status.retry.time.s.b5bae7") % [_recovery_attempt, RECONNECT_BACKOFF.size()]
+	_hud.show_connection_state(title, detail, false, true, Locale.tr_key("status.cancel.reconnection.fe95f9") if _retrying else Locale.tr_key("settings.back.525f89"))
 
 func _begin(host: String, port: int, key: String, world_id: String, retrying := false) -> void:
 	if not retrying:
@@ -2054,6 +2608,7 @@ func _begin(host: String, port: int, key: String, world_id: String, retrying := 
 	_clear_world_presentation()
 	if not _resume_player_id.is_empty():
 		_deployment_shoulder = _resume_shoulder
+		_deployment_top_down = _resume_top_down
 	_host = host
 	_port = port
 	_key = key
@@ -2073,8 +2628,8 @@ func _begin(host: String, port: int, key: String, world_id: String, retrying := 
 	link.dev_camera.connect(_on_dev_camera)
 	link.world_sync_delayed.connect(_on_world_sync_delayed)
 	link.failed.connect(_on_failed)
-	_hud.set_status("正在连接 %s:%s，世界=%s" % [host, port, world_id])
-	_connection_stage("正在重连" if retrying else "正在连接", "等待服务器响应…")
+	_hud.set_status(Locale.tr_key("status.connecting.world.9c75bf") % [host, port, world_id])
+	_connection_stage(Locale.tr_key("status.reconnecting.981c7a") if retrying else Locale.tr_key("status.connecting.50d957"), Locale.tr_key("status.waiting.for.server.response.4366ec"))
 	var quick_play := _resume_player_id.is_empty() and OS.get_environment("PIXELGAME_CANONICAL_DEV_LAUNCH") == "1"
 	link.start(host, port, key, world_id, quick_play)
 
@@ -2094,8 +2649,8 @@ func _on_session(session: Dictionary) -> void:
 	if _player_id.is_empty():
 		_on_failed("missing_actor")
 		return
-	_hud.set_status("已连接 %s，正在加载地图" % _player_id)
-	_connection_stage("正在加载战场", "正在接收地图…")
+	_hud.set_status(Locale.tr_key("status.connected.to.loading.map.a9363e") % _player_id)
+	_connection_stage(Locale.tr_key("status.loading.battlefield.a0a35a"), Locale.tr_key("status.receiving.map.a681e7"))
 	if _spawn_sent:
 		return
 	if OS.get_environment("PIXELGAME_CANONICAL_DEV_LAUNCH") == "1":
@@ -2133,26 +2688,62 @@ func _on_session(session: Dictionary) -> void:
 			"tick": 0,
 			"eventSeq": 1,
 			"type": "attack",
-			"weaponId": "knife",
+			"weaponId": "hammer",
 		})
 
 func _on_map(map_data: Dictionary) -> void:
 	_map_width = int(map_data.get("width", 0))
 	_map_height = int(map_data.get("height", 0))
-	_terrain = str(map_data.get("tiles", ""))
+	var baked: Dictionary = map_data.get("world", {}) if typeof(map_data.get("world")) == TYPE_DICTIONARY else {}
+	if baked.is_empty():
+		_terrain = str(map_data.get("tiles", ""))
+	else:
+		# Baked large world (docs/37): the client reads its own copy of the files.
+		var problem := []
+		_terrain = BakedWorldTiles.open(str(baked.get("id", "")), str(baked.get("hash", "")), problem)
+		if _terrain == null:
+			_terrain = ""
+			_map_ready = false
+			_on_failed(str(problem[0]) if not problem.is_empty() else "bad_map")
+			return
 	_map_ready = _map_width > 0 and _map_height > 0 and _terrain.length() == _map_width * _map_height
 	if not _map_ready:
 		_on_failed("bad_map")
 		return
 	_hud.shop_panel.set_catalog(map_data.get("shopCatalog", []))
 	_view.show_map(_map_width, _map_height, _terrain)
+	_setup_dev_fly(not baked.is_empty())
 	_pan = Vector2(float(_map_width if _map_width > 0 else 16) * 0.5, float(_map_height if _map_height > 0 else 16) * 0.5)
 	# The default arena sits south of the shop footprint.
 	if str(map_data.get("mapId", "")) == "map_20260731_121503" and _map_width == 100 and _map_height == 100:
 		_pan = Vector2(50, 64)
+	if not baked.is_empty():
+		var spawn: Array = baked.get("spawn", [])
+		if spawn.size() == 2:
+			_pan = Vector2(float(spawn[0]) + 0.5, float(spawn[1]) + 0.5)
 	_view.place(ConfigScript.tile_to_world(_pan.x, _pan.y))
-	_hud.set_status("地图已加载，正在同步战场。")
-	_connection_stage("正在同步战场", "等待首个战场状态…")
+	_hud.set_status(Locale.tr_key("status.map.loaded.syncing.battlefield.6e4575"))
+	_connection_stage(Locale.tr_key("status.syncing.battlefield.8ed255"), Locale.tr_key("status.waiting.for.the.first.battlefield.status.80349b"))
+
+## Development-only free-fly camera, offered for the flat world opened from
+## Dev Tools. It never reaches the server and is absent from normal play.
+func _setup_dev_fly(flat_world: bool) -> void:
+	var wanted := flat_world and OS.get_environment("PIXELGAME_CANONICAL_DEV_LAUNCH") == "1"
+	if not wanted:
+		if _dev_fly != null:
+			_dev_fly.set_active(false)
+			_dev_fly.queue_free()
+			_dev_fly = null
+		return
+	if _dev_fly == null:
+		_dev_fly = DevFlyScript.new()
+		_dev_fly.name = "DevFlyCamera"
+		add_child(_dev_fly)
+	_dev_fly.view = _view
+	_dev_fly.terrain = _view.get("_flat_terrain")
+
+func _dev_flying() -> bool:
+	return _dev_fly != null and _dev_fly.active
 
 func _on_vision(vision: Dictionary) -> void:
 	if not _map_ready or _player_id.is_empty():
@@ -2203,7 +2794,12 @@ func _on_vision(vision: Dictionary) -> void:
 	_shops = vision.get("shops", [])
 	_phase = str(vision.get("viewerPhase", ""))
 	var activity_state = vision.get("activity", {})
-	if activity_state is Dictionary:
+	# A newer vision in the same network batch carries a fresher full activity
+	# snapshot (DevLink coalesces them); keep the applied one until it lands.
+	var activity_superseded := bool(vision.get("activitySuperseded", false))
+	if activity_superseded:
+		activity_state = _hud._activity_state
+	if activity_state is Dictionary and not activity_superseded:
 		for row in activity_state.get("structures", []):
 			if row.has("placement"):
 				var placement: Dictionary = row.placement
@@ -2214,11 +2810,12 @@ func _on_vision(vision: Dictionary) -> void:
 		_hud.show_activity_state(activity_state)
 		_view.show_activity(activity_state)
 		var ship_anchor: Node3D = _view.activity_ship_anchor() if activity_state.has_all(["shipX", "shipY"]) else null
-		_hud.compass.set_target(ship_anchor, "飞船", _view.marker, Vector3.UP * 5.0)
+		_hud.compass.set_target(ship_anchor, Locale.tr_key("status.spaceship.3deb18"), _view.marker, Vector3.UP * 5.0)
 		_sync_turret(activity_state)
 		_resolve_completed_activity_structures(activity_state)
-		_activity_minimap.show_state(Vector2i(_map_width, _map_height), activity_state, _visual, _camera_focus_point(), _is_local_guardian(activity_state))
-	var equipped_weapon := str(vision.get("viewerWeapon", "knife"))
+		_activity_minimap.show_state(Vector2i(_map_width, _map_height), activity_state, _visual, _camera_focus_point(), true, _is_local_guardian(activity_state))
+		_activity_minimap.set_heading(_view.facing_bearing() if _hud.top_down else _hud.compass.heading)
+	var equipped_weapon := str(vision.get("viewerWeapon", ""))
 	var mag := int(vision.get("viewerMag", 0))
 	_sync_fire_feedback(equipped_weapon, mag, int(vision.get("viewerSlot", 3)))
 	if equipped_weapon != _weapon:
@@ -2247,7 +2844,7 @@ func _on_vision(vision: Dictionary) -> void:
 	var airborne := _climb_direction != 0 or _jump_elapsed >= 0.0 or _elevation > 0.01
 	if next_hp <= 0 and _hp > 0 and airborne and _phase == "Alive":
 		next_hp = _hp
-		_hud.set_status("已忽略攀爬中的过期生命状态。")
+		_hud.set_status(Locale.tr_key("status.expired.life.status.during.climbing.has.be.b3bee3"))
 	# A delayed zero-HP snapshot while the room still says Alive is the former
 	# climb/reconnect regression. A real death changes viewerPhase to Selecting,
 	# so it must pass through for activity printing and normal respawn handling.
@@ -2255,7 +2852,7 @@ func _on_vision(vision: Dictionary) -> void:
 		_spawn_confirmed = true
 	elif _spawn_confirmed and _phase == "Alive":
 		next_hp = maxi(_hp, 1)
-		_hud.set_status("已忽略无死亡事件的过期生命状态。")
+		_hud.set_status(Locale.tr_key("status.expired.vital.status.with.no.death.event.h.0fed37"))
 	var downed := previous_phase == "Alive" and _last_hp > 0 and _phase == "Selecting" and next_hp <= 0
 	var alive := next_hp > 0
 	var redeployed := alive and _phase == "Alive" and _recovering_from_death
@@ -2269,7 +2866,7 @@ func _on_vision(vision: Dictionary) -> void:
 		_mark_rejected_deployment()
 	elif alive and previous_phase != "Alive":
 		_finish_deployment()
-	_view.set_first_person(alive, _deployment_shoulder)
+	_view.set_first_person(alive, _deployment_shoulder, _deployment_top_down)
 	var animate_swap := _world_ready and previous_phase == "Alive" and _phase == "Alive" and alive and not _inside and not previous_inside and _view.mounted_id < 0
 	_view.set_local_weapon(_weapon, animate_swap)
 	_client_pose = vision.has("viewerMoveScale")
@@ -2300,6 +2897,7 @@ func _on_vision(vision: Dictionary) -> void:
 	var others := {}
 	var running_by_actor := {}
 	var climbing := {}
+	var skins := {}
 	var aiming := {}
 	var fallen := {}
 	for id in vision.get("fallenActors", []):
@@ -2312,10 +2910,12 @@ func _on_vision(vision: Dictionary) -> void:
 			fallen[str(actor_id)] = true
 			continue
 		var point := _draw_point(float(other["x"]), float(other["y"]))
-		point.y = float(other.get("elevation", 0.0))
+		point.y += float(other.get("elevation", 0.0))
 		others[str(actor_id)] = point
 		running_by_actor[str(actor_id)] = other.get("running", false) if not str(actor_id).begins_with("bot-") else true
 		climbing[str(actor_id)] = int(other.get("climb", 0))
+		if other.has("skin"):
+			skins[str(actor_id)] = int(other["skin"])
 		if other.has("aim") and not str(actor_id).begins_with("bot-"):
 			aiming[str(actor_id)] = float(other["aim"])
 	var drop_points := {}
@@ -2343,9 +2943,9 @@ func _on_vision(vision: Dictionary) -> void:
 						break
 			_frame_showcase_on_entry = false
 			_view.frame_deployment(_local_draw_point(), showcase_direction)
-		_view.show_actors(others, _local_draw_point(), now, climbing, aiming, fallen, running_by_actor)
+		_view.show_actors(others, _local_draw_point(), now, climbing, aiming, fallen, running_by_actor, skins)
 	else:
-		_view.show_actors(others, ConfigScript.tile_to_world(_pan.x, _pan.y), now, climbing, aiming, fallen, running_by_actor)
+		_view.show_actors(others, ConfigScript.tile_to_world(_pan.x, _pan.y), now, climbing, aiming, fallen, running_by_actor, skins)
 	_authority = shown
 	if downed or redeployed:
 		if not _world_modal_open() and get_window().has_focus():
@@ -2369,10 +2969,13 @@ func _on_vision(vision: Dictionary) -> void:
 	_sync_reload_feedback()
 	if _hp <= 0 or _inside or _dog_suppressed or not (activity_state is Dictionary) or activity_state.is_empty():
 		_exit_turret(true)
-	_view.marker.visible = alive and _view.mounted_id < 0 and (not _view.first_person or _view.third_person_view)
+	# First person keeps the (head-trimmed) body: its arms hold the weapon and it
+	# casts the player's full shadow.  Hiding it here every snapshot used to
+	# undo the view's full-body first person in the running game.
+	_view.marker.visible = alive and _view.mounted_id < 0 and _view.local_body_shown()
 	_sync_health_bars(activity_state)
 	if _dog_suppressed:
-		_hud.set_status("你正被机器狗压制，无法移动、攻击或使用技能。")
+		_hud.set_status(Locale.tr_key("status.you.are.being.suppressed.by.the.robot.dog.5c6e59"))
 	elif _phase == "Countdown":
 		_view.set_local_player_motion(Vector2.ZERO)
 	_gold = int(vision.get("viewerGold", 0))
@@ -2388,10 +2991,11 @@ func _on_vision(vision: Dictionary) -> void:
 	var note := ""
 	if _errors.size() > 0:
 		note = _errors[_errors.size() - 1]
+	_skin_picker.visible = _phase == "Selecting" and _map_ready
 	if _phase == "Countdown":
-		_hud.set_status("即将出生，倒计时结束后可移动。")
+		_hud.set_status(Locale.tr_key("status.about.to.be.born.can.be.moved.after.the.co.b88b12"))
 	elif _phase == "Selecting" and _map_ready:
-		_hud.set_status("这个位置无法出生，请点击另一处空地。" if note == "invalid_spawn" else "点击地图空地选择出生点。")
+		_hud.set_status(Locale.tr_key("status.you.cannot.spawn.in.this.location.please.c.2ed453") if note == "invalid_spawn" else Locale.tr_key("status.tap.an.empty.spot.on.the.map.to.select.you.8cc241"))
 	else:
 		_hud.show_authority(_player_id, shown.x, shown.y, _tick, _hp, _gold, _satiety, _shop, _inside, _display_error(note), _phase, _weapon, _mag, _reserve)
 	var previous_inventory := _inventory
@@ -2415,6 +3019,7 @@ func _on_vision(vision: Dictionary) -> void:
 	_hud.show_pack(carried)
 	_hud.show_weapon_slots(int(_inventory["slot"]), _equipped_item("primary"), _equipped_item("secondary"))
 	_hud.show_player_phase(_phase, _hp, activity_state, _player_id)
+	_hud.show_squad(_squad_rows(activity_state, caps))
 	if _loot_panel.visible:
 		var id := _loot_panel.box_id
 		if _hp <= 0:
@@ -2430,9 +3035,14 @@ func _on_vision(vision: Dictionary) -> void:
 		_world_ready = true
 		_link.mark_world_ready()
 		_hud.clear_connection_state()
+		# Quick play spawns without the respawn panel, so the chosen character
+		# (Leader 03 by default) is announced here; the server arms it to match.
+		if OS.get_environment("PIXELGAME_CANONICAL_DEV_LAUNCH") == "1" and _skin_picker.selected != _sent_skin and _skin_picker.selected >= 0:
+			_sent_skin = _skin_picker.selected
+			_send_type("chooseSkin", {"skin": _sent_skin})
 		if _retrying:
 			var resumed := _player_id == _resume_player_id and _phase == "Alive" and _hp > 0
-			_hud.show_action_notice("已恢复原角色" if resumed else "已重新连接")
+			_hud.show_action_notice(Locale.tr_key("status.original.role.restored.5082aa") if resumed else Locale.tr_key("status.connection.restored.7d14e0"))
 		_reset_recovery()
 		_retrying = false
 	if _link != null:
@@ -2454,10 +3064,11 @@ func _sync_combat_conditions(actor: Dictionary, activity: Dictionary, position: 
 		int(actor.get("protectedUntil", 0)), can_signal_recovery, now)
 
 func _report_activity_fire_damage(activity_state: Dictionary, player_position: Vector2) -> void:
-	if activity_state.is_empty() or _player_id.is_empty() or _phase != "Alive":
+	# Guardians are immune to fire; the server would only reject the report.
+	if activity_state.is_empty() or _player_id.is_empty() or _phase != "Alive" or _is_local_guardian(activity_state):
 		return
 	var now := Time.get_ticks_msec()
-	var inside_fire := HitFeelScript.inside_fire_zone(activity_state, player_position)
+	var inside_fire :=HitFeelScript.inside_fire_zone(activity_state, player_position)
 	if inside_fire:
 		_fire_tail_until_ms = now + 2_000
 	if not inside_fire and now >= _fire_tail_until_ms:
@@ -2480,6 +3091,13 @@ func _sync_projectile_snapshot(vision: Dictionary) -> void:
 	# AOI projectiles are a delta. Owned shots are a separate full snapshot.
 	var owned: Array = vision.get("ownedShots", [])
 	_combat.sync_shots(owned)
+	if _fire_drill:
+		for shot in owned:
+			var shot_id := str(shot.get("id", ""))
+			if shot.has("clientLaunch") and not _drill_seen_shots.has(shot_id):
+				_drill_seen_shots[shot_id] = true
+				var launch: Array = shot.clientLaunch
+				print("FIRE_TRACE client launch t=%d x=%.3f z=%.3f" % [Time.get_ticks_msec(), float(launch[0]), float(launch[1])])
 	if bool(vision.get("full", false)):
 		_remote_shots.clear()
 	for shot in owned:
@@ -2493,7 +3111,14 @@ func _sync_projectile_snapshot(vision: Dictionary) -> void:
 		if _combat.owns(id):
 			_remote_shots.erase(id)
 			continue
-		_remote_shots[id] = ConfigScript.tile_to_world(float(shot.get("x", 0)), float(shot.get("y", 0))) + Vector3.UP * float(shot.get("elevation", 0.45))
+		var shot_x := float(shot.get("x", 0))
+		var shot_y := float(shot.get("y", 0))
+		# A client-launched shot's elevation is its world height (launch height
+		# plus climb); a server bullet without one flies 0.45 m over the ground.
+		if shot.has("elevation"):
+			_remote_shots[id] = Vector3(shot_x, float(shot.elevation), shot_y)
+		else:
+			_remote_shots[id] = ConfigScript.tile_to_world(shot_x, shot_y) + Vector3.UP * 0.45
 
 func _on_command_failed(code: String) -> void:
 	if code in ["turret_occupied", "turret_not_near", "turret_not_mounted", "turret_required"]:
@@ -2501,7 +3126,7 @@ func _on_command_failed(code: String) -> void:
 	if not _errors.has(code):
 		_errors.append(code)
 	var detail := _display_error(code)
-	_hud.set_status("服务器提示：%s" % detail)
+	_hud.set_status(Locale.tr_key("status.server.message.072888") % detail)
 	_hud.show_activity_action_error(code, detail)
 	if _loot_panel.resolve_failure(code):
 		_write_proof()
@@ -2535,67 +3160,67 @@ func _on_command_failed(code: String) -> void:
 func _display_error(code: String) -> String:
 	var labels := {
 		"": "",
-		"invalid_spawn": "该位置无法出生",
-		"spawn_not_allowed": "当前不能出生",
-		"spawn_blocked": "部署点已被占用，请重新选点",
-		"move_blocked": "此处无法移动",
+		"invalid_spawn": Locale.tr_key("status.cannot.spawn.at.this.location.2ff74e"),
+		"spawn_not_allowed": Locale.tr_key("status.cannot.be.born.at.this.time.742658"),
+		"spawn_blocked": Locale.tr_key("status.the.deployment.point.is.already.occupied.p.57644d"),
+		"move_blocked": Locale.tr_key("status.cannot.move.here.a98e17"),
 		"global_ceasefire": FIRE_CEASEFIRE_TEXT,
-		"attack_blocked": "此区域内不可攻击",
-		"immunity_zone": "免伤区内的命中无效",
+		"attack_blocked": Locale.tr_key("status.attacks.are.not.allowed.in.this.area.e675d3"),
+		"immunity_zone": Locale.tr_key("status.hits.within.the.damage.free.zone.are.inval.67d89c"),
 		"dog_suppressed": FIRE_SUPPRESSED_TEXT,
-		"monsters_not_active": "怪物尚未进入可操控阶段",
-		"monster_control_required": "请先选择要操控的怪物",
-		"guardian_required": "仅守护者可执行此操作",
-		"builder_required": "仅工程师可建造、施工、维修或拆除",
-		"engineer_required": "仅工程师可建造、施工、维修或拆除",
-		"technician_required": "仅技术员可操作防御工事",
-		"medic_required": "仅医生可使用治疗功能",
-		"profession_required": "请先选择职业",
-		"profession_cooldown": "职业更换仍在冷却中",
-		"construction_locked": "当前阶段不可建造",
-		"outside_build_area": "超出飞船建造区域",
-		"build_height_limit": "最多只能建造五层",
-		"structure_occupied": "该位置已有工事",
-		"unsupported_blueprint": "该蓝图不能放在这里",
-		"blueprint_locked": "该蓝图尚未解锁",
-		"insufficient_supply": "飞船补给不足",
-		"supply_store_too_full": "补给库空间不足，无法拆包",
-		"structure_destroyed": "该工事已被摧毁",
-		"structure_not_buildable": "该工事无法继续建造",
-		"repair_not_needed": "该工事无需修理",
-		"turret_occupied": "炮台正由其他玩家操控",
-		"turret_not_near": "请走近炮台",
-		"turret_not_mounted": "已离开炮台",
-		"turret_required": "请选择可操作的炮台",
-		"turret_target_out_of_range": "目标超出炮台射程",
-		"turret_cooldown": "炮台冷却中",
-		"turret_reloading": "炮台正在换弹",
-		"printer_locked": "当前不能使用打印机",
-		"printer_busy": "打印机忙碌中",
-		"printer_empty": "没有等待复活的玩家",
-		"healing_locked": "当前不能治疗",
-		"burst_heal_cooldown": "治疗技能冷却中",
-		"not_enough_gold": "金币不足",
-		"not_enough_materials": "材料不足",
-		"shop_not_still": "站定 3 秒后可引导进入商店",
-		"shop_full": "商店已满，请稍后再试",
-		"shop_not_alive": "当前无法进入商店",
-		"not_near_door": "请先靠近商店入口",
-		"not_in_shop": "交易未完成，请先进入商店",
-		"not_near_merchant": "交易未完成，请靠近对应柜台",
-		"need_weapon": "请先购买对应武器",
-		"craft_full": "该物品已达携带上限",
-		"unknown_item": "当前商品不可用",
-		"unknown_weapon": "当前武器不可用",
-		"unknown_armor": "当前护甲不可用",
-		"unknown_craft": "当前配方不可用",
-		"knife_not_sold": "该武器不在柜台销售",
-		"buy_failed": "交易未完成",
-		"loot_changed": "装备清单已变化，请重试",
-		"loot_unavailable": "装备箱已不可用",
-		"cannot_use": "当前无法使用该物品",
-		"bad_weapon_slot": "武器栏位无效",
-		"empty_weapon_slot": "该武器栏为空",
+		"monsters_not_active": Locale.tr_key("status.the.monster.has.not.yet.entered.the.contro.3c4a1c"),
+		"monster_control_required": Locale.tr_key("status.please.select.the.monster.you.want.to.cont.2ff36d"),
+		"guardian_required": Locale.tr_key("status.only.guardians.can.perform.this.action.6a8154"),
+		"builder_required": Locale.tr_key("status.only.engineers.can.build.construct.maintai.8dca24"),
+		"engineer_required": Locale.tr_key("status.only.engineers.can.build.construct.maintai.8dca24"),
+		"technician_required": Locale.tr_key("status.only.technicians.can.operate.fortification.5f0e27"),
+		"medic_required": Locale.tr_key("status.treatment.functions.are.for.physician.use.cd98a9"),
+		"profession_required": Locale.tr_key("activity.controls.please.select.a.profession.first.84ef2e"),
+		"profession_cooldown": Locale.tr_key("status.class.change.is.still.on.cooldown.6d0f2d"),
+		"construction_locked": Locale.tr_key("structures.cannot.be.built.at.this.stage.8beb48"),
+		"outside_build_area": Locale.tr_key("status.outside.the.starship.construction.area.8b8b94"),
+		"build_height_limit": Locale.tr_key("status.a.maximum.of.five.floors.can.be.built.822861"),
+		"structure_occupied": Locale.tr_key("status.there.is.already.a.fortification.at.this.l.7f7cff"),
+		"unsupported_blueprint": Locale.tr_key("status.the.blueprint.can.t.be.placed.here.06b156"),
+		"blueprint_locked": Locale.tr_key("status.this.blueprint.has.not.been.unlocked.yet.49555c"),
+		"insufficient_supply": Locale.tr_key("activity.controls.insufficient.starship.supplies.b14203"),
+		"supply_store_too_full": Locale.tr_key("status.insufficient.space.in.the.supply.depot.una.4518cb"),
+		"structure_destroyed": Locale.tr_key("status.the.fortification.has.been.destroyed.352359"),
+		"structure_not_buildable": Locale.tr_key("status.this.structure.cannot.continue.to.be.built.4415fa"),
+		"repair_not_needed": Locale.tr_key("status.this.fortification.does.not.need.to.be.rep.84f4ce"),
+		"turret_occupied": Locale.tr_key("status.the.turret.is.being.controlled.by.another.06e79c"),
+		"turret_not_near": Locale.tr_key("status.please.approach.the.turret.a524f5"),
+		"turret_not_mounted": Locale.tr_key("status.left.the.turret.befc10"),
+		"turret_required": Locale.tr_key("status.please.select.an.operable.turret.484979"),
+		"turret_target_out_of_range": Locale.tr_key("status.target.is.out.of.turret.range.0d2ef8"),
+		"turret_cooldown": Locale.tr_key("status.turret.cooling.down.32ed8a"),
+		"turret_reloading": Locale.tr_key("status.the.turret.is.reloading.f77c63"),
+		"printer_locked": Locale.tr_key("status.the.printer.cannot.be.used.at.this.time.30afbc"),
+		"printer_busy": Locale.tr_key("status.printer.busy.ff4e3c"),
+		"printer_empty": Locale.tr_key("status.no.players.waiting.to.respawn.6e105a"),
+		"healing_locked": Locale.tr_key("status.cannot.be.treated.at.this.time.04c43d"),
+		"burst_heal_cooldown": Locale.tr_key("status.healing.skill.is.on.cooldown.9b37f4"),
+		"not_enough_gold": Locale.tr_key("shop.gold.tidak.cukup.768ce2"),
+		"not_enough_materials": Locale.tr_key("shop.insufficient.material.8efcd4"),
+		"shop_not_still": Locale.tr_key("status.after.standing.still.for.3.seconds.you.can.95e6f0"),
+		"shop_full": Locale.tr_key("status.the.store.is.full.please.try.again.later.c432a7"),
+		"shop_not_alive": Locale.tr_key("status.unable.to.access.the.store.at.this.time.4d5b95"),
+		"not_near_door": Locale.tr_key("status.please.move.closer.to.the.store.entrance.f.4e889e"),
+		"not_in_shop": Locale.tr_key("status.transaction.not.completed.please.go.to.the.87bc28"),
+		"not_near_merchant": Locale.tr_key("status.transaction.incomplete.please.approach.the.0b4a7e"),
+		"need_weapon": Locale.tr_key("status.please.purchase.the.corresponding.weapon.f.03cc2c"),
+		"craft_full": Locale.tr_key("status.the.item.has.reached.the.carrying.limit.d75b35"),
+		"unknown_item": Locale.tr_key("status.the.current.item.is.unavailable.2dad9b"),
+		"unknown_weapon": Locale.tr_key("status.current.weapon.unavailable.648f92"),
+		"unknown_armor": Locale.tr_key("status.current.armor.is.unavailable.911e28"),
+		"unknown_craft": Locale.tr_key("status.current.recipe.is.unavailable.25d543"),
+		"knife_not_sold": Locale.tr_key("status.this.weapon.is.not.sold.over.the.counter.e6e2b6"),
+		"buy_failed": Locale.tr_key("shop.transaction.incomplete.13c1ce"),
+		"loot_changed": Locale.tr_key("status.the.equipment.list.has.changed.please.try.eac8bc"),
+		"loot_unavailable": Locale.tr_key("status.equipment.box.is.no.longer.available.9364e6"),
+		"cannot_use": Locale.tr_key("status.this.item.cannot.be.used.at.this.time.eea778"),
+		"bad_weapon_slot": Locale.tr_key("status.invalid.weapon.slot.cece93"),
+		"empty_weapon_slot": Locale.tr_key("status.the.weapon.slot.is.empty.695b61"),
 	}
 	return str(labels.get(code, code))
 
@@ -2604,6 +3229,7 @@ func _on_failed(code: String) -> void:
 	if was_ready:
 		_resume_player_id = _player_id
 		_resume_shoulder = _deployment_shoulder
+		_resume_top_down = _deployment_top_down
 	_recovery_timer.stop()
 	_world_ready = false
 	_map_ready = false
@@ -2612,14 +3238,14 @@ func _on_failed(code: String) -> void:
 		_link.close()
 	_clear_world_presentation()
 	_errors.append(code)
-	_hud.set_status("连接失败（%s）" % code)
+	_hud.set_status(Locale.tr_key("status.connection.failed.784d76") % code)
 	var detail := str({
-		"connect_failed": "服务器暂时无法连接。确认本地服务已启动后重试。",
-		"connection_lost": "与服务器的连接已中断。",
-		"connect_timeout": "服务器未在规定时间内响应。",
-		"world_timeout": "未能在规定时间内加载战场。",
-		"sync_timeout": "服务器暂时没有发送新的战场状态。",
-	}.get(code, "战场未能加载。请重试或返回大厅。"))
+		"connect_failed": Locale.tr_key("status.the.server.is.temporarily.unreachable.conf.d1149e"),
+		"connection_lost": Locale.tr_key("status.the.connection.to.the.server.has.been.inte.4ec2aa"),
+		"connect_timeout": Locale.tr_key("status.the.server.did.not.respond.within.the.spec.e7c68d"),
+		"world_timeout": Locale.tr_key("status.failed.to.load.the.battlefield.within.the.7e229e"),
+		"sync_timeout": Locale.tr_key("status.the.server.is.temporarily.not.sending.new.e16c13"),
+	}.get(code, Locale.tr_key("status.the.battlefield.failed.to.load.please.try.1eba31")))
 	_write_proof()
 	if OS.get_environment("PIXELGAME_PROOF") != "":
 		get_tree().quit(0)
@@ -2628,10 +3254,10 @@ func _on_failed(code: String) -> void:
 		var delay: float = RECONNECT_BACKOFF[_recovery_attempt]
 		_recovery_attempt += 1
 		_retrying = true
-		_hud.show_connection_state("连接已中断", "%.1f 秒后重试 · 第 %d/%d 次" % [delay, _recovery_attempt, RECONNECT_BACKOFF.size()], false, true, "取消重连")
+		_hud.show_connection_state(Locale.tr_key("status.connection.was.interrupted.a5a635"), Locale.tr_key("status.retry.in.1f.seconds.time.s.cfaaa2") % [delay, _recovery_attempt, RECONNECT_BACKOFF.size()], false, true, Locale.tr_key("status.cancel.reconnection.fe95f9"))
 		_recovery_timer.start(delay)
 		return
-	_hud.show_connection_state("未能恢复连接" if not _resume_player_id.is_empty() else "未能进入战场", detail, true, true)
+	_hud.show_connection_state(Locale.tr_key("status.failed.to.restore.connection.fc8526") if not _resume_player_id.is_empty() else Locale.tr_key("status.failed.to.enter.the.battlefield.6c53c4"), detail, true, true)
 	_audio.play_ui("ui_denied")
 
 func _clear_world_presentation() -> void:
@@ -2697,7 +3323,7 @@ func _clear_world_presentation() -> void:
 	_held_fire_weapon = ""
 	_unsettled_fire_feedback.clear()
 	_reload_weapon = ""
-	_hammer_target = -1
+	_build_target = -1
 	_package_target = -1
 	_building_blueprint = ""
 	_displayed_placement.clear()
@@ -2757,10 +3383,10 @@ func _request_reload() -> void:
 	if profile == Vector2.ZERO or _red_soldier_reloading() or (_reload_weapon == _weapon and now < _reload_deadline_ms):
 		return
 	if _mag >= int(profile.x):
-		_hud.show_action_notice("弹匣已满", &"reload", false, true)
+		_hud.show_action_notice(Locale.tr_key("status.magazine.is.full.311fed"), &"reload", false, true)
 		return
 	if _reserve <= 0:
-		_hud.show_action_notice("没有备用弹药", &"reload", true, true)
+		_hud.show_action_notice(Locale.tr_key("status.no.spare.ammunition.691925"), &"reload", true, true)
 		return
 	_reload_weapon = _weapon
 	_reload_mag = _mag
@@ -2768,7 +3394,7 @@ func _request_reload() -> void:
 	_reload_deadline_ms = now + int(profile.y * 1000.0) + 1_000
 	_view.play_local_pose("reload")
 	_audio.play_combat("reload_start")
-	_hud.show_reload_status("换弹中")
+	_hud.show_reload_status(Locale.tr_key("status.reloading.6a8d4d"))
 
 func _sync_reload_feedback() -> void:
 	if _reload_weapon.is_empty():
@@ -2779,10 +3405,10 @@ func _sync_reload_feedback() -> void:
 		_reload_weapon = ""
 		_first_match_guide.record(&"reload")
 		_audio.play_combat("reload_ready")
-		_hud.show_action_notice("换弹完成", &"reload", false, true)
+		_hud.show_action_notice(Locale.tr_key("status.reload.complete.13de8d"), &"reload", false, true)
 	elif Time.get_ticks_msec() >= _reload_deadline_ms:
 		_reload_weapon = ""
-		_hud.show_action_notice("换弹未完成", &"reload", true, true)
+		_hud.show_action_notice(Locale.tr_key("status.reloading.not.completed.c57000"), &"reload", true, true)
 	if _reload_weapon.is_empty():
 		_hud.show_reload_status("")
 
@@ -2792,7 +3418,7 @@ func _firearm_block_reason() -> String:
 	if _dog_suppressed:
 		return FIRE_SUPPRESSED_TEXT
 	if _hud.bag.pending_slot != 0:
-		return "正在切换武器"
+		return Locale.tr_key("status.switching.weapons.89cdc1")
 	return ""
 
 func _expire_fire_feedback(now: int) -> void:
@@ -2812,8 +3438,11 @@ func _sync_fire_feedback(weapon: String, mag: int, slot: int) -> void:
 func _send_attack() -> void:
 	if _inside or _climb_direction != 0 or _red_soldier_reloading():
 		return
+	# Empty hands and the build tool never attack.
+	if _weapon.is_empty() or _weapon == BUILD_TOOL:
+		return
 	var weapon_aim := _mouse_aim()
-	var melee := _weapon in ["knife", "activity_engineer_hammer"]
+	var melee := _weapon == "hammer"
 	if melee:
 		_start_melee()
 		return
@@ -2832,10 +3461,13 @@ func _present_firearm_trigger(weapon_aim: float, now: int) -> void:
 	if _mag > _unsettled_fire_feedback.size() and _unsettled_fire_feedback.size() < FIRE_FEEDBACK_LIMIT:
 		_unsettled_fire_feedback.append(now + FIRE_FEEDBACK_WINDOW_MS)
 		_view.play_local_weapon_fire(_weapon, weapon_aim)
+		if _fire_drill:
+			var muzzle := _view._weapon_muzzle.global_position if is_instance_valid(_view._weapon_muzzle) else Vector3.INF
+			print("FIRE_TRACE client visual t=%d weapon=%s mag=%d muzzle_x=%.3f muzzle_z=%.3f path=%s marker=%s" % [now, _weapon, _mag, muzzle.x, muzzle.z, _view._weapon_muzzle.get_path() if is_instance_valid(_view._weapon_muzzle) else "none", _view.marker.global_position])
 		_audio.play_firearm(_weapon)
 	elif _mag <= 0:
 		_audio.play_combat("dry")
-		_hud.show_action_notice("按 %s 换弹" % _reload_key if _reserve > 0 else "弹药耗尽", &"reload", true, true)
+		_hud.show_action_notice(Locale.tr_key("status.press.to.reload.d43299") % _reload_key if _reserve > 0 else Locale.tr_key("hud.out.of.ammo.00aa54"), &"reload", true, true)
 
 func _report_weapon_attack(weapon_aim: float, melee: bool, contact := {}) -> void:
 	# Keep the normal projectile path for every weapon. An activity primary also
@@ -2843,10 +3475,19 @@ func _report_weapon_attack(weapon_aim: float, melee: bool, contact := {}) -> voi
 	var aimed_monster := _aimed_activity_monster_id() if _is_activity_primary_weapon() else -1
 	if _client_pose:
 		var result := {"aim": weapon_aim, "damage": 0}
-		if _weapon == "knife":
+		if _weapon == "hammer":
 			result = contact
 		if _view.first_person and not melee:
 			result.merge(_view.shot_solution(), true)
+			# Client-Trusted: every pellet's direction is computed here around the barrel.
+			result["shots"] = _view.pellet_shots()
+			if not _drill_old_launch:
+				_anchor_sight_to_reported_pose(result)
+			# The server launches the bullet from its copy of our position plus
+			# this offset; refresh that copy first so a strafing player's shot
+			# does not leave from beside the gun.
+			if not _drill_old_launch:
+				_send_fresh_pose()
 		_send_type("clientAttack", result)
 		if aimed_monster >= 0:
 			_activity_action("activityProfessionAttack", {"monsterId": aimed_monster})
@@ -2861,6 +3502,46 @@ func _report_weapon_attack(weapon_aim: float, melee: bool, contact := {}) -> voi
 	})
 	if aimed_monster >= 0:
 		_activity_action("activityProfessionAttack", {"monsterId": aimed_monster})
+
+## Re-sends the latest pose with the current position, so the server places
+## the next shot from where the player actually is this frame.
+func _run_fire_drill() -> void:
+	if Engine.get_process_frames() % 60 == 0:
+		print("FIRE_TRACE client pos t=%d visual=%s move=%s scale=%.2f ready=%s pose=%s climb=%d" % [Time.get_ticks_msec(), _visual, _read_movement(), _movement_scale, _visual_ready, _client_pose, _climb_direction])
+		var cam := _view.get_viewport().get_camera_3d()
+		print("FIRE_TRACE client view fp=%s tp=%s marker=%s cam=%s muzzle=%s parent=%s" % [_view.first_person, _view.third_person_view, _view.marker.global_position, cam.global_position if cam else Vector3.ZERO, _view._weapon_muzzle.global_position if is_instance_valid(_view._weapon_muzzle) else Vector3.INF, _view._weapon_pivot.get_path() if is_instance_valid(_view._weapon_pivot) else "none"])
+	if _phase != "Alive" or _hp <= 0 or _weapon == "hammer" or _weapon.is_empty():
+		return
+	if _mag != _drill_last_mag:
+		print("FIRE_TRACE client server_mag t=%d weapon=%s mag=%d reserve=%d" % [Time.get_ticks_msec(), _weapon, _mag, _reserve])
+		_drill_last_mag = _mag
+	if _mag <= 0:
+		_held_fire_weapon = ""
+		if _reserve > 0 and _reload_weapon.is_empty():
+			_request_reload()
+		return
+	_held_fire_weapon = _weapon
+
+func _send_fresh_pose() -> void:
+	if _last_pose.is_empty() or not _client_pose:
+		return
+	var pose := _last_pose.duplicate()
+	pose["x"] = _visual.x
+	pose["y"] = _visual.y
+	pose["aim"] = _aim
+	pose["elevation"] = _elevation
+	_send_type("clientPose", pose)
+
+## The view measures the muzzle from the drawn (smoothed) body; the server adds
+## the offset to the position we report. Re-base it on that reported position.
+func _anchor_sight_to_reported_pose(result: Dictionary) -> void:
+	var sight: Variant = result.get("sight")
+	if not sight is Array or (sight as Array).size() != 4:
+		return
+	var drawn := _local_draw_point()
+	var reported := _draw_point(_visual.x, _visual.y)
+	sight[0] = float(sight[0]) + drawn.x - reported.x
+	sight[2] = float(sight[2]) + drawn.z - reported.z
 
 func _send_type(kind: String, extra: Dictionary) -> void:
 	var body := {
@@ -2891,10 +3572,10 @@ func _sync_shop_feedback(state: Dictionary, previous_inside: bool, previous_phas
 	var channel_active := int(state.get("channelMs", 0)) > 0
 	if _world_ready and _hp > 0 and _phase == "Alive" and previous_phase == "Alive":
 		if previous_inside != _inside:
-			_hud.show_action_notice("已进入商店" if _inside else "已返回战场", &"shop_travel", false, true)
+			_hud.show_action_notice(Locale.tr_key("status.entered.the.store.1508d7") if _inside else Locale.tr_key("status.returned.to.the.battlefield.a49ef4"), &"shop_travel", false, true)
 			_audio.play_ui("menu_confirm")
 		elif _shop_channel_active and not channel_active:
-			_hud.show_action_notice("进店引导已中断", &"shop_travel", false, true)
+			_hud.show_action_notice(Locale.tr_key("status.in.store.guidance.has.been.interrupted.3a6851"), &"shop_travel", false, true)
 	_shop_channel_active = channel_active
 
 func _on_loot_feedback(message: String, succeeded: bool) -> void:
@@ -2920,7 +3601,7 @@ func _activity_action(action: String, payload: Dictionary) -> void:
 		# can arrive after a turn but before the next rendered frame.
 		var target := _displayed_placement
 		if target.get("kind", "") != body.get("structure") or not target.get("valid", false):
-			_hud.set_status("此处无法放置：请检查支撑、高差和建造范围。")
+			_hud.set_status(Locale.tr_key("status.cannot.be.placed.here.please.check.the.sup.7a47bc"))
 			return
 		var origin: Vector2 = target.origin
 		body["x"] = floori(origin.x)
@@ -2934,7 +3615,7 @@ func _activity_action(action: String, payload: Dictionary) -> void:
 				body["targetId"] = str(actor_id)
 				break
 		if not body.has("targetId"):
-			_hud.set_status("没有可加入打印队列的死亡玩家。")
+			_hud.set_status(Locale.tr_key("status.there.are.no.dead.players.to.add.to.the.pr.0b8a51"))
 			return
 	elif action == "activityMedicHeal" or action == "activityMedicBurstHeal":
 		for actor_id in _actors.keys():
@@ -2944,7 +3625,7 @@ func _activity_action(action: String, payload: Dictionary) -> void:
 				body["targetId"] = str(actor_id)
 				break
 		if not body.has("targetId"):
-			_hud.set_status("没有可治疗的受伤队友。")
+			_hud.set_status(Locale.tr_key("status.there.are.no.injured.teammates.to.heal.01f00e"))
 			return
 	elif action == "activityProfessionAttack":
 		if not body.has("monsterId"):
@@ -2959,7 +3640,7 @@ func _activity_action(action: String, payload: Dictionary) -> void:
 					closest_distance = distance
 					closest = monster
 			if closest.is_empty():
-				_hud.set_status("当前没有可攻击的活动怪物。")
+				_hud.set_status(Locale.tr_key("status.there.are.currently.no.active.monsters.to.03923e"))
 				return
 			body["monsterId"] = int(closest.get("id", 0))
 	elif action == "activityMonsterCommand":
@@ -2973,7 +3654,7 @@ func _activity_action(action: String, payload: Dictionary) -> void:
 		var activity: Dictionary = _hud._activity_state
 		var ids := _selected_or_owned_monsters(activity)
 		if ids.is_empty():
-			_hud.set_status("当前没有可指挥的己方怪物。")
+			_hud.set_status(Locale.tr_key("status.there.are.currently.no.friendly.monsters.t.41f780"))
 			return
 		body["monsterIds"] = ids
 		if action != "activityClearMonsterOrders":
@@ -3000,7 +3681,7 @@ func _activity_action(action: String, payload: Dictionary) -> void:
 				selected_distance = distance
 				selected_monster = monster
 		if not body.has("structureId") or selected_monster.is_empty():
-			_hud.set_status("没有可操作的已完工炮台或怪物。")
+			_hud.set_status(Locale.tr_key("status.there.are.no.operational.completed.turrets.3a9a41"))
 			return
 		body["monsterId"] = int(selected_monster.get("id", 0))
 	elif action == "activityDogPounce":
@@ -3014,7 +3695,7 @@ func _activity_action(action: String, payload: Dictionary) -> void:
 				body["targetId"] = str(actor_id)
 				break
 		if not body.has("monsterId") or not body.has("targetId"):
-			_hud.set_status("没有可扑倒的目标或机器狗。")
+			_hud.set_status(Locale.tr_key("status.there.are.no.targets.or.robotic.dogs.to.ta.bc3ba6"))
 			return
 	elif action == "activityFlyingFire":
 		var activity: Dictionary = _hud._activity_state
@@ -3023,7 +3704,7 @@ func _activity_action(action: String, payload: Dictionary) -> void:
 				body["monsterId"] = int(monster.get("id", 0))
 				break
 		if not body.has("monsterId"):
-			_hud.set_status("当前没有可释放火焰的己方飞行怪。")
+			_hud.set_status(Locale.tr_key("status.there.are.currently.no.allied.flying.monst.720926"))
 			return
 		var fire_tile: Vector2i = _view.tile_at(get_viewport().get_mouse_position())
 		body["x"] = fire_tile.x
@@ -3042,7 +3723,7 @@ func _activity_action(action: String, payload: Dictionary) -> void:
 		# ring; normal trusted-client hit feedback supplies its measured range.
 		body["distanceMilli"] = 1000
 		if not body.has("monsterId") or not body.has("targetId"):
-			_hud.set_status("没有可踩踏的目标或重装怪。")
+			_hud.set_status(Locale.tr_key("status.there.are.no.targets.to.stomp.on.or.monste.949585"))
 			return
 	elif action == "activityMonsterDamageShip":
 		var activity: Dictionary = _hud._activity_state
@@ -3052,7 +3733,7 @@ func _activity_action(action: String, payload: Dictionary) -> void:
 				body["amount"] = 100
 				break
 		if not body.has("monsterId"):
-			_hud.set_status("当前没有可攻击飞船的己方怪物。")
+			_hud.set_status(Locale.tr_key("status.there.are.currently.no.allied.monsters.tha.c28360"))
 			return
 	_send_type(action, body)
 

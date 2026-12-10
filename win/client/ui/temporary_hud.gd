@@ -13,16 +13,19 @@ signal activity_cue_requested(cue: String)
 
 const ShopPanelScript = preload("res://ui/shop_panel.gd")
 const PlayerHudScript := preload("res://ui/player_hud.gd")
+const PortraitPicker := preload("res://ui/respawn_character_picker.gd")
 const ActivityStatusScript := preload("res://ui/activity_status.gd")
 const ActivityControlsScript := preload("res://ui/activity_controls.gd")
 const DeploymentStatusScript := preload("res://ui/deployment_status.gd")
 const ActionNoticeQueue := preload("res://ui/action_notice_queue.gd")
+const SquadPanelScript := preload("res://ui/squad_panel.gd")
+const BlockUI := preload("res://ui/block_ui.gd")
 const NOTICE_TEXT := Color("#f2f7ff")
 const NOTICE_MUTED := Color("#b3c5d5")
 const NOTICE_ACCENT := Color("#63ead2")
 const NOTICE_WARNING := Color("#ffce78")
-const NOTICE_SURFACE := Color("#0b1524db")
-const NOTICE_EDGE := Color("#436172")
+const NOTICE_SURFACE := Color("#161b3dea")
+const NOTICE_EDGE := Color("#3a4488")
 const NOTICE_PADDING_X := 12.0
 const NOTICE_PADDING_Y := 7.0
 const NOTICE_GAP := 7.0
@@ -48,6 +51,7 @@ var build_wheel := preload("res://ui/build_wheel.gd").new()
 var _player_status := PlayerHudScript.new()
 var _activity_status := ActivityStatusScript.new()
 var _deployment_status := DeploymentStatusScript.new()
+var _squad := SquadPanelScript.new()
 var _diagnostics: Control
 var _action_notice: Label
 var _secondary_action_notice: Label
@@ -60,22 +64,37 @@ var _connection_retry: Button
 var _connection_return: Button
 var _movement_keys := "W A S D"
 var _interact_key := "F"
+## Top-down HUD preset (F6 view): compact screen-aligned minimap and no
+## heading strip; the objective pointer stays. Set by main every frame.
+var top_down := false
+
+func set_top_down(enabled: bool) -> void:
+	if top_down == enabled:
+		return
+	top_down = enabled
+	compass.set_top_down(enabled)
+	var minimap := get_node_or_null("ACTIVITY_MINIMAP")
+	if minimap != null:
+		minimap.set("screen_flip", enabled)
+		(minimap as Control).queue_redraw()
 
 func build() -> void:
 	name = "TEMPORARY_HUD"
 	# Fit against the final world hints and compass target for this frame.
 	process_priority = 20
-	_notice_font.font_names = PackedStringArray(["Microsoft YaHei UI", "Noto Sans SC", "Microsoft YaHei"])
+	_notice_font.font_names = PackedStringArray(["Segoe UI", "Yu Gothic UI", "Meiryo UI", "Microsoft YaHei UI", "Noto Sans CJK JP"])
+	_notice_font.font_weight = 600
 	add_child(compass)
 	add_child(_player_status)
 	_build_diagnostics()
 	_build_player_notices()
 	add_child(_deployment_status)
 	banner = Label.new()
-	banner.text = "开发版 · 自动进入地图中央，默认工程兵。WASD 行走，按住 Shift 奔跑，左 Alt 自由观察，鼠标瞄准，左键攻击，工兵锤右键建造轮盘；空格跳跃/攀爬，R 换弹，1/2/3 武器栏，Tab 背包，F 交互，P 商店，Esc 菜单"
+	banner.text = Locale.tr_key("hud.development.version.automatically.enters.t.87c7f2")
 	banner.position = Vector2(16, 141)
 	_diagnostics.add_child(banner)
 	add_child(_activity_status)
+	add_child(_squad)
 	_activity_status.cue_requested.connect(func(cue: String) -> void: activity_cue_requested.emit(cue))
 	activity_panel.hide()
 	add_child(activity_panel)
@@ -89,7 +108,7 @@ func build() -> void:
 	build_wheel.hide()
 	add_child(build_wheel)
 	readout = Label.new()
-	readout.text = "未连接"
+	readout.text = Locale.tr_key("hud.not.connected.f2f3e9")
 	readout.position = Vector2(16, 51)
 	_diagnostics.add_child(readout)
 	equipment_readout = Label.new()
@@ -99,10 +118,10 @@ func build() -> void:
 	host_box = _field("127.0.0.1", Vector2(16, 96))
 	port_box = _field("17660", Vector2(180, 96))
 	key_box = _field("slice-alpha", Vector2(300, 96))
-	key_box.placeholder_text = "访客"
+	key_box.placeholder_text = Locale.tr_key("hud.visitors.2f7ccc")
 	world_box = _field("map_20260731_121503", Vector2(460, 96))
 	var connect := Button.new()
-	connect.text = "连接"
+	connect.text = Locale.tr_key("hud.connect.7328de")
 	# These are mouse-only development controls. Keeping keyboard focus here
 	# makes Space (the jump key) activate a connection action mid-match.
 	connect.focus_mode = Control.FOCUS_NONE
@@ -110,7 +129,7 @@ func build() -> void:
 	connect.pressed.connect(_emit_connect)
 	_diagnostics.add_child(connect)
 	var again := Button.new()
-	again.text = "重新连接"
+	again.text = Locale.tr_key("hud.reconnect.bac95e")
 	again.focus_mode = Control.FOCUS_NONE
 	again.position = Vector2(820, 96)
 	again.pressed.connect(func() -> void: reconnect_requested.emit())
@@ -156,14 +175,20 @@ func _notice_label(node_name: String, pixels: int, tint: Color) -> Label:
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.add_theme_font_override("font", _notice_font)
+	label.add_theme_constant_override("outline_size", 3)
+	label.add_theme_color_override("font_outline_color", Color(BlockUI.INK, 0.8))
 	label.add_theme_color_override("font_color", tint)
 	label.add_theme_constant_override("line_spacing", 2)
 	label.add_theme_font_size_override("font_size", pixels)
 	var box := StyleBoxFlat.new()
 	box.bg_color = NOTICE_SURFACE
 	box.border_color = NOTICE_EDGE
-	box.set_border_width_all(1)
-	box.set_corner_radius_all(3)
+	box.set_border_width_all(2)
+	box.border_width_bottom = 4
+	box.set_corner_radius_all(2)
+	box.shadow_color = Color(0, 0, 0, 0.35)
+	box.shadow_size = 1
+	box.shadow_offset = Vector2(2, 3)
 	box.content_margin_left = NOTICE_PADDING_X
 	box.content_margin_right = NOTICE_PADDING_X
 	box.content_margin_top = NOTICE_PADDING_Y
@@ -187,10 +212,14 @@ func _build_connection_layer() -> void:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size.x = 420
 	var shell := StyleBoxFlat.new()
-	shell.bg_color = Color("#101a2b")
+	shell.bg_color = Color("#161b3d")
 	shell.border_color = NOTICE_ACCENT
-	shell.set_border_width_all(1)
-	shell.border_width_top = 3
+	shell.set_border_width_all(2)
+	shell.border_width_top = 4
+	shell.border_width_bottom = 6
+	shell.shadow_color = Color(0, 0, 0, 0.45)
+	shell.shadow_size = 2
+	shell.shadow_offset = Vector2(4, 6)
 	shell.content_margin_left = 26
 	shell.content_margin_right = 26
 	shell.content_margin_top = 22
@@ -211,9 +240,9 @@ func _build_connection_layer() -> void:
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 10)
 	content.add_child(actions)
-	_connection_retry = _connection_button(actions, "重新连接")
+	_connection_retry = _connection_button(actions, Locale.tr_key("hud.reconnect.bac95e"))
 	_connection_retry.pressed.connect(func() -> void: reconnect_requested.emit())
-	_connection_return = _connection_button(actions, "返回大厅")
+	_connection_return = _connection_button(actions, Locale.tr_key("settings.back.525f89"))
 	_connection_return.pressed.connect(func() -> void: leave_requested.emit())
 	_connection_layer.hide()
 
@@ -295,7 +324,7 @@ func _notice_blockers(screen: Vector2) -> Array[Rect2]:
 	var blockers: Array[Rect2] = []
 	# Leave room at the center for the aim and its directional/interaction cues.
 	blockers.append(Rect2(screen.x * 0.35, screen.y * 0.43, screen.x * 0.30, screen.y * 0.14))
-	for node: Control in [_activity_status._stage_card, _activity_status._banner,
+	for node: Control in [_activity_status._stage_card, _activity_status._banner, _squad,
 		activity_panel, get_node_or_null("NETWORK_SYNC_STATUS") as Control,
 		get_node_or_null("FIRST_MATCH_GUIDE") as Control, get_node_or_null("WORLD_ACTION_HINT") as Control]:
 		if is_instance_valid(node) and node.is_visible_in_tree():
@@ -318,8 +347,7 @@ func _notice_blockers(screen: Vector2) -> Array[Rect2]:
 				blockers.append(Rect2(margin, dock.position.y - reserved, 263.0 * zoom, reserved).grow(NOTICE_GAP))
 		var role := PlayerHudScript.role_lines(_player_status._weapon)
 		if not role.is_empty():
-			var card_y := 252.0 if _player_status._minimap_reserved else 120.0 * zoom
-			blockers.append(Rect2(screen.x - (PlayerHudScript.DOCK_MARGIN + 220.0) * zoom, card_y, 210.0 * zoom, 78.0 * zoom).grow(NOTICE_GAP))
+			blockers.append(PlayerHudScript.role_card_rect(screen, _player_status._minimap_reserved, _player_status._minimap_compact).grow(NOTICE_GAP))
 	return blockers
 
 func _notice_size(label: Label, max_width: float) -> Vector2:
@@ -393,6 +421,9 @@ func show_player_phase(phase: String, hp: int = 0, activity: Dictionary = {}, pl
 	activity_panel.set_context(player_id, _activity_primary, _activity_weapon)
 	var alive := phase == "Alive" and hp > 0
 	_player_status.visible = alive
+	_player_status.set_player_name(player_id)
+	if not alive:
+		_squad.hide()
 	if not alive:
 		activity_panel.hide()
 	elif _activity_role_prompt_pending:
@@ -430,7 +461,9 @@ func show_reload_status(text: String) -> void:
 func show_pending_weapon(slot: int) -> void:
 	_player_status.show_pending_weapon(slot)
 
-func show_connection_state(title: String, detail: String = "", can_retry := false, can_return := false, return_title := "返回大厅") -> void:
+func show_connection_state(title: String, detail: String = "", can_retry := false, can_return := false, return_title := "") -> void:
+	if return_title.is_empty():
+		return_title = Locale.tr_key("settings.back.525f89")
 	var had_actions := _connection_retry.visible or _connection_return.visible
 	var move_focus := not _connection_layer.visible or not had_actions or (_connection_retry.has_focus() and not can_retry) or (_connection_return.has_focus() and not can_return)
 	_connection_title.text = title
@@ -460,7 +493,7 @@ func set_binding_labels(movement: String, interaction: String, reload: String, i
 	bag.set_inventory_key(inventory)
 	shop_panel.set_interact_key(interaction)
 	activity_panel.set_interact_key(interaction)
-	banner.text = "开发版 · %s 移动 · %s 奔跑 · %s 跳跃／攀爬 · 左 Alt 自由观察 · %s 换弹／旋转 · %s 武器栏 · %s 背包 · %s 交互 · P 商店 · Esc 菜单" % [
+	banner.text = Locale.tr_key("hud.development.version.move.run.jump.climb.le.f57be7") % [
 		movement, sprint, jump, reload, " / ".join(slots), inventory, interaction,
 	]
 
@@ -471,6 +504,7 @@ func clear_player_state() -> void:
 	_deployment_status.reset()
 	_player_status.clear()
 	_player_status.hide()
+	_squad.clear()
 	_action_notices.reset()
 	_refresh_action_notices()
 	activity_panel.reset_session()
@@ -481,7 +515,7 @@ func clear_player_state() -> void:
 	_last_activity_phase = ""
 	_activity_role_prompt_pending = false
 	hide_build_wheel()
-	set_status("未连接")
+	set_status(Locale.tr_key("hud.not.connected.f2f3e9"))
 	set_diagnostics_visible(false)
 
 func show_shop(inside: bool, alive: bool, state: Dictionary, gold: int) -> void:
@@ -493,28 +527,59 @@ func show_shop(inside: bool, alive: bool, state: Dictionary, gold: int) -> void:
 		if shop_panel.visible:
 			return
 		elif state.get("near") != null:
-			shop_prompt.text = "%s 查看柜台商品　·　P 离开商店" % _interact_key
+			shop_prompt.text = Locale.tr_key("hud.view.counter.items.p.leave.store.130e07") % _interact_key
 		else:
-			shop_prompt.text = "%s 走近柜台　·　P 离开商店" % _movement_keys
+			shop_prompt.text = Locale.tr_key("hud.approach.the.counter.p.leave.the.store.97d9dc") % _movement_keys
 		return
 	var channel_ms := int(state.get("channelMs", 0))
 	if channel_ms > 0:
-		shop_prompt.text = "正在进入商店 %.1f 秒 · 移动取消" % (channel_ms / 1000.0)
+		shop_prompt.text = Locale.tr_key("hud.entering.the.store.in.1f.seconds.tap.to.ca.21c524") % (channel_ms / 1000.0)
 	elif bool(state.get("nearDoor", false)):
-		shop_prompt.text = "按 %s 从门口进入商店" % _interact_key
+		shop_prompt.text = Locale.tr_key("hud.press.to.enter.the.store.from.the.entrance.165053") % _interact_key
 	elif bool(state.get("stillReady", false)):
-		shop_prompt.text = "按 P 引导进入商店"
+		shop_prompt.text = Locale.tr_key("hud.press.p.to.enter.the.store.0fa9ad")
 	else:
-		shop_prompt.text = "原地站定 3 秒可按 P 进入商店"
+		shop_prompt.text = Locale.tr_key("hud.stand.still.for.3.seconds.and.press.p.to.e.81a36d")
 
 func set_status(text: String) -> void:
 	readout.text = text
 
+func show_squad(rows: Array) -> void:
+	if not _player_status.visible:
+		_squad.clear()
+		return
+	_squad.show_rows(rows)
+	_place_squad()
+
+func _fit_minimap(minimap: Control) -> void:
+	var frame := PlayerHudScript.minimap_rect(get_viewport().get_visible_rect().size, top_down)
+	if minimap.position != frame.position or minimap.size != frame.size:
+		minimap.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		minimap.custom_minimum_size = Vector2.ZERO
+		minimap.position = frame.position
+		minimap.size = frame.size
+		minimap.queue_redraw()
+
+func _place_squad() -> void:
+	var card := _activity_status._stage_card
+	var top := 56.0
+	if card.is_visible_in_tree():
+		top = card.position.y + card.size.y * card.scale.y + 14.0
+	var at := Vector2(16.0, roundf(top))
+	if _squad.position != at:
+		_squad.position = at
+	if _squad.scale != card.scale:
+		_squad.scale = card.scale
+
 func _process(_delta: float) -> void:
+	if _squad.visible:
+		_place_squad()
 	if _action_notice.visible:
 		_refresh_action_notices()
 	var minimap := get_node_or_null("ACTIVITY_MINIMAP") as Control
-	_player_status.reserve_minimap_space(minimap != null and minimap.is_visible_in_tree())
+	if minimap != null:
+		_fit_minimap(minimap)
+	_player_status.reserve_minimap_space(minimap != null and minimap.is_visible_in_tree(), top_down)
 	if _action_notice.visible or (shop_prompt.visible and not shop_prompt.text.is_empty()):
 		_fit_transient_notices()
 	elif shop_prompt.self_modulate.a > 0.0:
@@ -588,23 +653,23 @@ func choose_build_wheel_at(cursor: Vector2) -> String:
 
 func show_authority(player_id: String, tile_x: float, tile_y: float, tick: int, hp: int, gold: int, satiety: int, shop: String, inside: bool, note: String, phase: String, weapon: String, mag: int, reserve: int) -> void:
 	var place := shop if inside else "world"
-	readout.text = "玩家=%s 位置=%.1f,%.1f 生命=%s 金币=%s 饱食=%s %s 帧=%s %s %s" % [player_id, tile_x, tile_y, hp, gold, satiety, place, tick, phase, note]
+	readout.text = Locale.tr_key("hud.player.position.1f.1f.hp.gold.satiety.fram.c8939e") % [player_id, tile_x, tile_y, hp, gold, satiety, place, tick, phase, note]
 
 func show_equipment(weapon: String, mag: int, reserve: int, activity_near_ship := false) -> void:
 	_player_status.show_equipment(weapon, mag, reserve)
 	_activity_weapon = weapon
 	var weapon_name: String = preload("res://ui/loot_items.gd").title(weapon)
 	var profession: String = {
-		"activity_engineer_laser": "工程师",
-		"activity_engineer_hammer": "工程师",
-		"activity_medic_smg": "医疗兵",
-		"activity_medic_heal_pistol": "医疗兵",
-		"activity_heavy_gatling": "装甲兵",
-		"activity_technician_grenade": "技术员",
+		"activity_engineer_laser": Locale.tr_key("activity.controls.engineer.73ca2e"),
+		"activity_engineer_builder": Locale.tr_key("activity.controls.engineer.73ca2e"),
+		"activity_medic_smg": Locale.tr_key("activity.controls.medic.b75bbe"),
+		"activity_medic_heal_pistol": Locale.tr_key("activity.controls.medic.b75bbe"),
+		"activity_heavy_gatling": Locale.tr_key("activity.controls.armored.soldier.26c934"),
+		"activity_technician_grenade": Locale.tr_key("activity.controls.tech.1c6e56"),
 	}.get(weapon, "")
-	equipment_readout.text = "当前装备：%s（弹药：%d/%d）" % [weapon_name, mag, reserve]
+	equipment_readout.text = Locale.tr_key("hud.current.equipment.ammunition.c558c1") % [weapon_name, mag, reserve]
 	if activity_near_ship and not profession.is_empty():
-		equipment_readout.text = "当前职业：%s · %s（弹药：%d/%d）· 个人武器已由飞船临时保管" % [profession, weapon_name, mag, reserve]
+		equipment_readout.text = Locale.tr_key("hud.current.class.ammo.personal.weapons.are.te.e8705a") % [profession, weapon_name, mag, reserve]
 
 func hide_bag() -> void:
 	bag.hide()
@@ -619,3 +684,25 @@ func _field(value: String, at: Vector2) -> LineEdit:
 
 func _emit_connect() -> void:
 	connect_requested.emit(host_box.text, port_box.text, key_box.text, world_box.text)
+
+var _portrait_skin := -1
+var _portrait_host: Node
+
+## The player card shows the deployed character (its live head portrait).
+func set_player_skin(skin: int) -> void:
+	var melee := "hammer" if skin == preload("res://presentation/voxel_character_art.gd").HAMMER_SKIN else ""
+	if _player_status.melee_id != melee or bag.melee_id != melee:
+		_player_status.melee_id = melee
+		bag.melee_id = melee
+		_player_status.queue_redraw()
+		bag.queue_redraw()
+	if skin == _portrait_skin or skin < 0 or skin >= PortraitPicker.CHOICES.size():
+		return
+	_portrait_skin = skin
+	if is_instance_valid(_portrait_host):
+		_portrait_host.queue_free()
+	_portrait_host = Node.new()
+	_portrait_host.name = "PortraitRender"
+	add_child(_portrait_host)
+	var accent: Color = PortraitPicker.CHOICES[skin][3]
+	_player_status.set_portrait(PortraitPicker.render_portrait(_portrait_host, skin, accent, Vector2i(160, 160), true))

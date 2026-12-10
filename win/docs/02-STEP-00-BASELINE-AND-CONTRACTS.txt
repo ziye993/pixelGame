@@ -1,7 +1,7 @@
-步骤 00：基线与契约
+Step 00: Baseline and Contracts
 
-目标：建立 win 工作区及玩法基线。
-开发：创建约定目录；梳理出生、移动、碰撞、武器、伤害、死亡、掉落、背包、商店、合成、再生、Bot 和地图语义。逐条标注旧代码或配置来源，未知项明确记录。
-建立版本化协议与配置 schema，解释格式选择及兼容策略。定义世界、玩家、实体、事件、tick 和版本标识，建立独立测试入口。
-约束：不猜规则、不改数值、不开展后续步骤，不写恒通过测试。
-验收：验证命令可发现；规则有来源或未知标记；契约有版本策略；旧目录未改动。
+Goal: Establish the win workspace and gameplay baseline.
+Development: Create the required directories. Document spawning, movement, collisions, weapons, damage, death, drops, inventory, shops, crafting, regeneration, Bots, and map semantics. Cite a legacy code or configuration source for every item and explicitly record unknowns.
+Create versioned protocol and configuration schemas, explaining the format choice and compatibility strategy. Define world, player, entity, event, tick, and version identifiers, and provide an independent test entry point.
+Constraints: Do not guess rules, change values, begin later steps, or write tests that always pass.
+Acceptance: The verification command is discoverable; every rule has a source or unknown marker; contracts define a versioning strategy; legacy directories remain unchanged.

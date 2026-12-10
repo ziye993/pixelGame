@@ -34,12 +34,12 @@
       "sha256": "cbcd821ccaabaec4d47257a6927a66d5858d339c6097bf19e1c44ae98af737c2"
     },
     {
-      "path": ".godot/imported/03封面.png-fd180962567397a35a6b25422821025d.ctex",
+      "path": ".godot/imported/cover_03.png-fd180962567397a35a6b25422821025d.ctex",
       "bytes": 2423800,
       "sha256": "63f3afe005c1553ffa5ba34847bbf7f6e06004a1a37172e7d10bffd5cfda2483"
     },
     {
-      "path": ".godot/imported/07封面.png-5c9490556e874aafdb1bf1376f818422.ctex",
+      "path": ".godot/imported/cover_07.png-5c9490556e874aafdb1bf1376f818422.ctex",
       "bytes": 2331232,
       "sha256": "39e02e8969750d6e5cf552c3f474ae5b7c7a1abb8525d0c8b8f9154d31ee085d"
     },
@@ -604,22 +604,22 @@
       "sha256": "fbe64318b1e54376909601e0c2e92e0a4eb3f114ee33afb46504816698445422"
     },
     {
-      "path": ".godot/imported/普通角色(红)封面.png-ce6378abee6d40e30730f6c303e9d7f9.ctex",
+      "path": ".godot/imported/character_red_cover.png-ce6378abee6d40e30730f6c303e9d7f9.ctex",
       "bytes": 2049034,
       "sha256": "7005416b5b22216e73951b3aa8bec01486307982122f4fa7b316ab19af1be8b1"
     },
     {
-      "path": ".godot/imported/普通角色(蓝)封面.png-780a235da3f2a0461bf777c3c64fb219.ctex",
+      "path": ".godot/imported/character_blue_cover.png-780a235da3f2a0461bf777c3c64fb219.ctex",
       "bytes": 1924590,
       "sha256": "f219e4f6aa96156fb498b8696c0f99747f60f19fde27135803101f384d6457f1"
     },
     {
-      "path": ".godot/imported/普通角色(黄)封面.png-93ca41604b66ffbbeb30cbf3838997b0.ctex",
+      "path": ".godot/imported/character_yellow_cover.png-93ca41604b66ffbbeb30cbf3838997b0.ctex",
       "bytes": 2175468,
       "sha256": "8e94abd2797aa09175dd5e21ef0cb5e7d13be6fc996b2ab29c39aecc1addc37f"
     },
     {
-      "path": ".godot/imported/残次品封面.png-cecac9f5886bbb57efafa5c02fba2331.ctex",
+      "path": ".godot/imported/defective_cover.png-cecac9f5886bbb57efafa5c02fba2331.ctex",
       "bytes": 2417524,
       "sha256": "5e22c1498b977fb02b4f152faf922fdc990da44550fa99daf07708667373d388"
     },
@@ -1629,32 +1629,32 @@
       "sha256": "bf771902f3b293fd6b87387ba636f88648593917100289e15c7759e636264f15"
     },
     {
-      "path": "ui/home/covers/03封面.png.import",
+      "path": "ui/home/covers/cover_03.png.import",
       "bytes": 196,
       "sha256": "8702291cbab0f54166aad831c7e7fd11549b425a12440345d3cc0c978af6efe4"
     },
     {
-      "path": "ui/home/covers/07封面.png.import",
+      "path": "ui/home/covers/cover_07.png.import",
       "bytes": 197,
       "sha256": "f8072254d3d2800fc747bfa042883256008a410c5f91d57d44e312ecaedb3ae6"
     },
     {
-      "path": "ui/home/covers/普通角色(红)封面.png.import",
+      "path": "ui/home/covers/character_red_cover.png.import",
       "bytes": 212,
       "sha256": "8ba3a1de9cd30abc0f9a8226909c68bf6faace99fbf49e0c6ee7f98e76d97b0c"
     },
     {
-      "path": "ui/home/covers/普通角色(蓝)封面.png.import",
+      "path": "ui/home/covers/character_blue_cover.png.import",
       "bytes": 212,
       "sha256": "1e9e01aebd0c670d42b5f196809e48b56273890b5938fec8f594900db2cf1792"
     },
     {
-      "path": "ui/home/covers/普通角色(黄)封面.png.import",
+      "path": "ui/home/covers/character_yellow_cover.png.import",
       "bytes": 211,
       "sha256": "d54f15292f6c1fb24e6b4d7c17b9d2c6764cb5ae881d39cec3c85b68b6013525"
     },
     {
-      "path": "ui/home/covers/残次品封面.png.import",
+      "path": "ui/home/covers/defective_cover.png.import",
       "bytes": 204,
       "sha256": "21265dc1b5c101cbeb7804e3c4a41a4c3956cca7d03b43370842570ce441ed83"
     },
@@ -2287,18 +2287,18 @@
     "ui/health_bars.gd.uid": "fda45ae7ccf7b258eb6e65ccd1e0e553257fde3fc33a87843a668bfaa666353b",
     "ui/home/character_pedestal.svg": "55b00c9e7b143f5fb97b992d9fb2217477a7bd43c4b4c8a7c05231f358790616",
     "ui/home/character_pedestal.svg.import": "a92ceb21bd0cdb299a2b768772a38b8c3a1ddde02826278c5d68b5334234ccf1",
-    "ui/home/covers/03封面.png": "7e380ee34eb9e10b65ef88e798d5805b87d58bf6d41cdc459631af2250c9ded1",
-    "ui/home/covers/03封面.png.import": "e4180fb4a1d1525be0ae81b41f3d5fb75e15c3b7ac6596ded2edcd7461ab60a4",
-    "ui/home/covers/07封面.png": "63605ca4287e70ab61e3d788a2ecb6e3fc37b321a9150992bf02355dfdfcea1e",
-    "ui/home/covers/07封面.png.import": "462872e8cd1871b16b81e138fb1aaa2e4f867ed3d6e3450e213fd5c274ccda68",
-    "ui/home/covers/普通角色(红)封面.png": "850e1975aa19a51c89a09201aa65217ad9c4c95f63fd57e186832ba9be62f7b4",
-    "ui/home/covers/普通角色(红)封面.png.import": "562d5465c9aba63b3f2bd8865cf56132f3ba9e7c7cfd2740039de28b95f48e2d",
-    "ui/home/covers/普通角色(蓝)封面.png": "b8d699cb26ad91a2972373e481ecaf1788bbf00f660291eeddfff36ee95df9ff",
-    "ui/home/covers/普通角色(蓝)封面.png.import": "ff506aac48b95225a7099a5ef139c37af63c82b04b8a4f622c0c17b622c20f83",
-    "ui/home/covers/普通角色(黄)封面.png": "d22d4ab6842d9716dc034b9e31b5a7822d16d03616629a41fda855cd808ab374",
-    "ui/home/covers/普通角色(黄)封面.png.import": "1b61df3c39020220ceb488bd7cb4bd512ab0e0f0d306317b0b4c0ce241a5e4c7",
-    "ui/home/covers/残次品封面.png": "190d3bb31572398686093d4f2ed7fc7eaba07c59d8123d34c9b190672bf52597",
-    "ui/home/covers/残次品封面.png.import": "f47549e2cced165734fdb361773033fc82a27daa0e10251028f03f4dc9ae62e6",
+    "ui/home/covers/cover_03.png": "7e380ee34eb9e10b65ef88e798d5805b87d58bf6d41cdc459631af2250c9ded1",
+    "ui/home/covers/cover_03.png.import": "e4180fb4a1d1525be0ae81b41f3d5fb75e15c3b7ac6596ded2edcd7461ab60a4",
+    "ui/home/covers/cover_07.png": "63605ca4287e70ab61e3d788a2ecb6e3fc37b321a9150992bf02355dfdfcea1e",
+    "ui/home/covers/cover_07.png.import": "462872e8cd1871b16b81e138fb1aaa2e4f867ed3d6e3450e213fd5c274ccda68",
+    "ui/home/covers/character_red_cover.png": "850e1975aa19a51c89a09201aa65217ad9c4c95f63fd57e186832ba9be62f7b4",
+    "ui/home/covers/character_red_cover.png.import": "562d5465c9aba63b3f2bd8865cf56132f3ba9e7c7cfd2740039de28b95f48e2d",
+    "ui/home/covers/character_blue_cover.png": "b8d699cb26ad91a2972373e481ecaf1788bbf00f660291eeddfff36ee95df9ff",
+    "ui/home/covers/character_blue_cover.png.import": "ff506aac48b95225a7099a5ef139c37af63c82b04b8a4f622c0c17b622c20f83",
+    "ui/home/covers/character_yellow_cover.png": "d22d4ab6842d9716dc034b9e31b5a7822d16d03616629a41fda855cd808ab374",
+    "ui/home/covers/character_yellow_cover.png.import": "1b61df3c39020220ceb488bd7cb4bd512ab0e0f0d306317b0b4c0ce241a5e4c7",
+    "ui/home/covers/defective_cover.png": "190d3bb31572398686093d4f2ed7fc7eaba07c59d8123d34c9b190672bf52597",
+    "ui/home/covers/defective_cover.png.import": "f47549e2cced165734fdb361773033fc82a27daa0e10251028f03f4dc9ae62e6",
     "ui/home/hero.png": "90d9c6d6695f3b38c0a94d7b6a63f2318bafa8721771b85b86e9e74d0c3f5163",
     "ui/home/hero.png.import": "871d3be443c2baf1ce1cfa68bad3a9ea68478c32cf3c097bdc3a9f16be72c3d1",
     "ui/home/lobby_bg.png": "5485aae837f5e21cc807c32d959d2556c97463887e63546bdea7be60045acaac",

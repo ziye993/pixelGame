@@ -1,26 +1,26 @@
-步骤 05 交接
-日期：2026-11-03
-阶段：Godot 4.7.2 客户端基础和本机开发服务器已接上。没有浏览器，没有 Steam，没有最终美术。
+Step 05 handoff
+Date: 2026-11-03
+Status: The Godot 4.7.2 client foundation and the local development server are connected. There is no browser, no Steam, and no final art.
 
-代码
-win/client 是 Godot 4 工程。模块分开：connection、protocol、input、prediction、interpolation、presentation、audio、ui、config。
-逻辑格的 x 对应三维的 X，y 对应三维的 Z，高度是 Y。一格是一个单位。俯视相机是正交相机。方块、地面、灯光和界面文字都标了 TEMPORARY。
-预测可以先挪一下，收到服务端坐标后改回服务端的点。界面上的数字用的是这一次校正后的权威坐标。伤害、掉落、商店购买仍由服务端决定，客户端模块拒绝自己结算这些类型。
-音效播放器没有装音频。
-win/server 的 dev-server 只绑定 127.0.0.1。它用开发身份签发会话，再发一封 vision。这一步把权威坐标放在 12.5, 8.5，也就是格子 12, 8 的中心，依据是 win/baseline/rules.txt 里格子中心为 x+0.5、y+0.5。这不是玩法出生点。
-导出的 Windows x64 程序在 win/client/build/pixelgame.exe。该目录被 git 忽略，需要时用本机 Godot 4.7.2 按 export_presets.cfg 重新导出。
+Code
+win/client is a Godot 4 project. Modules are split into connection, protocol, input, prediction, interpolation, presentation, audio, ui, and config.
+Logical tile x maps to 3D X, y maps to 3D Z, and height is Y. One tile is one unit. The top-down camera is orthographic. Blocks, ground, lights, and interface text are marked TEMPORARY.
+Prediction may move first, then snap back to the server coordinate when it arrives. Numbers on the interface use the authoritative coordinate after that correction. Damage, drops, and shop purchases are still decided by the server. Client modules refuse to settle those types themselves.
+The audio player has no audio loaded.
+The dev-server in win/server binds only 127.0.0.1. It issues a session with the development identity, then sends one vision message. This step places the authoritative coordinate at 12.5, 8.5, the center of tile 12, 8, because win/baseline/rules.txt defines a tile center as x+0.5, y+0.5. This is not a gameplay spawn point.
+The exported Windows x64 program is win/client/build/pixelgame.exe. That directory is gitignored. When needed, re-export it locally with Godot 4.7.2 using export_presets.cfg.
 
-证据
-cargo test --manifest-path win/server/Cargo.toml：39 passed，0 failed。其中包括开发握手忽略客户端身份并返回 12.5, 8.5，空密钥拒绝，非回环地址拒绝，以及一次真实的 127.0.0.1 交换。
-Godot 4.7.2.stable 无界面执行 win/client/tests/check_modules.gd，输出 MODULE_CHECK_OK，退出码 0。
-导出命令是 Godot --headless --export-release "Windows Desktop"，退出码 0，得到 pixelgame.exe。
-随后 dev-server 监听 127.0.0.1:17661，再启动 pixelgame.exe。服务端输出 DEV_POSE ok=true playerId=dev-3531562feec6ad9f tick=1 x=12.5 y=8.5。客户端证明文件写的是同一组 playerId、x、y、tick。进程在写出证明时仍在运行，之后被关掉。
-py -3 win/tests/check_step00.py 结果 PASS。
+Evidence
+cargo test --manifest-path win/server/Cargo.toml: 39 passed, 0 failed. Coverage includes the development handshake ignoring the client identity and returning 12.5, 8.5, rejecting an empty secret, rejecting a non-loopback address, and one real exchange on 127.0.0.1.
+Godot 4.7.2.stable ran win/client/tests/check_modules.gd headless. Output MODULE_CHECK_OK. Exit code 0.
+The export command was Godot --headless --export-release "Windows Desktop". Exit code 0. It produced pixelgame.exe.
+dev-server then listened on 127.0.0.1:17661, and pixelgame.exe was started. Server output: DEV_POSE ok=true playerId=dev-3531562feec6ad9f tick=1 x=12.5 y=8.5. The client proof file recorded the same playerId, x, y, and tick. The process was still running when the proof was written, and was closed afterward.
+py -3 win/tests/check_step00.py result PASS.
 
-限制
-开发服务器处理完一个连接就退出，不是旧的 axum 房间服务，也没有对外网卡监听。
-没有迁移移动、射击、地图和正式素材。窗口里的形状只是占位。
-Godot 编辑器放在 win/tools/godot，导出模板装在本机 AppData，两者都不进仓库。
+Limits
+The development server exits after one connection. It is not the legacy axum room service, and it does not listen on an external network interface.
+Movement, shooting, maps, and production assets are not migrated. Shapes in the window are placeholders.
+The Godot editor lives in win/tools/godot. Export templates are installed in the local AppData. Neither is committed to the repository.
 
-下一步
-步骤 06 尚未开始。
+Next
+Step 06 has not started.

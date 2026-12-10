@@ -1,4 +1,4 @@
-extends SceneTree
+﻿extends SceneTree
 
 class RecordingLink extends DevLink:
 	var commands: Array[Dictionary] = []
@@ -34,6 +34,7 @@ func run() -> void:
 	game.add_child(audio)
 	game._audio = audio
 	game._on_map({"width": 16, "height": 16, "tiles": "0".repeat(256)})
+	game._hud.set_player_skin(4) # Leader 03 carries the hammer in slot 3.
 
 	game._on_vision(snapshot(4, 1, 3))
 	var gains = game._resource_gains
@@ -50,7 +51,7 @@ func run() -> void:
 	game._hud.bag.request_weapon_slot(1)
 	expect(link.commands.size() == 1 and link.commands[0].type == "selectWeaponSlot", "Slot selection must preserve its wire command.")
 	expect(game._hud._player_status._slot == 3 and game._hud._player_status._pending_slot == 1, "The combat HUD keeps the server's equipped slot while a request is pending.")
-	expect(game._view._local_weapon_id == "knife" and not is_instance_valid(game._view._weapon_swap), "A pending request cannot change the visible weapon.")
+	expect(game._view._local_weapon_id == "hammer" and not is_instance_valid(game._view._weapon_swap), "A pending request cannot change the visible weapon.")
 	game._on_vision(snapshot(6, 3, 1))
 	expect(game._hud._player_status._slot == 1 and game._hud._player_status._pending_slot == 0, "Snapshot confirmation clears pending and selects the real slot.")
 	expect(audio.cues.count("switch_ready") == 1, "Slot confirmation plays one cue with the bag closed.")
@@ -63,9 +64,9 @@ func run() -> void:
 
 	game._on_vision(snapshot(6, 3, 1, false, 650))
 	game._on_vision(snapshot(6, 3, 1))
-	expect(game._hud._action_notice.text == "进店引导已中断", "An interrupted shop channel should report its final outcome.")
+	expect(game._hud._action_notice.text == "In-store guidance has been interrupted", "An interrupted shop channel should report its final outcome.")
 	game._on_vision(snapshot(7, 3, 1, true))
-	expect(game._hud._action_notice.text == "已进入商店" and not gains._card.visible, "Entering a shop should not produce a world gain.")
+	expect(game._hud._action_notice.text == "Entered the store" and not gains._card.visible, "Entering a shop should not produce a world gain.")
 	var early_exit := snapshot(8, 3, 1)
 	early_exit["full"] = false
 	early_exit["actors"] = []
@@ -76,7 +77,7 @@ func run() -> void:
 	exit_pose["tick"] = 42
 	exit_pose["actors"][0].x = 12.5
 	game._on_vision(exit_pose)
-	expect(game._hud._action_notice.text == "已返回战场" and not gains._card.visible, "Shop exit should reset the world-gain baseline.")
+	expect(game._hud._action_notice.text == "Returned to the battlefield" and not gains._card.visible, "Shop exit should reset the world-gain baseline.")
 	expect(not game._inside and game._shop_pose_sync_tick < 0 and game._visual == Vector2(12.5, 8.5), "Shop exit must use the fresh world coordinates.")
 	expect(not game._hud.bag.request_weapon_slot(2) and link.commands.size() == 2 and not is_instance_valid(game._view._weapon_swap), "An empty slot must send no request and play no equip animation.")
 	game._hud.bag.request_weapon_slot(3)
@@ -101,7 +102,7 @@ func snapshot(gold: int, apples: int, slot: int, inside := false, channel_ms := 
 		"viewerFood": {"apple": apples},
 		"viewerInventory": {"primary": "rifle"},
 		"viewerSlot": slot,
-		"viewerWeapon": "rifle" if slot == 1 else "knife",
+		"viewerWeapon": "rifle" if slot == 1 else "hammer",
 		"viewerMag": 5 if slot == 1 else 0,
 		"viewerReserve": 9 if slot == 1 else 0,
 		"viewerInside": inside,

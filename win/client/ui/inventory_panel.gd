@@ -1,4 +1,4 @@
-extends Control
+﻿extends Control
 
 signal use_requested(id: String)
 signal close_requested
@@ -15,7 +15,7 @@ const AMBER := Color("#ffca69")
 const PINK := Color("#f788bb")
 const DANGER := Color("#ff8b9a")
 const ITEMS := preload("res://ui/loot_items.gd")
-const SLOT_NAMES := ["主武器", "副武器", "近战"]
+var SLOT_NAMES := [Locale.tr_key("inventory.primary.weapon.704f35"), Locale.tr_key("inventory.senjata.sekunder.36afab"), Locale.tr_key("lobby.melee.404d12")]
 const SLOT_START := 290
 const SLOT_PITCH := 27
 const SLOT_WAIT_HINT := 0.18
@@ -37,7 +37,9 @@ var hover := ""
 var hover_slot := 0
 var pending_slot := 0
 var switch_timeout := Timer.new()
-var _slot_ids: Array[String] = ["", "", "knife"]
+var _slot_ids: Array[String] = ["", "", ""]
+## Slot 3: the Leader 03 hammer, or empty for every other character.
+var melee_id := ""
 var _equipped_slot := 3
 var _slot_authority_ready := false
 var _feedback_slot := 0
@@ -49,7 +51,7 @@ var _show_waiting := false
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_STOP
-	font.font_names = PackedStringArray(["Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC"])
+	font.font_names = PackedStringArray(["Segoe UI", "Yu Gothic UI", "Meiryo UI", "Microsoft YaHei UI", "Noto Sans CJK JP"])
 	model_view.size = Vector2i(528, 208)
 	model_view.transparent_bg = true
 	model_view.own_world_3d = true
@@ -109,7 +111,7 @@ func observe_weapon_slots(state: Dictionary) -> void:
 	var equipped := int(state["slot"])
 	if equipped < 1 or equipped > 3:
 		return
-	var slots: Array[String] = [str(state.get("primary", "")), str(state.get("secondary", "")), "knife"]
+	var slots: Array[String] = [str(state.get("primary", "")), str(state.get("secondary", "")), melee_id]
 	var equipped_changed := equipped != _equipped_slot
 	if slots != _slot_ids or equipped_changed:
 		_slot_ids = slots
@@ -125,18 +127,18 @@ func observe_weapon_slots(state: Dictionary) -> void:
 	elif equipped == pending_slot:
 		var item := _slot_ids[equipped - 1]
 		_clear_pending_slot()
-		_finish_slot_feedback(equipped, "confirmed", "%s已装备" % ITEMS.title(item))
+		_finish_slot_feedback(equipped, "confirmed", Locale.tr_key("inventory.equipped.fd9c04") % ITEMS.title(item))
 
 func request_weapon_slot(slot: int) -> bool:
 	if not _slot_authority_ready or slot < 1 or slot > 3 or pending_slot != 0 or slot == _equipped_slot:
 		return false
 	if _slot_ids[slot - 1].is_empty():
 		if _slot_state != "empty" or _feedback_slot != slot:
-			_finish_slot_feedback(slot, "empty", "该栏位没有武器")
+			_finish_slot_feedback(slot, "empty", Locale.tr_key("inventory.there.are.no.weapons.in.this.slot.afe74b"))
 		return false
 	pending_slot = slot
 	_show_waiting = false
-	_set_slot_feedback(slot, "pending", "正在切换武器…")
+	_set_slot_feedback(slot, "pending", Locale.tr_key("inventory.switching.weapons.ece37d"))
 	switch_timeout.start(SLOT_WAIT_HINT)
 	select_slot_requested.emit(slot)
 	return true
@@ -146,7 +148,7 @@ func reject_weapon_slot(code: String) -> void:
 		return
 	var rejected := pending_slot
 	_clear_pending_slot()
-	var detail := "该栏位已为空" if code == "empty_weapon_slot" else "无法切换到该栏位"
+	var detail := Locale.tr_key("inventory.this.field.is.already.empty.d40f41") if code == "empty_weapon_slot" else Locale.tr_key("inventory.unable.to.switch.to.this.field.66db1b")
 	_finish_slot_feedback(rejected, "denied", detail)
 
 func _advance_slot_feedback() -> void:
@@ -159,7 +161,7 @@ func _advance_slot_feedback() -> void:
 	else:
 		var expired := pending_slot
 		_clear_pending_slot()
-		_finish_slot_feedback(expired, "timeout", "未收到确认，可再次选择")
+		_finish_slot_feedback(expired, "timeout", Locale.tr_key("inventory.no.confirmation.received.you.can.select.ag.4f0b90"))
 
 func _finish_slot_feedback(slot: int, state: String, detail: String) -> void:
 	_set_slot_feedback(slot, state, detail)
@@ -184,7 +186,7 @@ func present(state: Dictionary) -> void:
 		spares = ITEMS.entries(spare)
 		scroll_row = clampi(scroll_row,0,maxi(0,held.size()+spares.size()-9))
 		queue_redraw()
-	var id := str(data.get("weapon","knife"))
+	var id := str(data.get("weapon",""))
 	if id != weapon_id or model == null:
 		weapon_id = id
 		if model != null:
@@ -230,7 +232,7 @@ func _armor_slot(x: int, kind: String, title: String) -> void:
 	_box(x+3,375,38,35,Color("#192631"))
 	_pixels(rows, ITEMS.ARMOR_COLORS[level], Vector2(x+8,392-rows.size()), 2)
 	_text(x+48,389,title,13,MUTED)
-	_text(x+48,406,("%d 级" % level) if equipped else "未装备",14,PAPER if equipped else MUTED)
+	_text(x+48,406,(Locale.tr_key("inventory.level.0aeb2f") % level) if equipped else Locale.tr_key("inventory.belum.dipasang.7ad7a8"),14,PAPER if equipped else MUTED)
 
 func _slot_rect(slot: int) -> Rect2:
 	return Rect2(24, SLOT_START + (slot - 1) * SLOT_PITCH, 292, 25)
@@ -253,21 +255,21 @@ func _draw_weapon_slot(slot: int) -> void:
 	var badge := ""
 	if item.is_empty():
 		fill = Color("#172430")
-		badge = "空栏"
+		badge = Locale.tr_key("inventory.empty.column.0d8cf5")
 	elif equipped:
 		fill = Color("#25444a")
 		border = MINT
-		badge = "已装备"
+		badge = Locale.tr_key("inventory.equipped.7a7f26")
 	elif hover_slot == slot and pending_slot == 0:
 		fill = Color("#29414c")
-		badge = "切换"
+		badge = Locale.tr_key("inventory.switch.2f116b")
 	if state in ["pending", "denied", "timeout", "confirmed"]:
 		border = _slot_feedback_color(state)
 		match state:
-			"pending": badge = "切换中" if _show_waiting else ""
-			"denied": badge = "切换失败"
-			"timeout": badge = "未确认"
-			"confirmed": badge = "已切换"
+			"pending": badge = Locale.tr_key("inventory.zapping.72421a") if _show_waiting else ""
+			"denied": badge = Locale.tr_key("inventory.switch.failed.9e2fdc")
+			"timeout": badge = Locale.tr_key("inventory.unconfirmed.0642fa")
+			"confirmed": badge = Locale.tr_key("inventory.switched.1dfbf8")
 	draw_rect(rect, fill)
 	draw_rect(rect, border, false, 1.0)
 	if equipped or state == "pending":
@@ -290,14 +292,14 @@ func _draw() -> void:
 	_box(1,1,864,69,Color("#1e3040"))
 	_box(0,0,224,4,MINT)
 	_box(24,21,6,28,MINT)
-	_text(44,47,"战术背包",29)
+	_text(44,47,Locale.tr_key("inventory.tactical.backpack.00c161"),29)
 	_text(183,46,"FIELD INVENTORY",14,MINT)
-	_text(664,43,"金币",14,MUTED)
+	_text(664,43,Locale.tr_key("inventory.gold.61f608"),14,MUTED)
 	_text(706,45,str(data.get("gold",0)),20,AMBER)
 	_box(790,19,53,31,EDGE)
-	_text(801,41,"关闭",14)
-	_text(24,99,"随身装备",18)
-	_text(359,99,"携行物资",18)
+	_text(801,41,Locale.tr_key("inventory.off.6c14bd"),14)
+	_text(24,99,Locale.tr_key("inventory.equipment.69855b"),18)
+	_text(359,99,Locale.tr_key("inventory.carried.supplies.e7d38f"),18)
 	_box(337,88,1,322,EDGE)
 	_box(24,111,292,114,Color("#223c49"))
 	for x in range(26,313,18):
@@ -306,24 +308,24 @@ func _draw() -> void:
 		draw_line(Vector2(25,y),Vector2(315,y),Color("#2c4652"))
 	if model != null:
 		draw_texture_rect(model_view.get_texture(),Rect2(40,115,260,103),false)
-	_text(34,130,"手持",12,MINT)
-	_text(24,253,str(ITEMS.NAMES.get(weapon_id,weapon_id)),22)
-	_text(24,280,"弹匣 / 备弹",14,MUTED)
+	_text(34,130,Locale.tr_key("inventory.hand.736b78"),12,MINT)
+	_text(24,253,ITEMS.title(weapon_id),22)
+	_text(24,280,Locale.tr_key("inventory.magazine.ammo.6c606e"),14,MUTED)
 	_text(126,281,"%d / %d" % [data.get("mag",0),data.get("reserve",0)],18,MINT)
 	for slot in range(1, 4):
 		_draw_weapon_slot(slot)
-	_armor_slot(24,"head","头盔")
-	_armor_slot(173,"body","护甲")
+	_armor_slot(24,"head",Locale.tr_key("inventory.helmet.bb6712"))
+	_armor_slot(173,"body",Locale.tr_key("shop.armor.b958ca"))
 	_box(359,111,484,24,Color("#1c2b39"))
-	_text(371,128,"物品",13,MUTED)
-	_text(544,128,"用途",13,MUTED)
-	_text(672,128,"数量",13,MUTED)
+	_text(371,128,Locale.tr_key("inventory.item.5c2475"),13,MUTED)
+	_text(544,128,Locale.tr_key("inventory.purpose.7c49c8"),13,MUTED)
+	_text(672,128,Locale.tr_key("inventory.quantity.b9ae89"),13,MUTED)
 	var using := str(data.get("using",""))
 	var total := held.size()+spares.size()
 	if total > 9:
-		_text(702,99,"滚轮   %d–%d / %d"%[scroll_row+1,mini(scroll_row+9,total),total],13,MUTED)
+		_text(702,99,Locale.tr_key("inventory.wheels.184179")%[scroll_row+1,mini(scroll_row+9,total),total],13,MUTED)
 	if total == 0:
-		_text(371,172,"背包里还没有物资",16,MUTED)
+		_text(371,172,Locale.tr_key("inventory.there.are.no.items.in.your.backpack.yet.cd4090"),16,MUTED)
 	for i in range(scroll_row,mini(total,scroll_row+9)):
 		var y := LIST_TOP + (i-scroll_row) * ROW_HEIGHT
 		if i >= held.size():
@@ -331,29 +333,29 @@ func _draw() -> void:
 			_box(359,y,484,ROW_HEIGHT-2,Color("#20313e"))
 			draw_texture_rect(ITEMS.icon(entry.id),Rect2(363,y,40,28),false)
 			_text(412,y+20,ITEMS.title(entry.id),15)
-			_text(544,y+20,"备用装备",14,MUTED)
+			_text(544,y+20,Locale.tr_key("inventory.backup.equipment.5409bf"),14,MUTED)
 			_text(672,y+20,entry.detail,14,AMBER)
-			_text(770,y+20,"装备",14,MINT)
+			_text(770,y+20,Locale.tr_key("inventory.equip.1faf33"),14,MINT)
 			continue
 		var id := held[i]
 		var food_index := ITEMS.FOODS.find(id)
 		var usable := food_index >= 0 and using.is_empty()
 		_box(359,y,484,ROW_HEIGHT-2,Color("#29414c") if usable and hover == id else Color("#20313e"))
 		_icon(id,Vector2(373,y+5),3)
-		_text(412,y+20,str(ITEMS.TITLES[id]),15)
-		var detail := "口粮" if id == "food" else "材料"
+		_text(412,y+20,Locale.tr_key(str(ITEMS.TITLES[id])),15)
+		var detail := Locale.tr_key("inventory.ration.dcb0a9") if id == "food" else Locale.tr_key("inventory.materials.ce6017")
 		if food_index >= 0:
-			detail = ITEMS.EFFECT[food_index]
+			detail = Locale.tr_key(str(ITEMS.EFFECT[food_index]))
 		_text(544,y+20,detail,14,MUTED)
 		_text(672,y+20,str(data[id]),16,AMBER)
 		if food_index >= 0:
-			_text(770,y+20,"使用中…" if using == id else ("使用" if usable else "等待"),14,MINT if usable or using == id else MUTED)
+			_text(770,y+20,Locale.tr_key("inventory.in.use.18f6eb") if using == id else (Locale.tr_key("inventory.use.0e2d3a") if usable else Locale.tr_key("inventory.waiting.25d23b")),14,MINT if usable or using == id else MUTED)
 	_box(1,417,864,46,Color("#1c2b39"))
-	_text(24,447,"生命  %d" % int(data.get("hp",0)),16,PINK)
-	_text(152,447,"饱食  %d" % int(data.get("satiety",0)),16,AMBER)
+	_text(24,447,Locale.tr_key("inventory.lives.ecf50f") % int(data.get("hp",0)),16,PINK)
+	_text(152,447,Locale.tr_key("inventory.satiation.245108") % int(data.get("satiety",0)),16,AMBER)
 	if not _slot_detail.is_empty():
 		_text(329, 446, _slot_detail, 15, _slot_feedback_color(_slot_state))
-	_text(680,446,"%s / Esc   收起背包" % _inventory_key,15,MUTED)
+	_text(680,446,Locale.tr_key("inventory.esc.collapse.backpack.0719bf") % _inventory_key,15,MUTED)
 
 func _gui_input(event: InputEvent) -> void:
 	if not (event is InputEventMouse):

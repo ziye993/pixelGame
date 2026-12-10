@@ -1,4 +1,4 @@
-extends SceneTree
+﻿extends SceneTree
 
 const HudScript := preload("res://ui/temporary_hud.gd")
 const HintScript := preload("res://ui/world_action_hint.gd")
@@ -10,6 +10,7 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
+	Locale.set_locale("en-US")
 	var viewport := SubViewport.new()
 	viewport.size = VIEWPORTS[0]
 	root.add_child(viewport)
@@ -22,12 +23,12 @@ func _run() -> void:
 	hud.show_player_phase("Alive", 22)
 	hud.show_vitals(22, 100, "", "", 0)
 	hud.show_equipment("rifle", 0, 14)
-	hud.show_action_notice("免伤区内的命中无效。本次攻击未造成伤害。", &"denial", true)
-	hud.show_action_notice("弹匣已更换", &"equipment")
+	hud.show_action_notice("Hits within the damage-free zone are invalid. This attack did not deal any damage.", &"denial", true)
+	hud.show_action_notice("Magazine replaced", &"equipment")
 	hud.show_shop(false, true, {"nearDoor": true}, 0)
 	for bounds in VIEWPORTS:
 		viewport.size = bounds
-		hud.show_activity_notice({"type": "activityWarning", "seconds": 18, "text": "活动将在 %d 秒后切换阶段", "done": "即将切换活动阶段"})
+		hud.show_activity_notice({"type": "activityWarning", "seconds": 18, "text": "The event will switch phases in %d seconds.", "done": "About to switch event phases"})
 		await process_frame
 		await process_frame
 		hud.compass.set_process(false)
@@ -43,7 +44,7 @@ func _run() -> void:
 	_expect(style.bg_color.a >= 0.85 and style.content_margin_left >= 10.0, "Essential text has an inset and a sufficiently dark surface.")
 	_expect(hud._secondary_action_notice.get_theme_color("font_color") == HudScript.NOTICE_MUTED, "The second notice retains distinct lower visual weight.")
 	var previous_shop_text := hud.shop_prompt.text
-	hint.show_hint("打开装备箱", "F")
+	hint.show_hint("Open the equipment box", "F")
 	await process_frame
 	await process_frame
 	_expect(hud.shop_prompt.self_modulate.a == 0.0 and hud.shop_prompt.text == previous_shop_text,

@@ -20,9 +20,13 @@ func _ready() -> void:
 	offset_bottom = 85
 	var surface := PanelContainer.new()
 	surface.mouse_filter = MOUSE_FILTER_IGNORE
-	_panel.bg_color = Color("#081420ed")
+	_panel.bg_color = Color("#161b3df0")
 	_panel.border_color = ACTION.darkened(0.48)
-	_panel.set_border_width_all(1)
+	_panel.set_border_width_all(2)
+	_panel.border_width_bottom = 4
+	_panel.shadow_color = Color(0, 0, 0, 0.35)
+	_panel.shadow_size = 1
+	_panel.shadow_offset = Vector2(2, 3)
 	_panel.content_margin_left = 9
 	_panel.content_margin_right = 12
 	_panel.content_margin_top = 5
@@ -35,9 +39,11 @@ func _ready() -> void:
 	surface.add_child(row)
 	_key_panel.mouse_filter = MOUSE_FILTER_IGNORE
 	var key_style := StyleBoxFlat.new()
-	key_style.bg_color = Color("#24424c")
-	key_style.border_color = Color("#5d8890")
+	# Light plastic key cap with a darker lower side.
+	key_style.bg_color = Color("#e9edf7")
+	key_style.border_color = Color("#8e97b3")
 	key_style.set_border_width_all(1)
+	key_style.border_width_bottom = 3
 	key_style.content_margin_left = 6
 	key_style.content_margin_right = 6
 	_key_panel.add_theme_stylebox_override("panel", key_style)
@@ -48,10 +54,12 @@ func _ready() -> void:
 		label.mouse_filter = MOUSE_FILTER_IGNORE
 		label.add_theme_font_override("font", font)
 	_key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_key.add_theme_color_override("font_color", ACTION)
+	_key.add_theme_color_override("font_color", Color("#141834"))
 	_key.add_theme_font_size_override("font_size", 14)
 	_key_panel.add_child(_key)
 	_caption.add_theme_color_override("font_color", TEXT)
+	_caption.add_theme_constant_override("outline_size", 3)
+	_caption.add_theme_color_override("font_outline_color", Color("#05060fcc"))
 	_caption.add_theme_font_size_override("font_size", 16)
 	row.add_child(_caption)
 	hide()

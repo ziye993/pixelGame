@@ -1,4 +1,4 @@
-extends ColorRect
+﻿extends ColorRect
 
 signal transfer(action: String)
 signal transfer_feedback(message: String, succeeded: bool)
@@ -8,7 +8,7 @@ const GOLD := Color("#ffca77")
 const DIM := Color("#a3b9c3")
 const ERROR := Color("#ff9c91")
 const WAIT_MS := 2800
-const SLOT_NAMES := {"primary":"主武器","secondary":"副武器","head":"头盔","body":"护甲"}
+var SLOT_NAMES := {"primary":Locale.tr_key("inventory.primary.weapon.704f35"),"secondary":Locale.tr_key("inventory.senjata.sekunder.36afab"),"head":Locale.tr_key("inventory.helmet.bb6712"),"body":Locale.tr_key("shop.armor.b958ca")}
 const CARRY_KEYS := ["primary", "secondary", "head", "body", "gold", "spare", "primaryAmmo", "secondaryAmmo", "slot", "mag", "reserve"]
 var box_id := ""
 var _contents := {}
@@ -45,13 +45,13 @@ func _label(parent: Control, value: String, px: int, tint: Color) -> Label:
 	return l
 
 func set_interact_key(label: String) -> void:
-	_close_button.text = "关闭   %s / Esc" % label
+	_close_button.text = Locale.tr_key("loot.close.esc.b1da9f") % label
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	color = Color("#07111ddc")
 	var face := SystemFont.new()
-	face.font_names = PackedStringArray(["Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC"])
+	face.font_names = PackedStringArray(["Segoe UI","Yu Gothic UI","Meiryo UI","Microsoft YaHei UI","Noto Sans CJK JP"])
 	theme = Theme.new()
 	theme.default_font = face
 	var center := CenterContainer.new()
@@ -67,7 +67,7 @@ func _ready() -> void:
 	shell.add_child(layout)
 	var header := HBoxContainer.new()
 	layout.add_child(header)
-	_label(header,"战场搜取",25,Color.WHITE).size_flags_horizontal = SIZE_EXPAND_FILL
+	_label(header,Locale.tr_key("loot.battlefield.search.ccda2f"),25,Color.WHITE).size_flags_horizontal = SIZE_EXPAND_FILL
 	set_interact_key("F")
 	_close_button.focus_mode = FOCUS_NONE
 	_close_button.pressed.connect(dismiss)
@@ -78,16 +78,16 @@ func _ready() -> void:
 	var left := VBoxContainer.new()
 	left.custom_minimum_size.x = 295
 	cols.add_child(left)
-	_section(left,"遗落装备箱",GOLD)
+	_section(left,Locale.tr_key("loot.abandoned.equipment.box.0ac4c0"),GOLD)
 	_scroll(left,_rows,320)
 	var right := VBoxContainer.new()
 	right.custom_minimum_size.x = 427
 	cols.add_child(right)
-	_section(right,"我的装备",MINT)
+	_section(right,Locale.tr_key("loot.my.equipment.4a9b88"),MINT)
 	_slots.columns = 2
 	right.add_child(_slots)
 	right.add_child(_pack_header)
-	_label(_pack_header,"随身背包    ·    拖到此处收纳",16,MINT)
+	_label(_pack_header,Locale.tr_key("loot.personal.backpack.drag.here.to.store.1f6753"),16,MINT)
 	_bind_target(_pack_header,"pack")
 	_scroll(right,_pack,142)
 	_bind_target(_pack,"pack")
@@ -117,7 +117,7 @@ func _scroll(parent: Control, list: VBoxContainer, height: int) -> void:
 	scroll.add_child(list)
 
 func _idle_hint() -> void:
-	_set_status("拖到装备槽可穿戴或替换，拖到背包可保留备用。", DIM)
+	_set_status(Locale.tr_key("loot.drag.to.the.equipment.slot.to.wear.or.repl.b83c06"), DIM)
 
 func _set_status(message: String, tint: Color) -> void:
 	_status.text = message
@@ -154,7 +154,7 @@ func present(id: String, contents: Dictionary, inventory: Dictionary) -> void:
 		_drag = {}
 		if get_viewport().gui_is_dragging():
 			get_viewport().gui_cancel_drag()
-		_set_status("箱内或背包物品已更新，请重新拖动。", GOLD)
+		_set_status(Locale.tr_key("loot.items.in.the.chest.or.backpack.have.been.u.1559bd"), GOLD)
 	box_id = id
 	_contents = contents.duplicate(true)
 	_inventory = carried.duplicate(true)
@@ -166,7 +166,7 @@ func present(id: String, contents: Dictionary, inventory: Dictionary) -> void:
 	for entry in ITEMS.entries(contents):
 		_source(_rows,entry,"box",int(contents.get("revision",0)))
 	if _rows.get_child_count() == 0:
-		_label(_rows,"箱内已空",15,DIM)
+		_label(_rows,Locale.tr_key("loot.the.box.is.empty.c05a2b"),15,DIM)
 	for key: String in SLOT_NAMES:
 		var equipped := str(carried[key]) if carried[key] else ""
 		var detail := str(SLOT_NAMES[key])
@@ -176,7 +176,7 @@ func present(id: String, contents: Dictionary, inventory: Dictionary) -> void:
 				ammo = [carried.mag,carried.reserve]
 			if ammo is Array and ammo.size() == 2:
 				detail += "   %d / %d" % ammo
-		var tile := _card(_slots,equipped if equipped else key,ITEMS.title(equipped) if equipped else "空槽",detail)
+		var tile := _card(_slots,equipped if equipped else key,ITEMS.title(equipped) if equipped else Locale.tr_key("loot.empty.slot.469952"),detail)
 		tile.custom_minimum_size.x = 207
 		_bind_target(tile,key)
 		_targets[key] = tile
@@ -188,7 +188,7 @@ func present(id: String, contents: Dictionary, inventory: Dictionary) -> void:
 			var tile := _card(_pack,key,ITEMS.title(key),"× %d"%int(carried[key]))
 			_bind_target(tile,"pack")
 	if _pack.get_child_count() == 0:
-		_bind_target(_card(_pack,"","背包为空","可放入装备与物资"),"pack")
+		_bind_target(_card(_pack,"",Locale.tr_key("loot.backpack.is.empty.2a9c2e"),Locale.tr_key("loot.equipment.and.supplies.can.be.stored.here.ffc03a")),"pack")
 	_refresh_targets()
 	_refresh_source_cursors()
 	show()
@@ -201,9 +201,9 @@ func sync_snapshot(contents: Variant, inventory: Dictionary, sequence := 0) -> v
 	if not contents is Dictionary:
 		# An absent box may have been emptied, expired, or left interaction range.
 		# The existing protocol provides no receipt that distinguishes those cases.
-		var message := "箱子已耗尽或离开可搜取范围。"
+		var message := Locale.tr_key("loot.the.box.is.empty.or.out.of.search.range.290d03")
 		if not _pending.is_empty():
-			message = "箱子已不可用 · 装备与背包已同步。"
+			message = Locale.tr_key("loot.the.chest.is.no.longer.available.equipment.dac41b")
 		dismiss()
 		transfer_feedback.emit(message, false)
 		return
@@ -217,11 +217,11 @@ func resolve_failure(code: String) -> bool:
 	if _pending.is_empty():
 		return false
 	var message: String = {
-		"loot_changed": "物品清单已变化 · 请重新选择。",
-		"loot_unavailable": "该物品已无法转移 · 请检查箱子与距离。",
+		"loot_changed": Locale.tr_key("loot.the.item.list.has.changed.please.select.ag.a488af"),
+		"loot_unavailable": Locale.tr_key("loot.this.item.can.no.longer.be.moved.please.ch.627a00"),
 	}.get(code, "")
 	if code == "cannot_use" and _pending.from == "spare":
-		message = "当前无法装备这件备用物品。"
+		message = Locale.tr_key("loot.this.backup.item.cannot.be.equipped.at.thi.85763c")
 	if message.is_empty():
 		return false
 	if code in ["loot_changed", "loot_unavailable"]:
@@ -232,7 +232,7 @@ func resolve_failure(code: String) -> bool:
 func _process(_delta: float) -> void:
 	if _wait_until_ms != 0 and Time.get_ticks_msec() >= _wait_until_ms:
 		_wait_until_ms = 0
-		_set_status("尚未收到转移确认 · 请等待清单更新或关闭箱子。", GOLD)
+		_set_status(Locale.tr_key("loot.transfer.confirmation.not.yet.received.ple.7314cf"), GOLD)
 		set_process(false)
 
 func _crate(contents: Variant) -> Dictionary:
@@ -335,13 +335,13 @@ func _resolve_pending(contents: Dictionary, inventory: Dictionary) -> void:
 	else:
 		received = _item_count(inventory, destination)
 	if current != expected or received != _pending.after or received == _pending.before:
-		_finish_transfer("物品清单已更新 · 无法核实此次转移。", false)
+		_finish_transfer(Locale.tr_key("loot.item.list.updated.this.transfer.cannot.be.8a5366"), false)
 	elif is_equipment:
-		_finish_transfer(("已收纳 · " if destination == "spare" else "已装备 · ") + title, true)
+		_finish_transfer((Locale.tr_key("loot.saved.bcfe2e") if destination == "spare" else Locale.tr_key("loot.equipped.9ee2ec")) + title, true)
 	else:
 		# Passive pickups can change fungible inventory in the same view. Report
 		# the authoritative resulting count without attributing it to this drag.
-		_finish_transfer("背包已同步 · %s × %d" % [title, received], true, false)
+		_finish_transfer(Locale.tr_key("loot.inventory.synchronized.740711") % [title, received], true, false)
 
 func _finish_transfer(message: String, succeeded: bool, notify := true) -> void:
 	_pending = {}
@@ -391,7 +391,7 @@ func _begin_drag(_at: Vector2,payload: Dictionary,tile: Control) -> Variant:
 	_label(preview,ITEMS.title(payload.id),16,Color.WHITE)
 	tile.set_drag_preview(preview)
 	_refresh_targets()
-	_set_status("正在拖动 · " + ITEMS.title(payload.id), MINT)
+	_set_status(Locale.tr_key("loot.dragging.c11a44") + ITEMS.title(payload.id), MINT)
 	return payload
 
 func _bind_target(tile: Control, target: String) -> void:
@@ -441,13 +441,13 @@ func _can_drop(_at: Vector2,payload: Variant,target: String) -> bool:
 	if valid:
 		var old = _inventory.get(target)
 		if target == "pack":
-			_set_status("松开放入背包 · " + ITEMS.title(payload.id), MINT)
+			_set_status(Locale.tr_key("loot.release.and.put.in.backpack.7ab14c") + ITEMS.title(payload.id), MINT)
 		elif old:
-			_set_status("替换 " + ITEMS.title(str(old)) + " · 旧装备移入" + ("箱子" if payload.from == "box" else "背包"), MINT)
+			_set_status(Locale.tr_key("loot.substituted.ad9509") + ITEMS.title(str(old)) + Locale.tr_key("loot.transfer.of.old.equipment.12a9c8") + (Locale.tr_key("loot.box.41a163") if payload.from == "box" else Locale.tr_key("loot.backpack.ff3d08")), MINT)
 		else:
-			_set_status("松开装备 · " + ITEMS.title(payload.id), MINT)
+			_set_status(Locale.tr_key("loot.release.equipment.ea5c82") + ITEMS.title(payload.id), MINT)
 	elif payload is Dictionary and payload.has("id"):
-		_set_status("此处无法放置 · " + ITEMS.title(payload.id), ERROR)
+		_set_status(Locale.tr_key("loot.cannot.be.placed.here.aef2ff") + ITEMS.title(payload.id), ERROR)
 	return valid
 
 func _drop(at: Vector2,payload: Variant,target: String) -> void:
@@ -455,13 +455,13 @@ func _drop(at: Vector2,payload: Variant,target: String) -> void:
 		return
 	_pending = _expected_transfer(payload, target)
 	if _pending.is_empty():
-		_set_status("物品清单已变化 · 请重新选择。", ERROR)
+		_set_status(Locale.tr_key("loot.the.item.list.has.changed.please.select.ag.a488af"), ERROR)
 		return
 	_drag = {}
 	_refresh_targets()
 	_refresh_source_cursors()
 	_wait_until_ms = Time.get_ticks_msec() + WAIT_MS
-	_set_status("等待服务器确认 · " + ITEMS.title(payload.id), GOLD)
+	_set_status(Locale.tr_key("loot.waiting.for.server.confirmation.618d1a") + ITEMS.title(payload.id), GOLD)
 	set_process(true)
 	if payload.from == "spare":
 		transfer.emit("equipSpare:%d:%s"%[payload.revision,payload.key])

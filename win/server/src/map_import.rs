@@ -16,8 +16,8 @@ use serde::{Deserialize, Serialize};
 
 pub const ALLOWED_SIZES: [u32; 4] = [100, 300, 500, 1000];
 pub const AUTO_ID_PREFIX: &str = "map_";
-pub const BORDER_WALL_NAME: &str = "\u{5899}";
-pub const GROUND_NAME: &str = "\u{7a7a}\u{5730}";
+pub const BORDER_WALL_NAME: &str = "wall";
+pub const GROUND_NAME: &str = "ground";
 pub const MAX_ID_LENGTH: usize = 64;
 pub const MAX_NAME_LENGTH: usize = 32;
 pub const MAX_UPLOAD_BYTES: usize = 33_554_432;
@@ -333,7 +333,23 @@ fn force_border(
 }
 
 fn blocks_sight(name: &str) -> bool {
-    matches!(name, "\u{5899}" | "\u{6811}" | "\u{7816}\u{5757}")
+    matches!(name, "wall" | "tree" | "brick")
+}
+
+/// Maps legacy Chinese tile IDs to the current English names.
+/// Unknown names are returned unchanged so new IDs stay stable.
+pub fn canonicalize_tile_name(name: &str) -> String {
+    match name {
+        "\u{5899}" | "wall" => "wall".into(),
+        "\u{7816}\u{5757}" | "brick" => "brick".into(),
+        "\u{8349}" | "grass" => "grass".into(),
+        "\u{6811}" | "tree" => "tree".into(),
+        "\u{6c34}" | "water" => "water".into(),
+        "\u{94c1}\u{77ff}" | "ironOre" => "ironOre".into(),
+        "\u{6728}\u{7bb1}" | "woodCrate" => "woodCrate".into(),
+        "\u{7a7a}\u{5730}" | "ground" => "ground".into(),
+        other => other.to_string(),
+    }
 }
 
 fn reserved_set() -> Vec<String> {
@@ -475,7 +491,11 @@ pub fn load_tile_file(path: &Path) -> Result<Vec<TileDef>, &'static str> {
     let value: serde_json::Value =
         serde_json::from_str(&strip_jsonc(&raw)).map_err(|_| "bad_png")?;
     let tiles = value.get("tiles").ok_or("bad_png")?;
-    serde_json::from_value(tiles.clone()).map_err(|_| "bad_png")
+    let mut loaded: Vec<TileDef> = serde_json::from_value(tiles.clone()).map_err(|_| "bad_png")?;
+    for tile in &mut loaded {
+        tile.name = canonicalize_tile_name(&tile.name);
+    }
+    Ok(loaded)
 }
 
 #[cfg(test)]
@@ -497,35 +517,35 @@ mod tests {
         vec![
             TileDef {
                 color_key: "#000000".into(),
-                name: "\u{5899}".into(),
+                name: "wall".into(),
                 destructible: false,
                 blocks_movement: true,
                 blocks_projectile: true,
             },
             TileDef {
                 color_key: "#808080".into(),
-                name: "\u{7816}\u{5757}".into(),
+                name: "brick".into(),
                 destructible: true,
                 blocks_movement: true,
                 blocks_projectile: true,
             },
             TileDef {
                 color_key: "#ABFFB5".into(),
-                name: "\u{8349}".into(),
+                name: "grass".into(),
                 destructible: true,
                 blocks_movement: true,
                 blocks_projectile: true,
             },
             TileDef {
                 color_key: "#2196F3".into(),
-                name: "\u{6c34}".into(),
+                name: "water".into(),
                 destructible: false,
                 blocks_movement: true,
                 blocks_projectile: false,
             },
             TileDef {
                 color_key: "#FFFFFF".into(),
-                name: "\u{7a7a}\u{5730}".into(),
+                name: "ground".into(),
                 destructible: false,
                 blocks_movement: false,
                 blocks_projectile: false,
@@ -579,8 +599,8 @@ mod tests {
         let saved = create_map(&root, &tiles(), body).unwrap();
         assert_eq!(saved.id, "Hello_Yard");
         let again = load_grid(&root, "Hello_Yard", &tiles()).unwrap();
-        assert_eq!(again.cell(0, 0).unwrap().name, "\u{5899}");
-        assert_eq!(again.cell(50, 50).unwrap().name, "\u{7816}\u{5757}");
+        assert_eq!(again.cell(0, 0).unwrap().name, "wall");
+        assert_eq!(again.cell(50, 50).unwrap().name, "brick");
         assert!(again.cell(50, 50).unwrap().blocks_sight);
         let water = again.cell(10, 10).unwrap();
         assert!(water.blocks_movement);
@@ -614,7 +634,7 @@ mod tests {
         );
         update_map(&root, &tiles(), &first.id, next, false).unwrap();
         let grid = load_grid(&root, &first.id, &tiles()).unwrap();
-        assert_eq!(grid.cell(40, 40).unwrap().name, "\u{7816}\u{5757}");
+        assert_eq!(grid.cell(40, 40).unwrap().name, "brick");
         let profile = crate::vision::vision_profile(0);
         let hidden = crate::vision::can_see_point(38.5, 40.5, 0.0, profile, 42.5, 40.5, &|x, y| {
             grid.blocks_sight(x, y)

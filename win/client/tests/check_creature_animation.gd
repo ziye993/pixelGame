@@ -9,7 +9,8 @@ func _init() -> void:
 func run() -> void:
 	for kind in ["flying", "heavy", "dog"]:
 		var creature := CreatureArt.compose(kind)
-		var animator := creature.get_node_or_null("AnimationPlayer") as AnimationPlayer
+		var players := creature.find_children("*", "AnimationPlayer", true, false)
+		var animator := players[0] as AnimationPlayer if not players.is_empty() else null
 		if animator == null:
 			fail(kind + " has no animator")
 			return
@@ -26,13 +27,17 @@ func run() -> void:
 	var view := View.new()
 	root.add_child(view)
 	view.build()
-	var state := {"phase": "buildUp", "shipX": 10, "shipY": 10, "buildHalfExtent": 2, "monsters": [{"id": 7, "kind": "dog", "x": 6, "y": 6, "hp": 100, "attackArea": {"x": 7, "y": 7, "halfExtent": 1}}]}
+	var state := {"phase": "buildUp", "shipX": 10, "shipY": 10, "buildHalfExtent": 2, "monsters": [{"id": 7, "kind": "dog", "x": 6, "y": 6, "hp": 100, "lastAreaAttackMs": 0, "attackArea": {"x": 7, "y": 7, "halfExtent": 1}}]}
 	view.show_activity(state)
 	var dog := view._activity_objects["monster-7"] as Node3D
 	var dog_animator := view._find_animation_player(dog)
-	if dog_animator.assigned_animation != &"attack":
-		fail("attack area did not start the creature attack beat")
+	# The hound swings when a hit really lands: its area-attack clock moves on.
+	state["monsters"][0]["lastAreaAttackMs"] = 1_000
+	view.show_activity(state)
+	if dog_animator.assigned_animation != &"attack_claw":
+		fail("a landed area hit did not start the hound's claw swing")
 		return
+	dog_animator.advance(1.0)
 	state["monsters"][0]["hp"] = 90
 	state["monsters"][0]["attackArea"] = {}
 	view.show_activity(state)
@@ -51,7 +56,13 @@ func run() -> void:
 	if displayed != 100:
 		fail("killing blow was missing or counted twice")
 		return
-	if view._activity_objects.has("monster-7") or view._debris.is_empty():
+	# A killing blow first knocks the creature back (hit-stop), then breaks it.
+	if view._activity_objects.has("monster-7"):
+		fail("dead creature was not removed for its death impact")
+		return
+	# The block-built hound plays its death clip, then breaks into its blocks at the shatter beat.
+	await create_timer(CreatureArt.event_time("dog", "death", "shatter", 1.0) + 0.2).timeout
+	if view._debris.is_empty():
 		fail("dead creature did not split into falling voxel fragments")
 		return
 	var first_piece := view._debris[0]["node"] as MeshInstance3D

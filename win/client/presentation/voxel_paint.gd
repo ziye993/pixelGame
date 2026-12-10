@@ -10,6 +10,7 @@ var _paint := StandardMaterial3D.new()
 func _ready() -> void:
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_paint.vertex_color_use_as_albedo = true
+	_paint.vertex_color_is_srgb = RenderingServer.get_current_rendering_method() != "gl_compatibility"
 	_paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_paint.no_depth_test = false
